@@ -149,6 +149,8 @@ def parse_frontmatter(text: str) -> tuple[dict, str]:
         if val.startswith("[") and val.endswith("]"):
             inner = val[1:-1].strip()
             data[key] = [x.strip() for x in inner.split(",") if x.strip()] if inner else []
+        elif val in ("true", "false"):
+            data[key] = val == "true"
         else:
             data[key] = val
 
@@ -401,6 +403,8 @@ ATTR_PROMOTE = {
     "deploy_variant",
     "repo_module",
     "sdg_include",
+    "hub",
+    "role",
     "engine",
     "db_instance",
     "db_name",

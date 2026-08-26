@@ -232,3 +232,27 @@ related:
     _, edges, _ = bg.build()
 
     assert EDGE_ID("svc:publisher", "topic:events", "publishes") not in edges
+
+
+def test_promote_hub_and_role(tmp_path: Path, monkeypatch) -> None:
+    path = tmp_path / "topic.md"
+    path.write_text(
+        """---
+id: topic:out
+type: topic
+domain: platform
+label: out
+status: active
+confidence: validated
+hub: true
+role: egress
+---
+""",
+        encoding="utf-8",
+    )
+    nodes: dict[str, dict] = {}
+    edges: dict[str, dict] = {}
+    monkeypatch.setattr(bg, "DOCS", tmp_path)
+    bg.ingest_entity_file(path, nodes, edges, include_md_related=False)
+    assert nodes["topic:out"]["attrs"]["hub"] is True
+    assert nodes["topic:out"]["attrs"]["role"] == "egress"

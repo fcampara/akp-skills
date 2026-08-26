@@ -70,6 +70,8 @@ Além dos campos obrigatórios, preferir:
 | `deploy_variant` | Identificador do deploy Helm. Hub canônico **omite** este campo |
 | `repo_module` | Pasta/módulo no monorepo |
 | `sdg_include` | `false` = ficha existe no knowledge mas **não** entra no grafo default |
+| `hub` | `true` = tópico/nó é sink no Focus (BFS não expande consumidores) |
+| `role` | `egress` = mesmo efeito que `hub: true` no viewer |
 
 ### Família / variante (monorepo multi-deploy)
 
