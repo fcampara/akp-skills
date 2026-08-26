@@ -16,12 +16,16 @@ from collections import defaultdict
 from pathlib import Path
 
 from build_search_index import current_corpus_fingerprint
-from context_root import ContextRootError, graph_dir, resolve_context_root
+from context_root import ContextRootError, bind_context_root, graph_dir
 from retrieval_common import normalize_search_text
 
 
+INDEX = None
+EDGES = None
+
+
 def _paths(context: str | None = None):
-    root = resolve_context_root(context)
+    root = bind_context_root(context)
     g = graph_dir(root)
     return root, g / "search-index.json", g / "edges.json"
 
@@ -29,8 +33,7 @@ def _paths(context: str | None = None):
 try:
     _, INDEX, EDGES = _paths()
 except ContextRootError:
-    INDEX = Path("graph/search-index.json")
-    EDGES = Path("graph/edges.json")
+    pass
 
 TOKEN_RE = re.compile(r"[a-z0-9][a-z0-9._:-]{1,}", re.I)
 SUPPORTED_SCHEMA_VERSION = 2
@@ -437,8 +440,16 @@ def main() -> int:
     args = parser.parse_args()
 
     global INDEX, EDGES
-    if args.context:
-        _, INDEX, EDGES = _paths(args.context)
+    try:
+        if args.context or INDEX is None:
+            _, INDEX, EDGES = _paths(args.context)
+        import build_search_index as bsi
+
+        if args.context or bsi.CERC is None:
+            bsi._bind_paths(args.context)
+    except ContextRootError as exc:
+        print(exc, file=sys.stderr)
+        return 2
 
     if args.mode == "flow":
         payload = mode_flow(args)

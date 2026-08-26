@@ -30,33 +30,32 @@ except ImportError:
     )
     sys.exit(1)
 
-from context_root import ContextRootError, architecture_dir, resolve_context_root
+from context_root import ContextRootError, architecture_dir, bind_context_root
 
 FONT_REGULAR = Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")
 FONT_BOLD = Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")
 FONT_MONO = Path("/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf")
 
 
-def _bind_paths(context: str | None = None) -> None:
+DOCS_DIR = ARCH_DIR = DOMAINS_DIR = EXPORTS_DIR = GLOSSARY_DIR = GLOSSARY_MONOLITH = None
+
+
+def _bind_paths(context: str | None = None) -> Path:
     global DOCS_DIR, ARCH_DIR, DOMAINS_DIR, EXPORTS_DIR, GLOSSARY_DIR, GLOSSARY_MONOLITH
-    root = resolve_context_root(context)
+    root = bind_context_root(context)
     DOCS_DIR = root / "docs"
     ARCH_DIR = architecture_dir(root)
     DOMAINS_DIR = DOCS_DIR / "domains"
     EXPORTS_DIR = DOCS_DIR / "exports"
     GLOSSARY_DIR = ARCH_DIR / "glossary"
     GLOSSARY_MONOLITH = ARCH_DIR / "glossary.md"
+    return root
 
 
 try:
     _bind_paths()
 except ContextRootError:
-    DOCS_DIR = Path("docs")
-    ARCH_DIR = DOCS_DIR / "architecture"
-    DOMAINS_DIR = DOCS_DIR / "domains"
-    EXPORTS_DIR = DOCS_DIR / "exports"
-    GLOSSARY_DIR = ARCH_DIR / "glossary"
-    GLOSSARY_MONOLITH = ARCH_DIR / "glossary.md"
+    pass
 
 
 def collect_glossary_sections() -> list[tuple[str, Path]]:
@@ -348,8 +347,11 @@ def main() -> int:
         help="Root do corpus (default: AKP_CONTEXT / registry)",
     )
     args = parser.parse_args()
-    if args.context:
+    try:
         _bind_paths(args.context)
+    except ContextRootError as exc:
+        print(exc, file=sys.stderr)
+        return 2
 
     stamp = datetime.now().strftime("%Y%m%d")
     out = args.out or (EXPORTS_DIR / f"cerc-knowledge-{stamp}-{args.mode}.pdf")

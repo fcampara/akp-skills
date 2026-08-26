@@ -8,7 +8,7 @@ from pathlib import Path
 
 from jsonschema import Draft202012Validator
 
-from context_root import architecture_dir, resolve_context_root
+from context_root import ContextRootError, architecture_dir, bind_context_root
 from sdg_catalog import (
     collect_node_ids_with_errors,
     edges_yaml,
@@ -61,7 +61,11 @@ def main() -> int:
         help="Root do corpus (default: AKP_CONTEXT / registry)",
     )
     args = parser.parse_args()
-    root = resolve_context_root(args.context)
+    try:
+        root = bind_context_root(args.context)
+    except ContextRootError as exc:
+        print(exc, file=sys.stderr)
+        return 2
     arch = architecture_dir(root)
     catalog_path = edges_yaml(root)
     errs: list[str] = []
@@ -76,7 +80,7 @@ def main() -> int:
     else:
         edges = []
         errs.append(f"catálogo ausente: {catalog_path} (rode extract ou crie vazio)")
-    nodes, node_errors = collect_node_ids_with_errors(arch)
+    nodes, node_errors = collect_node_ids_with_errors(arch, root=root)
     errs.extend(node_errors)
     errs.extend(
         validate_catalog(

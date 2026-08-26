@@ -30,17 +30,25 @@ import csv
 import json
 import math
 import re
+import sys
 from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 
-from context_root import ContextRootError, architecture_dir, graph_dir, resolve_context_root
+from context_root import (
+    ContextRootError,
+    architecture_dir,
+    bind_context_root,
+    graph_dir,
+)
 from sdg_catalog import EDGE_ID, load_edges_yaml
 
+CERC = DOCS = ARCH = GLOSSARY = DOMAINS = QUEUES = GRAPH = LAYOUTS = None
 
-def _bind_paths(context: str | None = None) -> None:
+
+def _bind_paths(context: str | None = None) -> Path:
     global CERC, DOCS, ARCH, GLOSSARY, DOMAINS, QUEUES, GRAPH, LAYOUTS
-    CERC = resolve_context_root(context)
+    CERC = bind_context_root(context)
     DOCS = CERC / "docs"
     ARCH = architecture_dir(CERC)
     GLOSSARY = ARCH / "glossary"
@@ -48,19 +56,13 @@ def _bind_paths(context: str | None = None) -> None:
     QUEUES = ARCH / "queues.md"
     GRAPH = graph_dir(CERC)
     LAYOUTS = GRAPH / "layouts"
+    return CERC
 
 
 try:
     _bind_paths()
 except ContextRootError:
-    CERC = Path(".")
-    DOCS = CERC / "docs"
-    ARCH = DOCS / "architecture"
-    GLOSSARY = ARCH / "glossary"
-    DOMAINS = DOCS / "domains"
-    QUEUES = ARCH / "queues.md"
-    GRAPH = CERC / "graph"
-    LAYOUTS = GRAPH / "layouts"
+    pass
 
 KNOWN_EDGE_TYPES = {
     "publishes",
@@ -695,11 +697,14 @@ def main() -> int:
         help="Root do corpus (default: AKP_CONTEXT / registry)",
     )
     args = parser.parse_args()
-    if args.context:
+    try:
         _bind_paths(args.context)
         import build_search_index as bsi
 
         bsi._bind_paths(args.context)
+    except ContextRootError as exc:
+        print(exc, file=sys.stderr)
+        return 2
 
     nodes, edges, meta = build(include_md_related=args.allow_md_related)
     layouts = layout_positions(nodes)

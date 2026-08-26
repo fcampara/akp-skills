@@ -16,24 +16,26 @@ import re
 import sys
 from pathlib import Path
 
-from context_root import ContextRootError, architecture_dir, graph_dir, resolve_context_root
+from context_root import ContextRootError, architecture_dir, bind_context_root, graph_dir
 
 REPOS = Path.home() / "projects" / "cerc"
 
 
-def _bind_paths(context: str | None = None) -> None:
+CERC = EDGES_YAML = NODES_JSON = None
+
+
+def _bind_paths(context: str | None = None) -> Path:
     global CERC, EDGES_YAML, NODES_JSON
-    CERC = resolve_context_root(context)
+    CERC = bind_context_root(context)
     EDGES_YAML = architecture_dir(CERC) / "graph" / "edges.yaml"
     NODES_JSON = graph_dir(CERC) / "nodes.json"
+    return CERC
 
 
 try:
     _bind_paths()
 except ContextRootError:
-    CERC = Path(".")
-    EDGES_YAML = CERC / "docs" / "architecture" / "graph" / "edges.yaml"
-    NODES_JSON = CERC / "graph" / "nodes.json"
+    pass
 
 KEY_RE = re.compile(
     r"(?P<key>"
@@ -198,8 +200,11 @@ def main() -> int:
         help="Root do corpus (default: AKP_CONTEXT / registry)",
     )
     args = parser.parse_args()
-    if args.context:
+    try:
         _bind_paths(args.context)
+    except ContextRootError as exc:
+        print(exc, file=sys.stderr)
+        return 2
     if not NODES_JSON.is_file():
         print(f"missing {NODES_JSON} — run build_graph.py first", file=sys.stderr)
         return 2

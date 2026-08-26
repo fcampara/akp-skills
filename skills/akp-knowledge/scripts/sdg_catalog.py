@@ -6,22 +6,25 @@ from typing import Iterable
 
 import yaml
 
-from context_root import architecture_dir, resolve_context_root
+from context_root import architecture_dir, bound_context_root
 
 MESSAGE_RELS = frozenset({"publishes", "consumes"})
 TOPIC_LIKE = frozenset({"topic", "subscription", "queue"})
 
 
 def schema_path(root: Path | None = None) -> Path:
-    r = root or resolve_context_root()
-    engine_schema = Path(__file__).resolve().parent.parent / "contracts" / "sdg.schema.json"
+    engine_schema = (
+        Path(__file__).resolve().parent.parent / "contracts" / "sdg.schema.json"
+    )
     if engine_schema.is_file():
         return engine_schema
+    r = root if root is not None else bound_context_root()
     return architecture_dir(r) / "schema" / "sdg.schema.json"
 
 
 def edges_yaml(root: Path | None = None) -> Path:
-    return architecture_dir(root or resolve_context_root()) / "graph" / "edges.yaml"
+    r = root if root is not None else bound_context_root()
+    return architecture_dir(r) / "graph" / "edges.yaml"
 
 
 def load_schema() -> dict:
@@ -83,8 +86,11 @@ def iter_md_files(folder: Path, *, recursive: bool = False) -> list[Path]:
 
 def collect_node_ids_with_errors(
     arch: Path | None = None,
+    *,
+    root: Path | None = None,
 ) -> tuple[set[str], list[str]]:
-    arch = arch or architecture_dir(resolve_context_root())
+    if arch is None:
+        arch = architecture_dir(root if root is not None else bound_context_root())
     ids: set[str] = set()
     errors: list[str] = []
     id_paths: dict[str, Path] = {}
@@ -160,8 +166,10 @@ def collect_node_ids_with_errors(
     return ids, errors
 
 
-def collect_node_ids(arch: Path | None = None) -> set[str]:
-    ids, _ = collect_node_ids_with_errors(arch)
+def collect_node_ids(
+    arch: Path | None = None, *, root: Path | None = None
+) -> set[str]:
+    ids, _ = collect_node_ids_with_errors(arch, root=root)
     return ids
 
 
@@ -250,8 +258,10 @@ def validate_catalog(
     return errs
 
 
-def load_edges_yaml(path: Path | None = None) -> list[dict]:
-    p = path or edges_yaml()
+def load_edges_yaml(
+    path: Path | None = None, *, root: Path | None = None
+) -> list[dict]:
+    p = path if path is not None else edges_yaml(root)
     if not p.is_file():
         return []
     data = yaml.safe_load(p.read_text(encoding="utf-8")) or {}

@@ -9,36 +9,41 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
 import yaml
 
-from context_root import ContextRootError, architecture_dir, graph_dir, resolve_context_root
+from context_root import (
+    ContextRootError,
+    architecture_dir,
+    bind_context_root,
+    graph_dir,
+)
 from retrieval_common import (
     coerce_string_list,
     fingerprint_files,
     normalize_search_text,
 )
 
+CERC = DOCS = ARCH = GRAPH = DOMAINS = None
 
-def _bind_paths(context: str | None = None) -> None:
+
+def _bind_paths(context: str | None = None) -> Path:
     global CERC, DOCS, ARCH, GRAPH, DOMAINS
-    CERC = resolve_context_root(context)
+    CERC = bind_context_root(context)
     DOCS = CERC / "docs"
     ARCH = architecture_dir(CERC)
     GRAPH = graph_dir(CERC)
     DOMAINS = DOCS / "domains"
+    return CERC
 
 
 try:
     _bind_paths()
 except ContextRootError:
-    CERC = Path(".")
-    DOCS = CERC / "docs"
-    ARCH = DOCS / "architecture"
-    GRAPH = CERC / "graph"
-    DOMAINS = DOCS / "domains"
+    pass
 
 SECTION_RE = re.compile(r"^(#{2,3})\s+(.+?)\s*$", re.M)
 SKIP_NAMES = {"_index.md", "README.md"}
@@ -270,8 +275,11 @@ def main() -> int:
         help="Root do corpus (default: AKP_CONTEXT / registry)",
     )
     args = parser.parse_args()
-    if args.context:
+    try:
         _bind_paths(args.context)
+    except ContextRootError as exc:
+        print(exc, file=sys.stderr)
+        return 2
     path = write_index()
     data = json.loads(path.read_text(encoding="utf-8"))
     print(f"search-index → {path}")

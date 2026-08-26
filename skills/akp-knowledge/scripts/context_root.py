@@ -5,6 +5,8 @@ from pathlib import Path
 
 REGISTRY_PATH = Path.home() / ".akp" / "config.yml"
 
+_bound_root: Path | None = None
+
 
 class ContextRootError(RuntimeError):
     pass
@@ -46,6 +48,18 @@ def resolve_context_root(cli: str | None = None) -> Path:
     if not p.is_dir():
         raise ContextRootError(f"context_root inexistente: {p}")
     return p
+
+
+def bind_context_root(cli: str | None = None) -> Path:
+    global _bound_root
+    _bound_root = resolve_context_root(cli)
+    return _bound_root
+
+
+def bound_context_root() -> Path:
+    if _bound_root is not None:
+        return _bound_root
+    return resolve_context_root()
 
 
 def architecture_dir(root: Path) -> Path:
