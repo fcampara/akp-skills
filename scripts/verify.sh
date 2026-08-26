@@ -1,0 +1,128 @@
+#!/usr/bin/env bash
+# Portão mecânico da fase 1: tools do engine vs golden pré-migração do contexto.
+set -euo pipefail
+
+usage() {
+  echo "usage: verify.sh --context <path>" >&2
+  exit 2
+}
+
+CONTEXT=""
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --context)
+      [[ $# -ge 2 ]] || usage
+      CONTEXT="$2"
+      shift 2
+      ;;
+    --context=*)
+      CONTEXT="${1#--context=}"
+      shift
+      ;;
+    -h|--help)
+      usage
+      ;;
+    *)
+      echo "unknown arg: $1" >&2
+      usage
+      ;;
+  esac
+done
+
+[[ -n "$CONTEXT" ]] || usage
+
+CONTEXT="${CONTEXT/#\~/${HOME}}"
+if [[ ! -d "$CONTEXT" ]]; then
+  echo "FAIL context inexistente: $CONTEXT" >&2
+  exit 2
+fi
+CONTEXT="$(cd "$CONTEXT" && pwd)"
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+TOOLS="$(cd "$SCRIPT_DIR/../skills/akp-knowledge/scripts" && pwd)"
+COMPARE="$SCRIPT_DIR/compare_retrieve.py"
+GOLDEN="$CONTEXT/docs/superpowers/golden/pre-akp"
+
+if [[ ! -d "$GOLDEN" ]]; then
+  echo "FAIL golden ausente: $GOLDEN" >&2
+  exit 1
+fi
+
+run_py() {
+  env -u AKP_CONTEXT python3 "$@" --context "$CONTEXT"
+}
+
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+
+failed=0
+
+pass() {
+  echo "PASS $1"
+}
+
+fail() {
+  echo "FAIL $1"
+  failed=1
+}
+
+set +e
+run_py "$TOOLS/validate_knowledge.py" --forbid-related >"$TMP/validate.out"
+got_validate=$?
+set -e
+expected_validate="$(tr -d '[:space:]' < "$GOLDEN/validate-forbid-related.exit")"
+if [[ "$got_validate" == "$expected_validate" ]]; then
+  pass "validate-forbid-related"
+else
+  fail "validate-forbid-related (exit ${got_validate}, expected ${expected_validate})"
+fi
+
+set +e
+run_py "$TOOLS/build_graph.py" >"$TMP/build_graph.out"
+got_build=$?
+set -e
+if [[ "$got_build" -eq 0 ]]; then
+  pass "build_graph"
+else
+  fail "build_graph (exit ${got_build})"
+fi
+
+(cd "$CONTEXT" && sha256sum graph/nodes.json graph/edges.json) >"$TMP/graph.sha256"
+if diff -q "$GOLDEN/graph.sha256" "$TMP/graph.sha256" >/dev/null; then
+  pass "graph.sha256"
+else
+  fail "graph.sha256"
+  diff -u "$GOLDEN/graph.sha256" "$TMP/graph.sha256" || true
+fi
+
+set +e
+run_py "$TOOLS/retrieve_knowledge.py" --mode flow --id svc:securities-api \
+  >"$TMP/flow-svc-securities-api.json"
+got_flow=$?
+set -e
+if [[ "$got_flow" -ne 0 ]]; then
+  fail "retrieve-flow-svc:securities-api (exit ${got_flow})"
+elif python3 "$COMPARE" flow "$TMP/flow-svc-securities-api.json" \
+  "$GOLDEN/flow-svc-securities-api.json"; then
+  pass "retrieve-flow-svc:securities-api"
+else
+  fail "retrieve-flow-svc:securities-api"
+fi
+
+set +e
+run_py "$TOOLS/retrieve_knowledge.py" --mode search --query "PU" --limit 10 \
+  >"$TMP/search-PU.json"
+got_search=$?
+set -e
+if [[ "$got_search" -ne 0 ]]; then
+  fail "retrieve-search-PU (exit ${got_search})"
+elif python3 "$COMPARE" search "$TMP/search-PU.json" "$GOLDEN/search-PU.json"; then
+  pass "retrieve-search-PU"
+else
+  fail "retrieve-search-PU"
+fi
+
+if [[ "$failed" -ne 0 ]]; then
+  exit 1
+fi
+exit 0
