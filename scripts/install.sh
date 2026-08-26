@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Instala as skills akp-* nos agentes da máquina (Cursor, Claude Code, Copilot, …).
-# Fonte: este clone. Depois do GitHub: npx skills add <owner>/akp -g --skill '*' -a cursor -a claude-code -a github-copilot -y
+# Instala fallback (npx skills) se o harness não carregar o plugin do clone.
+# Primário: Cursor/Claude apontam para ESTE diretório (.cursor-plugin / .claude-plugin).
+# Fonte: este clone. Sem marketplace.
 set -euo pipefail
 ENGINE_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 

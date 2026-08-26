@@ -1,0 +1,144 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
+HOOK_UNDER_TEST="$REPO_ROOT/hooks/session-start"
+WRAPPER_UNDER_TEST="$REPO_ROOT/hooks/run-hook.cmd"
+
+FAILURES=0
+TEST_ROOT="$(mktemp -d)"
+
+cleanup() {
+    rm -rf "$TEST_ROOT"
+}
+trap cleanup EXIT
+
+pass() { echo "  [PASS] $1"; }
+fail() { echo "  [FAIL] $1"; FAILURES=$((FAILURES + 1)); }
+
+make_home() {
+    local home="$TEST_ROOT/$1/home"
+    mkdir -p "$home"
+    printf '%s\n' "$home"
+}
+
+assert_command_output() {
+    local description="$1"
+    local shape="$2"
+    local contains="$3"
+    local not_contains="$4"
+    local home="$5"
+    shift 5
+
+    local output
+    if ! output="$(env -i PATH="${PATH:-}" HOME="$home" "$@" 2>&1)"; then
+        fail "$description"
+        echo "    hook exited non-zero"
+        echo "$output" | sed 's/^/      /'
+        return
+    fi
+
+    if printf '%s' "$output" | \
+        EXPECT_SHAPE="$shape" \
+        EXPECT_CONTAINS="$contains" \
+        EXPECT_NOT_CONTAINS="$not_contains" \
+        node -e '
+const fs = require("fs");
+const input = fs.readFileSync(0, "utf8");
+let payload;
+try { payload = JSON.parse(input); }
+catch (error) { console.error("invalid JSON: " + error.message); process.exit(1); }
+function hasOwn(object, key) { return Object.prototype.hasOwnProperty.call(object, key); }
+function fail(message) { console.error(message); process.exit(1); }
+const shape = process.env.EXPECT_SHAPE;
+let context;
+if (shape === "nested") {
+  if (!hasOwn(payload, "hookSpecificOutput")) fail("missing hookSpecificOutput");
+  if (hasOwn(payload, "additional_context") || hasOwn(payload, "additionalContext")) {
+    fail("nested output also included a top-level context field");
+  }
+  const hookOutput = payload.hookSpecificOutput;
+  if (!hookOutput || hookOutput.hookEventName !== "SessionStart") fail("bad nested shape");
+  context = hookOutput.additionalContext;
+} else if (shape === "cursor") {
+  if (hasOwn(payload, "hookSpecificOutput")) fail("cursor output included hookSpecificOutput");
+  if (!hasOwn(payload, "additional_context")) fail("cursor output missing additional_context");
+  if (hasOwn(payload, "additionalContext")) fail("cursor output included additionalContext");
+  context = payload.additional_context;
+} else if (shape === "sdk") {
+  if (hasOwn(payload, "hookSpecificOutput")) fail("sdk output included hookSpecificOutput");
+  if (!hasOwn(payload, "additionalContext")) fail("sdk output missing additionalContext");
+  if (hasOwn(payload, "additional_context")) fail("sdk output included additional_context");
+  context = payload.additionalContext;
+} else { fail("unknown shape " + shape); }
+if (typeof context !== "string" || context.trim() === "") fail("empty context");
+const expectedText = process.env.EXPECT_CONTAINS || "";
+if (expectedText && !context.includes(expectedText)) {
+  fail("missing: " + expectedText);
+}
+const forbiddenTexts = (process.env.EXPECT_NOT_CONTAINS || "").split("\u001f").filter(Boolean);
+for (const forbiddenText of forbiddenTexts) {
+  if (context.includes(forbiddenText)) fail("forbidden: " + forbiddenText);
+}
+'; then
+        pass "$description"
+    else
+        fail "$description"
+        echo "    output:"
+        echo "$output" | sed 's/^/      /'
+    fi
+}
+
+echo "SessionStart hook output tests"
+
+SEP=$'\037'
+FORBIDDEN="You have superpowers${SEP}brainstorming${SEP}Let's make a react"
+
+claude_home="$(make_home claude-code)"
+assert_command_output \
+    "Claude Code emits nested SessionStart additionalContext" \
+    "nested" \
+    "using-akp" \
+    "$FORBIDDEN" \
+    "$claude_home" \
+    CLAUDE_PLUGIN_ROOT="$REPO_ROOT" \
+    bash "$HOOK_UNDER_TEST"
+
+wrapper_home="$(make_home run-hook-wrapper)"
+assert_command_output \
+    "run-hook.cmd wrapper dispatches to session-start" \
+    "nested" \
+    "akp-analyse" \
+    "" \
+    "$wrapper_home" \
+    CLAUDE_PLUGIN_ROOT="$REPO_ROOT" \
+    bash "$WRAPPER_UNDER_TEST" session-start
+
+cursor_home="$(make_home cursor)"
+assert_command_output \
+    "Cursor emits top-level additional_context only" \
+    "cursor" \
+    "plugin_root=" \
+    "" \
+    "$cursor_home" \
+    CURSOR_PLUGIN_ROOT="$REPO_ROOT" \
+    CLAUDE_PLUGIN_ROOT="$REPO_ROOT" \
+    bash "$HOOK_UNDER_TEST"
+
+copilot_home="$(make_home copilot-cli)"
+assert_command_output \
+    "Copilot CLI emits top-level additionalContext only" \
+    "sdk" \
+    "using-akp" \
+    "" \
+    "$copilot_home" \
+    COPILOT_CLI=1 \
+    CLAUDE_PLUGIN_ROOT="$REPO_ROOT" \
+    bash "$HOOK_UNDER_TEST"
+
+if [[ "$FAILURES" -gt 0 ]]; then
+    echo "STATUS: FAILED ($FAILURES failure(s))"
+    exit 1
+fi
+echo "STATUS: PASSED"

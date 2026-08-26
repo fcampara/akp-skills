@@ -3,66 +3,59 @@
 Engine genérico de análise/refinamento de sistemas. Conhecimento de cada
 contexto mora no repo de contexto (`~/projects/context/<nome>/`), não aqui.
 
-## Instalar as skills (Cursor, Claude Code, GitHub Copilot, …)
+Distribuição: **clone privado**. Sem marketplace.
 
-O `npx skills` (Vercel Labs) é o instalador. Ele lê `skills/*/SKILL.md` e
-symlinka para o diretório de cada agente. **Instalação global na máquina**,
-não dentro de cada repo de produto.
+## Instalar (Cursor + Claude Code)
 
-Quando o GitHub existir:
+O clone **é** o plugin. Skills em `skills/`; casca por harness em
+`.cursor-plugin/` e `.claude-plugin/`; bootstrap no `hooks/session-start`.
 
-```bash
-npx skills add <owner>/akp -g --skill '*' \
-  --agent cursor --agent claude-code --agent github-copilot -y
-```
+1. Clone este repo (privado).
+2. `engine_root` em `~/.akp/config.yml` = path do clone.
+3. Apontar o agente para **esta pasta**:
 
-Todos os agentes detectados na máquina:
+**Cursor** — Settings → Plugins → Add / Install from folder → selecione o clone.
+Reinicie o Agent chat (o hook só injeta no `sessionStart`).
 
-```bash
-npx skills add <owner>/akp -g --skill '*' --agent '*' -y
-```
-
-Nesta máquina, até o `origin` existir, o clone local é a fonte:
+**Claude Code** — instalar plugin a partir do path local (sem marketplace):
 
 ```bash
-./scripts/install.sh
-# equivalente:
-npx skills add ~/projects/akp -g --skill '*' \
-  --agent cursor --agent claude-code --agent github-copilot -y
+# CLI (versão recente):
+claude plugin link /caminho/do/clone/akp
 ```
 
-Depois: `akp-init` (registry `~/.akp/config.yml` + `engine_root` + contexto).
-`render.py` e o esqueleto de `.akp/` viajam **dentro** das skills
-(`akp-analyse/scripts/`, `akp-init/templates/`). `verify.sh` continua no clone.
+Se o CLI da sua versão não tiver `link`, registre o diretório nas settings de
+plugins locais apontando para o clone (o contrato é `.claude-plugin/plugin.json`
++ `hooks/hooks.json` na raiz). Nova sessão depois de ligar.
+
+O hook injeta `using-akp` (quando carregar `akp-*`). **Não** injeta Superpowers.
+Pedido de UI/CSS não dispara analyse.
+
+Fallback se o plugin do harness não carregar: `./scripts/install.sh` (npx skills
+para Cursor/Claude/Copilot + symlink ao clone).
+
+Depois: skill `akp-init` (registry + contexto). Scripts Python viajam nas
+pastas `akp-knowledge/scripts` e `akp-analyse/scripts`.
 
 ## Layout
 
 ```
-skills/                 # alvo do `npx skills add <owner>/akp`
-  akp-init/             # SKILL.md + templates/context/
-  akp-analyse/          # SKILL.md + report-template.md + scripts/{packs,render}.py
-  akp-knowledge/        # SKILL.md + scripts Python + contracts
-  akp-agent-md/
-  akp-refine/
-  akp-implement/
-  akp-git/
-  akp-postman/
-packages/viewer/        # fase 4
-packages/cli/           # opcional
-scripts/                # install.sh, verify.sh (não viajam no npx skills)
-templates/context/      # symlink → skills/akp-init/templates/context/
+.cursor-plugin/plugin.json
+.claude-plugin/plugin.json      # sem marketplace.json
+hooks/                          # session-start + run-hook.cmd (padrão Superpowers)
+skills/
+  using-akp/                    # bootstrap (hook); não é skill de produto
+  akp-init/                     # + templates/context/
+  akp-analyse/                  # + report-template.md + scripts/{packs,render}.py
+  akp-knowledge/                # + scripts Python + contracts
+  akp-agent-md/ akp-refine/ akp-implement/ akp-git/ akp-postman/
+scripts/                        # install.sh, verify.sh
+templates/context/              # symlink → skills/akp-init/templates/context/
 ```
-
-Registry da máquina: `~/.akp/config.yml` (`engine_root` aponta para este repo).
 
 ## Verificação contra golden do contexto
 
-O snapshot vive no **contexto**, não no engine:
-
 ```bash
 ./scripts/verify.sh --context ~/projects/context/<nome>
+./tests/hooks/test-session-start.sh
 ```
-
-Espera `{context}/docs/superpowers/golden/pre-akp/` com saídas de
-`validate`, `retrieve` (`flow-*.json`, `search-*.json`) e, se existir, o
-`build_graph.py` legado em `{context}/docs/tools/` para paridade de grafo.

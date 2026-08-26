@@ -189,9 +189,9 @@ de fechar o STACK.
 - [ ] 9. Knowledge write (akp-knowledge): services/, topics/, databases/;
          arestas só em edges.yaml; seguir restrições do playbook (stack vs grafo)
          Se estrutura mudou:
-         python3 ~/.cursor/skills/akp-knowledge/scripts/validate_knowledge.py \
+         python3 <plugin_root>/skills/akp-knowledge/scripts/validate_knowledge.py \
            --context {context_root} --forbid-related &&
-         python3 ~/.cursor/skills/akp-knowledge/scripts/build_graph.py \
+         python3 <plugin_root>/skills/akp-knowledge/scripts/build_graph.py \
            --context {context_root}
 - [ ] 10. Resposta no formato "Saída"
 ```

@@ -1,0 +1,19 @@
+{
+  "name": "akp",
+  "displayName": "AKP",
+  "description": "Architecture Knowledge Platform: analyse, knowledge, refine e git de entrega. Contexto via registry, não hardcoded.",
+  "version": "0.1.0",
+  "author": {
+    "name": "AKP"
+  },
+  "license": "UNLICENSED",
+  "keywords": [
+    "skills",
+    "architecture",
+    "knowledge",
+    "analyse",
+    "refine"
+  ],
+  "skills": "./skills/",
+  "hooks": "./hooks/hooks-cursor.json"
+}

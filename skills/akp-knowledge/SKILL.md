@@ -26,7 +26,7 @@ hardcoded: resolve-se por `--context`, `AKP_CONTEXT` ou o registry
 **AGENT.md de produto** → skill **`akp-agent-md`** (não misturar aqui).
 
 Scripts e contratos viajam **nesta pasta de skill** (`scripts/`, `contracts/`).
-Depois do `install.sh`: `~/.cursor/skills/akp-knowledge/` (symlink).
+Com o plugin instalado a partir do clone: `{plugin_root}/skills/akp-knowledge/`.
 
 ## Persona
 
@@ -54,9 +54,8 @@ Ordem (já implementada em `scripts/context_root.py`):
 Se indefinido → **parar** e encaminhar para **`akp-init`**.
 
 ```bash
-SKILL="${HOME}/.cursor/skills/akp-knowledge"
-# equivalente: {engine_root}/skills/akp-knowledge
-SCRIPTS="$SKILL/scripts"
+# Esta pasta de skill (irmã de using-akp no clone / plugin)
+SCRIPTS="<plugin_root>/skills/akp-knowledge/scripts"
 ```
 
 Toda invocação das tools aceita `--context`. Sem `--context`, vale `AKP_CONTEXT`

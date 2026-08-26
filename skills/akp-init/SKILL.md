@@ -1,11 +1,11 @@
 ---
 name: akp-init
 description: >-
-  Bootstrap do engine AKP na máquina: registry ~/.akp/config.yml, engine_root,
-  install.sh (symlinks akp-* em ~/.cursor/skills) e registro opcional de um
-  contexto. Use quando o usuário pedir akp-init, instalar o AKP, registrar
-  contexto, ou quando outras skills akp-* pararem por registry ausente. Funciona
-  com nada instalado. Não gera AGENT.md, não analisa apps, não faz retrieve.
+  Bootstrap do engine AKP na máquina: registry ~/.akp/config.yml, engine_root
+  (clone do plugin), e registro opcional de um contexto. Use quando o usuário
+  pedir akp-init, instalar o AKP, registrar contexto, ou quando outras skills
+  akp-* pararem por registry ausente. Funciona com nada instalado. Não gera
+  AGENT.md, não analisa apps, não faz retrieve.
 ---
 
 # AKP — Init (bootstrap)
@@ -36,10 +36,10 @@ AGENT.md, git de produto ou Postman → redirecionar para a skill correspondente
          Sem apagar outras chaves. Expandir ~ ao validar o path.
 - [ ] 3. Se ~/projects/akp (ou o engine_root gravado) não existir:
          parar e pedir ao usuário o path do clone do engine. Não adivinhar.
-- [ ] 4. Instalar skills nos agentes da máquina:
-         Preferir `npx skills add <owner>/akp -g --skill '*' -a cursor -a claude-code -a github-copilot -y`
-         se o repo estiver no GitHub. Senão `{engine_root}/scripts/install.sh`
-         (npx skills a partir do clone → Cursor, Claude Code, GitHub Copilot).
+- [ ] 4. Instalar o plugin a partir **deste clone** (sem marketplace):
+         Cursor: Plugins → Install from folder → {engine_root}
+         Claude Code: `claude plugin link {engine_root}` (ou settings de plugin local)
+         Fallback: `{engine_root}/scripts/install.sh`
          Não apagar skills que não sejam `akp-*`.
 - [ ] 5. Se o registry não existir, criá-lo com engine_root (passo 2).
 - [ ] 6. Perguntar se deve registrar um contexto agora.
@@ -106,9 +106,9 @@ Proibido no init: preencher `context`/`label`/`repos_root`, ligar
 {engine_root}/scripts/install.sh
 ```
 
-Efeito: `npx skills add {engine_root} -g` para Cursor, Claude Code e GitHub Copilot
-(override: `AKP_SKILLS_AGENTS`). Sem `npx`, fallback symlink só em `~/.cursor/skills`.
-Não remove skills que não sejam `akp-*`.
+Efeito: registra o clone como plugin (Cursor/Claude) via `npx skills` + symlink
+ao engine. Sem `npx`, fallback symlink só Cursor. Não remove skills que não
+sejam `akp-*`.
 
 ## Relatório de dependências (obrigatório ao fim)
 

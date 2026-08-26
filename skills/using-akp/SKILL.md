@@ -1,0 +1,65 @@
+---
+name: using-akp
+description: >-
+  Bootstrap do plugin AKP, injetado no session-start. Não usar para implementar
+  produto nem para metodologia de construção de software. Se o pedido for
+  análise de app, knowledge, refine, AGENT.md de produto, git de entrega ou
+  Postman de API, carregar a skill akp-* correspondente.
+---
+
+<SUBAGENT-STOP>
+Se você foi despachado como subagente para uma tarefa específica, ignore este skill.
+</SUBAGENT-STOP>
+
+# AKP — quando carregar uma skill
+
+Isto **não** é Superpowers. Não brainstormar, não TDD, não writing-plans por causa deste bloco.
+
+As skills `akp-*` entendem **sistema existente** (corpus + código). Elas não substituem o fluxo de construir feature.
+
+## Gatilho (só então carregar `akp-*`)
+
+| Pedido | Skill |
+|---|---|
+| Registry / contexto ausente, instalar AKP | `akp-init` |
+| Analisar app, mapa de fluxo, quem publica/consome | `akp-analyse` |
+| Retrieve, o que sabemos, enriquecer docs/ | `akp-knowledge` |
+| Refinar atividade, TASKS/STACK/ROADMAP | `akp-refine` |
+| AGENT.md na raiz do repo de produto | `akp-agent-md` |
+| Implementar Task do refine | `akp-implement` |
+| Commit / PR / branch de entrega | `akp-git` |
+| Collection Postman / CURLS | `akp-postman` |
+
+Fora dessa tabela: **não** puxar AKP. CSS, componente, teste de UI, “vamos construir X” não são AKP.
+
+## Como carregar
+
+1. Anunciar `Using akp-<nome> to <objetivo>`.
+2. Seguir o SKILL.md **da pasta desta skill no plugin** (irmã de `using-akp/`).
+3. Se o harness tiver ferramenta nativa de skill, use-a. Senão: ler o `SKILL.md` com a ferramenta de arquivo — isso é o mecanismo certo, não um bypass.
+
+## Contexto e scripts
+
+- `context_root`: `--context` → `AKP_CONTEXT` → `~/.akp/config.yml` (`default_context`).
+- Ausente → `akp-init`. Não adivinhar empresa.
+- Scripts Python: `{plugin_root}/skills/akp-knowledge/scripts/` e `{plugin_root}/skills/akp-analyse/scripts/`.
+- `{plugin_root}` é a raiz do clone (pasta que contém `skills/`). O hook de session-start imprime esse path.
+
+## Portões das skills (não pular)
+
+- Analyse: contexto resolvido + **nome da aplicação**. Sem app → perguntar. Sem Jira.
+- Refine: tracker só se o profile declarar capability **e** estiver disponível.
+- Knowledge: retrieve antes de grep amplo no código.
+
+## Prioridade se Superpowers também estiver instalado
+
+Processo Superpowers (brainstorm / TDD / plano) **não** roda no lugar de um analyse/refine. Se o humano pediu mapa de fluxo ou DEP-XXXX, AKP primeiro. Superpowers no desenvolvimento **deste** repo (`akp`), não no uso do corpus.
+
+## Platform Adaptation
+
+Se o harness aparecer aqui, leia o mapeamento de ferramentas:
+
+- Cursor: `references/cursor-tools.md`
+- Claude Code: `references/claude-code-tools.md`
+
+Instruções do humano (CLAUDE.md, AGENTS.md, pedido direto) prevalecem sobre skills.
