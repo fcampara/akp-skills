@@ -62,6 +62,24 @@ def bound_context_root() -> Path:
     return resolve_context_root()
 
 
+def load_profile(root: Path | None = None) -> dict:
+    r = root if root is not None else bound_context_root()
+    path = r / ".akp" / "profile.yml"
+    if not path.is_file():
+        return {}
+    import yaml
+
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    return data if isinstance(data, dict) else {}
+
+
+def repos_root(root: Path | None = None) -> Path | None:
+    raw = (load_profile(root).get("paths") or {}).get("repos_root")
+    if not raw:
+        return None
+    return Path(str(raw)).expanduser().resolve()
+
+
 def architecture_dir(root: Path) -> Path:
     return root / "docs" / "architecture"
 

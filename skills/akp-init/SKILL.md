@@ -36,8 +36,11 @@ AGENT.md, git de produto ou Postman → redirecionar para a skill correspondente
          Sem apagar outras chaves. Expandir ~ ao validar o path.
 - [ ] 3. Se ~/projects/akp (ou o engine_root gravado) não existir:
          parar e pedir ao usuário o path do clone do engine. Não adivinhar.
-- [ ] 4. Rodar {engine_root}/scripts/install.sh
-         Symlinks skills/akp-* → ~/.cursor/skills/akp-*. Não apagar outras skills.
+- [ ] 4. Instalar skills nos agentes da máquina:
+         Preferir `npx skills add <owner>/akp -g --skill '*' -a cursor -a claude-code -a github-copilot -y`
+         se o repo estiver no GitHub. Senão `{engine_root}/scripts/install.sh`
+         (npx skills a partir do clone → Cursor, Claude Code, GitHub Copilot).
+         Não apagar skills que não sejam `akp-*`.
 - [ ] 5. Se o registry não existir, criá-lo com engine_root (passo 2).
 - [ ] 6. Perguntar se deve registrar um contexto agora.
          Não. → pular para o relatório de dependências.
@@ -45,7 +48,8 @@ AGENT.md, git de produto ou Postman → redirecionar para a skill correspondente
 - [ ] 7. Registrar no YAML (lista contexts[]; default_context só se o usuário pedir
          ou se este for o único). Não hardcodar um contexto único.
 - [ ] 8. Esqueleto .akp/: se {context_root}/.akp/ NÃO existir, copiar
-         {engine_root}/templates/context/ (profile.yml + gaps.md).
+         `templates/context/` **desta skill** (profile.yml + gaps.md; viaja no
+         npx skills). Fallback: `{engine_root}/templates/context/` (symlink no clone).
          Se já existir, NÃO sobrescrever.
 - [ ] 9. NÃO preencher profile (context, label, repos_root ficam como no template).
          git.delivery_comment.enabled permanece false. Não criar playbooks/ nem packs/.
@@ -85,7 +89,8 @@ humano do profile — **não** escrever no esqueleto neste passo.
 
 ## Template de `.akp/`
 
-Fonte: `{engine_root}/templates/context/`
+Fonte: `templates/context/` ao lado deste SKILL.md (viaja no `npx skills add`).
+No clone do engine, `{engine_root}/templates/context/` é symlink para o mesmo.
 
 | Arquivo | Estado após o init |
 |---|---|
@@ -101,8 +106,9 @@ Proibido no init: preencher `context`/`label`/`repos_root`, ligar
 {engine_root}/scripts/install.sh
 ```
 
-Efeito: `ln -sfn` de cada `skills/akp-*` em `~/.cursor/skills/<nome>`.
-Não remove, não renomeia e não altera skills que não sejam `akp-*`.
+Efeito: `npx skills add {engine_root} -g` para Cursor, Claude Code e GitHub Copilot
+(override: `AKP_SKILLS_AGENTS`). Sem `npx`, fallback symlink só em `~/.cursor/skills`.
+Não remove skills que não sejam `akp-*`.
 
 ## Relatório de dependências (obrigatório ao fim)
 
@@ -116,6 +122,7 @@ Runtime do engine (não é capability de empresa):
 |---|---|---|
 | `python3` | `command -v python3` | pedir instalação do Python 3 |
 | `git` | `command -v git` | pedir instalação do git |
+| `npx` (skills) | `command -v npx` | Node/fnm; senão fallback só Cursor |
 | PyYAML + jsonschema | import no `python3` | `pip install -r {engine_root}/skills/akp-knowledge/scripts/requirements.txt` |
 
 **Proibido** neste relatório: sugerir Superpowers, brainstorming, writing-plans

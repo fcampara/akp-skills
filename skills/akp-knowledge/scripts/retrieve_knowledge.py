@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Retrieval estruturado sobre graph/search-index.json + edges (ADR-004).
+"""Retrieval estruturado sobre graph/search-index.json + edges.
 
 Uso:
-  retrieve_knowledge.py --mode flow --id svc:securities-api
-  retrieve_knowledge.py --mode search --query "registries-book" --type topic
+  retrieve_knowledge.py --mode flow --id svc:<app>
+  retrieve_knowledge.py --mode search --query "..." --type topic
 """
 
 from __future__ import annotations
@@ -85,7 +85,7 @@ def _classify_edge_for_root(
 def _load_json(path: Path):
     if not path.is_file():
         print(
-            f"missing {path} — run: python3 docs/tools/build_graph.py",
+            f"missing {path} — run: python3 skills/akp-knowledge/scripts/build_graph.py --context <context_root>",
             file=sys.stderr,
         )
         raise SystemExit(2)
@@ -445,7 +445,7 @@ def main() -> int:
             _, INDEX, EDGES = _paths(args.context)
         import build_search_index as bsi
 
-        if args.context or bsi.CERC is None:
+        if args.context or bsi.ROOT is None:
             bsi._bind_paths(args.context)
     except ContextRootError as exc:
         print(exc, file=sys.stderr)
@@ -463,7 +463,7 @@ def main() -> int:
         reason = payload.get("index_stale_reason") or "unknown reason"
         print(
             f"WARN search-index desatualizado: {reason}"
-            " — execute: python3 docs/tools/build_graph.py",
+            " — execute: python3 skills/akp-knowledge/scripts/build_graph.py --context <context_root>",
             file=sys.stderr,
         )
     print(json.dumps(payload, ensure_ascii=False, indent=2))

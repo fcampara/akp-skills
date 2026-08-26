@@ -77,3 +77,10 @@ def test_verify_sh_graph_nodes_is_not_same_run_copy() -> None:
         "nodes-baseline.json" in source or "$TMP/nodes-baseline.json" in source
     )
     assert not (copies_nodes and compares_that_copy)
+
+
+def test_verify_sh_flow_id_comes_from_golden_root_not_filename() -> None:
+    """flow-svc-expiration.json não pode virar --id svc-expiration."""
+    source = (SCRIPTS / "verify.sh").read_text(encoding="utf-8")
+    assert '["root"]' in source
+    assert "id=\"${name#flow-}\"" not in source

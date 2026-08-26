@@ -11,7 +11,7 @@ if str(SCRIPTS) not in sys.path:
 
 def pytest_configure():
     os.environ.setdefault(
-        "AKP_CONTEXT", str(Path.home() / "projects" / "context" / "cerc")
+        "AKP_CONTEXT", str(Path(__file__).resolve().parent / "fixtures" / "mini_docs")
     )
 
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Gera PDF da base de conhecimento CERC (`docs/`) para compartilhamento.
+Gera PDF da base de conhecimento do contexto (`docs/`) para compartilhamento.
 
 Uso:
   python3 generate_knowledge_pdf.py
@@ -30,7 +30,7 @@ except ImportError:
     )
     sys.exit(1)
 
-from context_root import ContextRootError, architecture_dir, bind_context_root
+from context_root import ContextRootError, architecture_dir, bind_context_root, load_profile
 
 FONT_REGULAR = Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")
 FONT_BOLD = Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")
@@ -38,10 +38,13 @@ FONT_MONO = Path("/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf")
 
 
 DOCS_DIR = ARCH_DIR = DOMAINS_DIR = EXPORTS_DIR = GLOSSARY_DIR = GLOSSARY_MONOLITH = None
+PDF_TITLE = "Base de conhecimento"
+PDF_SOURCE = "docs/"
 
 
 def _bind_paths(context: str | None = None) -> Path:
     global DOCS_DIR, ARCH_DIR, DOMAINS_DIR, EXPORTS_DIR, GLOSSARY_DIR, GLOSSARY_MONOLITH
+    global PDF_TITLE, PDF_SOURCE
     root = bind_context_root(context)
     DOCS_DIR = root / "docs"
     ARCH_DIR = architecture_dir(root)
@@ -49,6 +52,9 @@ def _bind_paths(context: str | None = None) -> Path:
     EXPORTS_DIR = DOCS_DIR / "exports"
     GLOSSARY_DIR = ARCH_DIR / "glossary"
     GLOSSARY_MONOLITH = ARCH_DIR / "glossary.md"
+    profile = load_profile(root)
+    PDF_TITLE = profile.get("label") or profile.get("context") or "Base de conhecimento"
+    PDF_SOURCE = str(DOCS_DIR)
     return root
 
 
@@ -122,7 +128,7 @@ class KnowledgePDF(FPDF):
             return
         self.set_font("DejaVu", "", 8)
         self.set_text_color(100, 100, 100)
-        self.cell(0, 6, "CERC — Base de conhecimento arquitetural", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
+        self.cell(0, 6, f"{PDF_TITLE} — Base de conhecimento arquitetural", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
         self.set_draw_color(200, 200, 200)
         self.line(10, self.get_y(), 200, self.get_y())
         self.ln(4)
@@ -139,7 +145,7 @@ class KnowledgePDF(FPDF):
         self.add_page()
         self.ln(40)
         self.set_font("DejaVu", "B", 22)
-        self.multi_cell(0, 10, "CERC — Base de conhecimento", align="C")
+        self.multi_cell(0, 10, PDF_TITLE, align="C")
         self.ln(4)
         self.set_font("DejaVu", "", 14)
         subtitle = (
@@ -154,7 +160,7 @@ class KnowledgePDF(FPDF):
         self.multi_cell(
             0,
             7,
-            f"Gerado em: {now}\nFonte: ~/projects/context/cerc/docs/\nUso: compartilhamento interno (devs, arquitetura, PO, onboarding)",
+            f"Gerado em: {now}\nFonte: {PDF_SOURCE}\nUso: compartilhamento interno (devs, arquitetura, PO, onboarding)",
             align="C",
         )
         self.ln(20)
@@ -328,7 +334,7 @@ def build_pdf(mode: str, out: Path) -> Path:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Gera PDF da base de conhecimento CERC")
+    parser = argparse.ArgumentParser(description="Gera PDF da base de conhecimento do contexto")
     parser.add_argument(
         "--mode",
         choices=("full", "glossary"),
@@ -339,7 +345,7 @@ def main() -> int:
         "--out",
         type=Path,
         default=None,
-        help="Caminho do PDF de saída (default: docs/exports/cerc-knowledge-YYYYMMDD-mode.pdf)",
+        help="Caminho do PDF de saída (default: docs/exports/knowledge-YYYYMMDD-mode.pdf)",
     )
     parser.add_argument(
         "--context",
@@ -354,7 +360,7 @@ def main() -> int:
         return 2
 
     stamp = datetime.now().strftime("%Y%m%d")
-    out = args.out or (EXPORTS_DIR / f"cerc-knowledge-{stamp}-{args.mode}.pdf")
+    out = args.out or (EXPORTS_DIR / f"knowledge-{stamp}-{args.mode}.pdf")
     if not out.is_absolute():
         out = (Path.cwd() / out).resolve()
 

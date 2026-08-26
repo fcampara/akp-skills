@@ -42,7 +42,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TOOLS="$(cd "$SCRIPT_DIR/../skills/akp-knowledge/scripts" && pwd)"
 COMPARE="$SCRIPT_DIR/compare_retrieve.py"
 GOLDEN="$CONTEXT/docs/superpowers/golden/pre-akp"
-CERC_BUILD="$CONTEXT/docs/tools/build_graph.py"
+LEGACY_BUILD="$CONTEXT/docs/tools/build_graph.py"
 
 if [[ ! -d "$GOLDEN" ]]; then
   echo "FAIL golden ausente: $GOLDEN" >&2
@@ -107,51 +107,60 @@ else
   fail "build_graph (exit ${got_build})"
 fi
 
-set +e
-run_py "$TOOLS/retrieve_knowledge.py" --mode flow --id svc:securities-api \
-  >"$TMP/flow-svc-securities-api.json"
-got_flow=$?
-set -e
-if [[ "$got_flow" -ne 0 ]]; then
-  fail "retrieve-flow-svc:securities-api (exit ${got_flow})"
-elif python3 "$COMPARE" flow "$TMP/flow-svc-securities-api.json" \
-  "$GOLDEN/flow-svc-securities-api.json"; then
-  pass "retrieve-flow-svc:securities-api"
-else
-  fail "retrieve-flow-svc:securities-api"
-fi
+shopt -s nullglob
+for golden in "$GOLDEN"/flow-*.json; do
+  name="$(basename "$golden")"
+  id="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1], encoding="utf-8"))["root"])' "$golden")"
+  set +e
+  run_py "$TOOLS/retrieve_knowledge.py" --mode flow --id "$id" \
+    >"$TMP/$name"
+  got_flow=$?
+  set -e
+  if [[ "$got_flow" -ne 0 ]]; then
+    fail "retrieve-$name (exit ${got_flow})"
+  elif python3 "$COMPARE" flow "$TMP/$name" "$golden"; then
+    pass "retrieve-$name"
+  else
+    fail "retrieve-$name"
+  fi
+done
 
-set +e
-run_py "$TOOLS/retrieve_knowledge.py" --mode search --query "PU" --limit 10 \
-  >"$TMP/search-PU.json"
-got_search=$?
-set -e
-if [[ "$got_search" -ne 0 ]]; then
-  fail "retrieve-search-PU (exit ${got_search})"
-elif python3 "$COMPARE" search "$TMP/search-PU.json" "$GOLDEN/search-PU.json"; then
-  pass "retrieve-search-PU"
-else
-  fail "retrieve-search-PU"
-fi
+for golden in "$GOLDEN"/search-*.json; do
+  name="$(basename "$golden")"
+  query="${name#search-}"
+  query="${query%.json}"
+  set +e
+  run_py "$TOOLS/retrieve_knowledge.py" --mode search --query "$query" --limit 10 \
+    >"$TMP/$name"
+  got_search=$?
+  set -e
+  if [[ "$got_search" -ne 0 ]]; then
+    fail "retrieve-$name (exit ${got_search})"
+  elif python3 "$COMPARE" search "$TMP/$name" "$golden"; then
+    pass "retrieve-$name"
+  else
+    fail "retrieve-$name"
+  fi
+done
 
 canonicalize_graph
 cp "$CONTEXT/graph/nodes.json" "$TMP/akp-nodes.json"
 cp "$CONTEXT/graph/edges.json" "$TMP/akp-edges.json"
 
-if [[ ! -f "$CERC_BUILD" ]]; then
+if [[ ! -f "$LEGACY_BUILD" ]]; then
   fail "graph-nodes (docs/tools/build_graph.py ausente)"
   fail "graph-edges (docs/tools/build_graph.py ausente)"
 else
   set +e
   (
     cd "$CONTEXT"
-    python3 "$CERC_BUILD"
-  ) >"$TMP/build_graph_cerc.out"
-  got_cerc=$?
+    python3 "$LEGACY_BUILD"
+  ) >"$TMP/build_graph_legacy.out"
+  got_legacy=$?
   set -e
-  if [[ "$got_cerc" -ne 0 ]]; then
-    fail "graph-nodes (CERC build_graph exit ${got_cerc})"
-    fail "graph-edges (CERC build_graph exit ${got_cerc})"
+  if [[ "$got_legacy" -ne 0 ]]; then
+    fail "graph-nodes (legacy build_graph exit ${got_legacy})"
+    fail "graph-edges (legacy build_graph exit ${got_legacy})"
   else
     canonicalize_graph
     if python3 "$COMPARE" graph-nodes "$TMP/akp-nodes.json" "$CONTEXT/graph/nodes.json"; then

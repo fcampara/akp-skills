@@ -27,17 +27,17 @@ from retrieval_common import (
     normalize_search_text,
 )
 
-CERC = DOCS = ARCH = GRAPH = DOMAINS = None
+ROOT = DOCS = ARCH = GRAPH = DOMAINS = None
 
 
 def _bind_paths(context: str | None = None) -> Path:
-    global CERC, DOCS, ARCH, GRAPH, DOMAINS
-    CERC = bind_context_root(context)
-    DOCS = CERC / "docs"
-    ARCH = architecture_dir(CERC)
-    GRAPH = graph_dir(CERC)
+    global ROOT, DOCS, ARCH, GRAPH, DOMAINS
+    ROOT = bind_context_root(context)
+    DOCS = ROOT / "docs"
+    ARCH = architecture_dir(ROOT)
+    GRAPH = graph_dir(ROOT)
     DOMAINS = DOCS / "domains"
-    return CERC
+    return ROOT
 
 
 try:
@@ -119,7 +119,7 @@ def iter_source_files() -> list[Path]:
 
 
 def current_corpus_fingerprint() -> str:
-    return fingerprint_files(iter_source_files(), CERC)
+    return fingerprint_files(iter_source_files(), ROOT)
 
 
 def _split_segment(
@@ -205,7 +205,7 @@ def build_index() -> dict:
             tags = coerce_string_list(fm.get("tags"))
         if not node_id:
             continue
-        rel = str(path.relative_to(CERC))
+        rel = str(path.relative_to(ROOT))
         aliases = coerce_string_list(fm.get("aliases"))
         base = {
             "id": node_id,

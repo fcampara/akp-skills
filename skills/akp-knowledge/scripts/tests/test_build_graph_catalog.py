@@ -147,6 +147,66 @@ domain: platform
     assert EDGE_ID("concept:test", "svc:service-with-hyphen", "uses") not in edges
 
 
+def test_topic_hint_requires_namespace() -> None:
+    text = "veja `update-unit-price.topic` e `acme.orders.created.topic`"
+    found = [m.group(1) for m in bg.TOPIC_HINT.finditer(text)]
+    assert "update-unit-price.topic" not in found
+    assert found == ["acme.orders.created.topic"]
+
+
+def test_concept_topic_alias_is_generic() -> None:
+    nodes: dict[str, dict] = {}
+    edges: dict[str, dict] = {}
+    bg.ensure_node(
+        nodes,
+        "concept:acme.orders.created.topic",
+        ntype="concept",
+        label="acme.orders.created.topic",
+        domain="billing",
+        source="docs/domains/billing/concepts/x.md",
+    )
+    bg.apply_concept_topic_aliases(nodes, edges)
+    assert "topic:acme.orders.created.topic" in nodes
+    assert (
+        EDGE_ID(
+            "concept:acme.orders.created.topic",
+            "topic:acme.orders.created.topic",
+            "references",
+        )
+        in edges
+    )
+
+
+def test_load_queues_uses_profile_defaults(tmp_path: Path, monkeypatch) -> None:
+    queues = tmp_path / "queues.md"
+    queues.write_text(
+        "| CODE-01 | `uuid-1` | `acme.orders.created.topic` |\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(bg, "QUEUES", queues)
+    monkeypatch.setattr(bg, "GLOSSARY", tmp_path / "glossary")
+    monkeypatch.setattr(
+        bg,
+        "_queue_settings",
+        lambda: {
+            "domain": "billing",
+            "topic_tags": ["pubsub"],
+            "layout_tags": ["tio"],
+            "attrs": {"deploy_platform": "cloud", "gcp_project_pattern": "p-{env}"},
+        },
+    )
+    nodes: dict[str, dict] = {}
+    edges: dict[str, dict] = {}
+    bg.load_queues(nodes, edges)
+    topic = nodes["topic:acme.orders.created.topic"]
+    assert topic["domain"] == "billing"
+    assert topic["attrs"]["gcp_project_pattern"] == "p-{env}"
+    layout = nodes["layout:CODE-01"]
+    assert layout["tags"] == ["tio"]
+    assert layout["attrs"]["layoutId"] == "uuid-1"
+    assert layout["attrs"]["deploy_platform"] == "cloud"
+
+
 def test_build_ignores_md_related_by_default(tmp_path: Path, monkeypatch) -> None:
     architecture = tmp_path / "architecture"
     services = architecture / "services"

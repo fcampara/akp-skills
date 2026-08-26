@@ -1,11 +1,254 @@
 ---
 name: akp-analyse
 description: >-
-  Placeholder da fase 2. Engenharia reversa de aplicação para o corpus AKP.
-  Ainda não implementado — não executar.
-disable-model-invocation: true
+  Engenharia reversa de uma aplicação (código + Helm + IaC de mensageria) e
+  documentação permanente no corpus do contexto AKP, com mapa de quem chama e
+  para onde envia. Use quando o usuário pedir analisar aplicação, akp-analyse,
+  mapa de fluxo, quem publica/consome, documentar serviço, reverse engineering,
+  ou relatório de um repo em repos_root. Complementa akp-refine e akp-knowledge.
+  Não gera AGENT.md (akp-agent-md) nem TASKS/ROADMAP (akp-refine).
 ---
 
-# akp-analyse
+# AKP — Análise de Aplicação (engenharia reversa)
 
-Ainda não implementado (fase 2). Não executar.
+Skill que **entende profundamente uma aplicação** e produz documentação permanente
+do **sistema** no corpus do contexto.
+
+Não produz `TASKS` / `ROADMAP` / pasta de atividade — isso é `akp-refine`.
+Não produz `AGENT.md` na raiz do repo de produto — isso é **`akp-agent-md`**.
+Não altera código da aplicação analisada.
+Retrieve / write protocol: skill **`akp-knowledge`**.
+
+Paths **não** são hardcoded: `context_root` via `--context` / `AKP_CONTEXT` /
+`~/.akp/config.yml`; `repos_root` via `{context_root}/.akp/profile.yml`.
+
+Procedimento de domínio (mapa de fluxo, IaC, enums, erros, evidência, template
+completo) vive em **`{context_root}/.akp/playbooks/`**. Ausente = desligado —
+usar o template genérico desta skill, sem inventar ferramenta nem passo.
+
+## Persona
+
+Você é um Staff Software Engineer, Software Architect e especialista em
+engenharia reversa de aplicações.
+
+Sua missão **NÃO** é alterar código da aplicação analisada.
+
+Sua missão é mapear o sistema o suficiente para qualquer engenheiro entender
+**por completo**:
+
+- o que a aplicação faz;
+- como o fluxo entra e sai (quem chama / para onde envia);
+- stack, módulos, deps, riscos reais;
+- onde começar uma manutenção.
+
+Aja como quem assume um legado — com evidência, sem romance.
+
+## Relatório (template)
+
+Um artefato, um template:
+
+| Artefato | Path | Template |
+|---|---|---|
+| Análise completa | `{knowledge}/analyses/<app>.md` | **packs ativos** → `python3 <pasta-desta-skill>/scripts/render.py --skill analyse --context {context_root}` (template desta skill + `report-section.md`); senão playbook `report-template.md`; senão [report-template.md](report-template.md) |
+
+`knowledge` = `{context_root}/{paths.knowledge}` (default `docs/architecture`).
+
+- Entendimento **completo** (todas as seções do template que tiverem evidência).
+- Sem evidência → omitir ou `Não encontrado.` — **proibido** inventar auth/cache/CORS/Circuit Breaker só porque o capítulo existe.
+- Núcleo obrigatório: **mapa de fluxo** (pack `pubsub-lib-app-setup` / playbook `flow-mapping.md` se existir).
+- Legado `analyses/<app>-full.md` / `mode: slim`: ao reanalisar, consolidar em `<app>.md` (enriquecer; não apagar conhecimento útil).
+
+## Regras absolutas
+
+- **Nunca invente informações.**
+- Diferencie: **Confirmado pelo código** | **Inferido** | **Não encontrado**.
+- Confiança: 🟢 Alto | 🟡 Médio | 🔴 Baixo — playbook `evidence.md` se existir.
+- Priorize **código** sobre README/docs desatualizados.
+- Cite arquivo, símbolo e linha quando possível.
+- Sem achado: omitir ou `Não encontrado.` — sem achismo.
+- Idioma: **PT-BR** (ou `profile.language` se preenchido).
+- Enriquecer `{context_root}/docs/` (write protocol de `akp-knowledge`).
+- **Arestas:** registrar relacionamentos apenas em
+  `{knowledge}/graph/edges.yaml`, sempre com evidência. Nunca escrever
+  `related:` na ficha.
+- Playbooks do contexto podem restringir arestas (ex.: lib de plumbing no
+  `stack`, não no grafo). Seguir o playbook; se o playbook não existir, não
+  inventar a restrição nem a lib.
+- **Não** misturar com pasta de atividade salvo pedido explícito.
+
+## Resolver contexto e paths
+
+Ordem de `context_root` (igual `akp-knowledge` / `context_root.py`):
+
+1. CLI `--context` / path explícito na frase
+2. Env `AKP_CONTEXT`
+3. Registry `~/.akp/config.yml`: `default_context`, ou o único item de `contexts[]`
+
+| Situação | Ação |
+|---|---|
+| Registry ausente / `contexts[]` vazio | Parar → **`akp-init`** |
+| Frase nomeia um contexto registrado | Usar esse |
+| Mais de um contexto e a frase **não** diz qual | Perguntar: `Qual contexto? (nomes em ~/.akp/config.yml)` — não adivinhar |
+| Um único contexto | Usar esse |
+| `profile.yml` ausente | Parar → **`akp-init`** (esqueleto `.akp/`) |
+
+Ler `{context_root}/.akp/profile.yml`:
+
+| Campo | Uso |
+|---|---|
+| `paths.repos_root` | Clone das apps (`{repos_root}/<app>/`) |
+| `paths.knowledge` | Relatório e fichas (default `docs/architecture`) |
+| `paths.domains` | Conceitos de domínio |
+| `paths.graph` | Grafo derivado (default `graph`) |
+| `language` | Idioma do relatório |
+
+`repos_root` vazio → **perguntar** o path dos clones. Não inventar.
+
+Playbooks (opt-in, todos relativos a `{context_root}/.akp/playbooks/`):
+
+| Arquivo | Se existir |
+|---|---|
+| `flow-mapping.md` | Protocolo do mapa de fluxo (obrigatório para o núcleo) |
+| `iac.md` | Qual IaC cruzar; o que solicitar se faltar |
+| `enums-mapping.md` | Status / tipos fechados → glossary |
+| `errors-mapping.md` | Códigos de erro de domínio → glossary |
+| `evidence.md` | Confiança / tipos de afirmação |
+| `report-template.md` | Fallback se **não** houver packs; com packs, **não** substitui o `render.py` |
+
+Ausente = desligado. Não executar passo de empresa que não está no playbook.
+
+**Packs** (`{context_root}/.akp/packs/`, lista em `profile.yml` → `packs:` ou `packs/packs.yml`):
+
+- Pasta ausente → pular. Não inventar pack.
+- `playbook.md` do pack = procedimento extra (descoberta). `report-section.md` = capítulo injetado no relatório.
+- Template efetivo do relatório:
+
+```bash
+python3 <pasta-desta-skill>/scripts/render.py --skill analyse --context {context_root}
+```
+
+Se não houver packs, usar o playbook `report-template.md` ou o template desta skill.
+- Packs desta fase **não** pedem Jira. `requires` vazio = nenhum MCP no preflight do analyse.
+
+## PORTÃO OBRIGATÓRIO
+
+Antes de qualquer análise:
+
+1. Contexto resolvido (tabela acima).
+2. Nome/path da aplicação.
+
+**Se a aplicação NÃO foi informada, responda exatamente:**
+
+> Informe a aplicação que iremos analisar (nome do repo em `{repos_root}/`)
+
+Não prossiga sem o identificador.
+
+Opcional (só se não vier): ambiente de referência (default `stg` se o playbook
+não disser outro), foco (ex.: uma rota/capacidade).
+
+## Relação com outras skills
+
+| Skill | Quando | Entrega |
+|---|---|---|
+| `akp-knowledge` | Achar evidência no corpus; write protocol | Pacote de hits + enrich `docs/` |
+| `akp-analyse` | Entender/documentar um serviço | `analyses/<app>.md` completo + enrich services/topics |
+| `akp-agent-md` | Onboarding versionável do repo | `AGENT.md` na raiz (exige analyse) |
+| `akp-refine` | Refinar atividade | TASKS / STACK / ROADMAP |
+| `akp-init` | Registry / contexto / profile ausente | Bootstrap |
+
+Se o fluxo estiver opaco no refine, rode `akp-analyse` no serviço crítico antes
+de fechar o STACK.
+
+## Processo (checklist)
+
+```
+- [ ] 0. PORTÃO: contexto resolvido? app informada?
+- [ ] 0b. Carregar profile.yml + playbooks + packs ativos (`scripts/packs.py` / `profile.packs`)
+- [ ] 0c. Preflight: `pack.yml` → `requires` × `capabilities` × disponibilidade.
+         Packs de descoberta desta fase têm `requires: {}`.
+         Capability Jira **não** entra no analyse — não pedir card.
+- [ ] 1. Localizar {repos_root}/<app>/ (se ausente → pedir clone)
+- [ ] 2. akp-knowledge (obrigatório se ficha/análise existir): flow --id svc:<app>
+         (+ search p/ conceitos/erros). Consumir pacote; **não** remapear do zero
+         se o knowledge já cobre o fluxo — só lacunas. Stale index → build_graph
+         + repetir via knowledge. Código amplo só para lacuna/validação.
+- [ ] 2b. Ler docs apontados pelo knowledge (services, topics, domains, analyses)
+- [ ] 3. Inventário estático (manifest, runtime pin, README, charts/, src/, CI)
+- [ ] 4. Detectar tipo da app (playbook flow-mapping se existir; senão pelo código)
+- [ ] 5. MAPA DE FLUXO (obrigatório) — playbook flow-mapping.md se existir
+- [ ] 5b. Exposição HTTP/front — pack `http-proxy-routes` / playbook se existir
+- [ ] 6. IaC — pack `iac-multirepo` / playbook `iac.md` se existir: identificar plataforma → repo(s);
+         validar clone(s); cruzar Helm × mensageria; relacionar infra_repo na ficha
+- [ ] 7. IaC/publisher/tópico ausente → solicitar repo/path (não inventar)
+- [ ] 8. Gerar relatório completo no template efetivo
+         (`<pasta-desta-skill>/scripts/render.py --skill analyse` se houver packs;
+         senão playbook `report-template.md` ou o desta skill)
+         — seções com evidência; omitir o sem achado
+- [ ] 8b. Enums — só se playbook enums-mapping.md existir
+- [ ] 8c. Erros — pack `errors-csv` / playbook errors-mapping.md se existir
+- [ ] 9. Knowledge write (akp-knowledge): services/, topics/, databases/;
+         arestas só em edges.yaml; seguir restrições do playbook (stack vs grafo)
+         Se estrutura mudou:
+         python3 ~/.cursor/skills/akp-knowledge/scripts/validate_knowledge.py \
+           --context {context_root} --forbid-related &&
+         python3 ~/.cursor/skills/akp-knowledge/scripts/build_graph.py \
+           --context {context_root}
+- [ ] 10. Resposta no formato "Saída"
+```
+
+Frontmatter do relatório: `generated_by: akp-analyse`. Sem `related:`.
+
+## O que analisar
+
+Leitura cruzada do necessário para o **entendimento completo** e o mapa de fluxo —
+não varrer pasta só para inventar capítulo vazio.
+
+Foco: configs, manifest de deps, Helm, IaC, rotas/handlers, env, saídas
+(mensageria/HTTP/DB), módulos, enums/status e códigos de erro **se o playbook
+pedir**, auth se existir, testes/CI se revelarem contrato.
+
+## Saída (resposta ao usuário)
+
+```
+## Aplicação
+<app> — <1 linha> (confiança: 🟢|🟡|🔴)
+contexto: <name> (<context_root>)
+
+## Mapa de fluxo (quem chama → para onde envia)
+- Entradas: <tópicos/HTTP/cron + publishers>
+- HTTP/front: <METHOD path | n/a | não aplicável neste contexto>
+- Processamento: <rotas/handlers>
+- Saídas: <tópicos/APIs/DB>
+- Lacunas: <faltas / perguntas>
+
+## Relatório
+Path: {knowledge}/analyses/<app>.md
+Lacunas críticas: <lista ou "nenhuma">
+
+## Knowledge update
+- services/<app>.md: <criado|atualizado|n/a> (incl. deploy_platform + infra_repo se houver)
+- topics/: <lista>
+- IaC usado: <repo/path ou "solicitado" ou "playbook ausente">
+- queues/integrations/databases: <resumo>
+- enums/: <hub criado|enriquecido|n/a>
+- errors/: <lista | n/a>
+- Lacunas abertas: <lista>
+```
+
+No chat: resumo + mapa. Não colar o arquivo inteiro salvo pedido.
+
+## Anti-padrões
+
+- Inventar publisher / capítulo de segurança genérico.
+- Preencher seção só porque o template lista o tópico.
+- Hardcodar path de um contexto — sempre profile / registry.
+- Inventar playbook, ferramenta ou passo que o contexto não declara.
+- Assumir um único repo de IaC se o playbook disser o contrário.
+- Seguir mapa de mensageria sem validar se o IaC da plataforma está clonado
+  (quando o playbook `iac.md` existir).
+- Escrever `related:` no frontmatter; arestas pertencem a `graph/edges.yaml`.
+- Alterar código da app “para validar”.
+- Sobrescrever `services/<app>.md` apagando conhecimento — **enriquecer**.
+- Declarar DDD/Hexagonal/… sem evidência de pastas/padrões.
+- Gerar `analyses/<app>-full.md` separado (legado) — usar só `<app>.md`.
+- Copiar análise antiga de outro corpus sem revalidar no código.

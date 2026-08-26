@@ -477,5 +477,5 @@ def test_main_integrates_freshness_payload_and_stderr_warning(
     assert "WARN" not in captured.out
     assert captured.err == (
         "WARN search-index desatualizado: corpus fingerprint mismatch"
-        " — execute: python3 docs/tools/build_graph.py\n"
+        " — execute: python3 skills/akp-knowledge/scripts/build_graph.py --context <context_root>\n"
     )

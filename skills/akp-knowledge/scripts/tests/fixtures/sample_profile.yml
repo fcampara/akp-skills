@@ -1,0 +1,8 @@
+schema_version: 1
+context: sample
+label: Sample context
+paths:
+  repos_root: ~/projects/sample
+git:
+  delivery_comment:
+    enabled: false

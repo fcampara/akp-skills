@@ -40,23 +40,24 @@ from context_root import (
     architecture_dir,
     bind_context_root,
     graph_dir,
+    load_profile,
 )
 from sdg_catalog import EDGE_ID, load_edges_yaml
 
-CERC = DOCS = ARCH = GLOSSARY = DOMAINS = QUEUES = GRAPH = LAYOUTS = None
+ROOT = DOCS = ARCH = GLOSSARY = DOMAINS = QUEUES = GRAPH = LAYOUTS = None
 
 
 def _bind_paths(context: str | None = None) -> Path:
-    global CERC, DOCS, ARCH, GLOSSARY, DOMAINS, QUEUES, GRAPH, LAYOUTS
-    CERC = bind_context_root(context)
-    DOCS = CERC / "docs"
-    ARCH = architecture_dir(CERC)
+    global ROOT, DOCS, ARCH, GLOSSARY, DOMAINS, QUEUES, GRAPH, LAYOUTS
+    ROOT = bind_context_root(context)
+    DOCS = ROOT / "docs"
+    ARCH = architecture_dir(ROOT)
     GLOSSARY = ARCH / "glossary"
     DOMAINS = DOCS / "domains"
     QUEUES = ARCH / "queues.md"
-    GRAPH = graph_dir(CERC)
+    GRAPH = graph_dir(ROOT)
     LAYOUTS = GRAPH / "layouts"
-    return CERC
+    return ROOT
 
 
 try:
@@ -80,10 +81,14 @@ KNOWN_EDGE_TYPES = {
     "supersedes",
 }
 
-TOPIC_HINT = re.compile(r"`?(depositaria\.[a-z0-9._-]+\.topic)`?")
+# Tópico namespaced: `org.rest.topic` (pelo menos dois pontos). Evita slug solto
+# tipo `update-unit-price.topic` em prosa.
+TOPIC_HINT = re.compile(
+    r"`([a-zA-Z0-9][a-zA-Z0-9._-]*\.[a-zA-Z0-9][a-zA-Z0-9._-]*\.topic)`"
+)
 LAYOUT_ROW = re.compile(
-    r"\|\s*(CERC-[A-Z0-9]+)\s*\|\s*`([^`]+)`\s*\|\s*`?(depositaria\.[a-z0-9._-]+\.topic)`?",
-    re.I,
+    r"\|\s*`?([A-Z][A-Z0-9][A-Z0-9._-]*)`?\s*\|\s*`([^`]+)`\s*\|\s*`"
+    r"([a-zA-Z0-9][a-zA-Z0-9._-]*\.[a-zA-Z0-9][a-zA-Z0-9._-]*\.topic)`",
 )
 
 
@@ -241,9 +246,7 @@ def apply_catalog_edges(
                 nid,
                 ntype=type_from_id(nid),
                 label=nid.split(":", 1)[-1],
-                domain=guess_svc_domain(nid.split(":", 1)[-1])
-                if nid.startswith("svc:")
-                else ("tio" if nid.startswith("topic:") else None),
+                domain=None,
                 source=source_label,
                 stub=True,
             )
@@ -261,17 +264,49 @@ def apply_catalog_edges(
         catalog_edge["confidence"] = edge.get("confidence", "validated")
 
 
+def _queue_settings() -> dict:
+    raw = (load_profile().get("graph") or {}).get("queues") or {}
+    attrs = dict(raw.get("attrs") or {})
+    return {
+        "domain": raw.get("domain"),
+        "topic_tags": list(raw.get("topic_tags") or ["pubsub"]),
+        "layout_tags": list(raw.get("layout_tags") or ["layout"]),
+        "attrs": attrs,
+    }
+
+
+def apply_concept_topic_aliases(nodes: dict, edges: dict) -> None:
+    """concept:<namespaced>.topic → topic:<mesmo nome> + aresta references."""
+    settings = _queue_settings()
+    for nid, node in list(nodes.items()):
+        if not nid.startswith("concept:") or not nid.endswith(".topic"):
+            continue
+        topic_name = nid[len("concept:") :]
+        if TOPIC_HINT.fullmatch(f"`{topic_name}`") is None:
+            continue
+        topic_id = f"topic:{topic_name}"
+        src = node.get("source") or "docs"
+        domain = node.get("domain") or settings["domain"]
+        ensure_node(
+            nodes,
+            topic_id,
+            ntype="topic",
+            label=topic_name,
+            domain=domain,
+            source=src,
+            tags=list(settings["topic_tags"]),
+            attrs=dict(settings["attrs"]),
+        )
+        add_edge(edges, nid, topic_id, "references", src, "validated")
+
+
 def load_queues(nodes: dict, edges: dict) -> None:
     if not QUEUES.is_file():
         return
     text = QUEUES.read_text(encoding="utf-8")
     src = "docs/architecture/queues.md"
-    # all topics (default GCP TIO — ficha em topics/ sobrescreve attrs depois)
-    queue_topic_attrs = {
-        "deploy_platform": "tio",
-        "deploy_product": "depositaria",
-        "gcp_project_pattern": "cerc2-tio-{env}-01",
-    }
+    settings = _queue_settings()
+    queue_attrs = dict(settings["attrs"])
     for m in TOPIC_HINT.finditer(text):
         topic = m.group(1)
         ensure_node(
@@ -279,29 +314,25 @@ def load_queues(nodes: dict, edges: dict) -> None:
             f"topic:{topic}",
             ntype="topic",
             label=topic,
-            domain="tio",
+            domain=settings["domain"],
             source=src,
-            tags=["pubsub"],
-            attrs=queue_topic_attrs,
+            tags=list(settings["topic_tags"]),
+            attrs=dict(queue_attrs),
         )
     # layout ↔ topic (topic references layout; nunca layout publishes)
     for m in LAYOUT_ROW.finditer(text):
         layout_code, layout_id, topic = m.group(1), m.group(2), m.group(3)
         lid = f"layout:{layout_code}"
+        layout_attrs = {"layoutId": layout_id, **queue_attrs}
         ensure_node(
             nodes,
             lid,
             ntype="layout",
             label=layout_code,
-            domain="tio",
+            domain=settings["domain"],
             source=src,
-            tags=["tio"],
-            attrs={
-                "layoutId": layout_id,
-                "deploy_platform": "tio",
-                "deploy_product": "depositaria",
-                "gcp_project_pattern": "cerc2-tio-{env}-01",
-            },
+            tags=list(settings["layout_tags"]),
+            attrs=layout_attrs,
         )
         tid = f"topic:{topic}"
         ensure_node(
@@ -309,10 +340,10 @@ def load_queues(nodes: dict, edges: dict) -> None:
             tid,
             ntype="topic",
             label=topic,
-            domain="tio",
+            domain=settings["domain"],
             source=src,
-            tags=["pubsub"],
-            attrs=queue_topic_attrs,
+            tags=list(settings["topic_tags"]),
+            attrs=dict(queue_attrs),
         )
         # Layout é spec do documento — não publica Pub/Sub. O tópico carrega/referencia o layout.
         add_edge(edges, tid, lid, "references", src, "validated")
@@ -323,16 +354,9 @@ def load_queues(nodes: dict, edges: dict) -> None:
             add_edge(edges, cid, tid, "processes", src, "validated")
 
 
-def guess_svc_domain(name: str) -> str:
-    if "unit-price" in name or "settlement" in name:
-        return "pu" if "unit-price" in name else "settlement"
-    if "backing" in name:
-        return "backing-portfolio"
-    if name.startswith("issue"):
-        return "issue"
-    if name.startswith("tio") or "return-file" in name or "record-sender" in name:
-        return "tio"
-    return "platform"
+def guess_svc_domain(name: str) -> str | None:
+    """Stubs do not infer domain from the slug. Frontmatter wins after ingest."""
+    return None
 
 
 TYPE_PREFIX = {
@@ -476,9 +500,7 @@ def ingest_entity_file(
                 tid,
                 ntype=type_from_id(tid),
                 label=tid.split(":", 1)[-1],
-                domain=guess_svc_domain(tid.split(":", 1)[-1])
-                if tid.startswith("svc:")
-                else (domain if not tid.startswith("topic:") else "tio"),
+                domain=domain if not tid.startswith("topic:") else None,
                 source=rel_src,
                 stub=True,
             )
@@ -577,37 +599,17 @@ def build(*, include_md_related: bool = False) -> tuple[dict, dict, dict]:
                 include_md_related=include_md_related,
             )
 
-    # concept depositaria.async-output as topic alias
-    async_concept = "concept:depositaria.async-output.topic"
-    async_topic = "topic:depositaria.async-output.topic"
-    if async_concept in nodes:
-        ensure_node(
-            nodes,
-            async_topic,
-            ntype="topic",
-            label="depositaria.async-output.topic",
-            domain="tio",
-            source=nodes[async_concept]["source"],
-        )
-        add_edge(
-            edges,
-            async_concept,
-            async_topic,
-            "references",
-            nodes[async_concept]["source"],
-            "validated",
-        )
-
     apply_catalog_edges(
         nodes,
         edges,
         load_edges_yaml(),
         source_label="docs/architecture/graph/edges.yaml",
     )
+    apply_concept_topic_aliases(nodes, edges)
 
     meta = {
         "generated_at": datetime.now(timezone.utc).astimezone().isoformat(),
-        "generator": "docs/tools/build_graph.py",
+        "generator": "akp-knowledge/build_graph.py",
         "sources": [
             "docs/architecture/graph/edges.yaml",
             "docs/architecture/glossary/",
@@ -756,13 +758,12 @@ def main() -> int:
         "> **Não editar** `nodes.json` / `edges.json` / `search-index.json` à mão.\n\n"
         "Regenerar + viewer:\n\n"
         "```bash\n"
-        "python3 ~/projects/context/cerc/docs/tools/build_graph.py\n"
-        "cd ~/projects/context/cerc/viewer && npm run sync-graph\n"
+        "python3 skills/akp-knowledge/scripts/build_graph.py --context <context_root>\n"
         "```\n\n"
-        "Retrieval (fluxos / busca) — [ADR-004](../docs/architecture/decisions/ADR-004-rag-headroom-retrieval.md):\n\n"
+        "Retrieval (fluxos / busca):\n\n"
         "```bash\n"
-        "python3 ~/projects/context/cerc/docs/tools/retrieve_knowledge.py --mode flow --id svc:<app>\n"
-        "python3 ~/projects/context/cerc/docs/tools/retrieve_knowledge.py --mode search --query \"…\"\n"
+        "python3 skills/akp-knowledge/scripts/retrieve_knowledge.py --context <context_root> --mode flow --id svc:<app>\n"
+        "python3 skills/akp-knowledge/scripts/retrieve_knowledge.py --context <context_root> --mode search --query \"…\"\n"
         "```\n\n"
         f"Última geração: `{meta['generated_at']}`  \n"
         f"Nós: **{meta['counts']['nodes']}** · Edges: **{meta['counts']['edges']}**  \n"

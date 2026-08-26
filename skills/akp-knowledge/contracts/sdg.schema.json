@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://cerc.local/schema/sdg.schema.json",
-  "title": "CERC SDG edges catalog",
+  "$id": "https://akp.local/schema/sdg.schema.json",
+  "title": "AKP SDG edges catalog",
   "type": "object",
   "required": ["schema_version", "edges"],
   "additionalProperties": false,

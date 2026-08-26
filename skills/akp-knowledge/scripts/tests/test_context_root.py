@@ -21,6 +21,22 @@ def test_env_used_when_no_cli(tmp_path, monkeypatch):
     assert got == tmp_path.resolve()
 
 
+def test_repos_root_from_profile(tmp_path, monkeypatch):
+    monkeypatch.delenv("AKP_CONTEXT", raising=False)
+    (tmp_path / ".akp").mkdir()
+    (tmp_path / ".akp" / "profile.yml").write_text(
+        "schema_version: 1\ncontext: sample\nlabel: Sample\n"
+        "paths:\n  repos_root: ~/projects/sample\n",
+        encoding="utf-8",
+    )
+    got = cr.repos_root(tmp_path)
+    assert got == (Path.home() / "projects" / "sample").resolve()
+
+
+def test_load_profile_missing_is_empty(tmp_path):
+    assert cr.load_profile(tmp_path) == {}
+
+
 def test_missing_raises(monkeypatch):
     monkeypatch.delenv("AKP_CONTEXT", raising=False)
     monkeypatch.setattr(cr, "REGISTRY_PATH", Path("/tmp/akp-does-not-exist.yml"))

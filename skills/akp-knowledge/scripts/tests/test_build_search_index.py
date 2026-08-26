@@ -14,7 +14,7 @@ def _configure_corpus(tmp_path: Path, monkeypatch) -> Path:
     architecture = docs / "architecture"
     services = architecture / "services"
     services.mkdir(parents=True)
-    monkeypatch.setattr(bsi, "CERC", tmp_path)
+    monkeypatch.setattr(bsi, "ROOT", tmp_path)
     monkeypatch.setattr(bsi, "DOCS", docs)
     monkeypatch.setattr(bsi, "ARCH", architecture)
     monkeypatch.setattr(bsi, "DOMAINS", docs / "domains")

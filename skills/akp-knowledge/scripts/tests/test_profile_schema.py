@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 import yaml
@@ -11,12 +10,16 @@ SCHEMA_PATH = (
     Path(__file__).resolve().parents[2] / "contracts" / "profile.schema.json"
 )
 TEMPLATE_PATH = AKP_ROOT / "templates" / "context" / "profile.yml"
-CERC_PROFILE = (
-    Path.home() / "projects" / "context" / "cerc" / ".akp" / "profile.yml"
-)
+SAMPLE_PROFILE = Path(__file__).parent / "fixtures" / "sample_profile.yml"
 
 
 def _schema() -> dict:
+    return json_loads()
+
+
+def json_loads() -> dict:
+    import json
+
     return json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
 
 
@@ -32,8 +35,8 @@ def _load_yaml(path: Path) -> dict:
     return data
 
 
-def test_cerc_profile_validates():
-    errors = list(_validator().iter_errors(_load_yaml(CERC_PROFILE)))
+def test_sample_profile_validates():
+    errors = list(_validator().iter_errors(_load_yaml(SAMPLE_PROFILE)))
     assert errors == []
 
 
