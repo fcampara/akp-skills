@@ -179,6 +179,8 @@ python3 "$SCRIPTS/validate_knowledge.py" --context <root> --forbid-related
 python3 "$SCRIPTS/build_graph.py" --context <root>
 ```
 
+Canvas: `npm run viewer -- --context <root>` na raiz do engine (não é skill).
+
 Checklist mínimo ao obter conhecimento validado:
 
 1. Conceito de negócio → `docs/domains/<slug>/concepts/`

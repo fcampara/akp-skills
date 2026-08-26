@@ -49,6 +49,7 @@ skills/
   akp-analyse/                  # + report-template.md + scripts/{packs,render}.py
   akp-knowledge/                # + scripts Python + contracts
   akp-agent-md/ akp-refine/ akp-implement/ akp-git/ akp-postman/
+packages/viewer/                # canvas React Flow + Elk (npm run viewer)
 scripts/                        # install.sh, verify.sh
 templates/context/              # symlink → skills/akp-init/templates/context/
 ```
@@ -58,4 +59,11 @@ templates/context/              # symlink → skills/akp-init/templates/context/
 ```bash
 ./scripts/verify.sh --context ~/projects/context/<nome>
 ./tests/hooks/test-session-start.sh
+```
+
+## Viewer
+
+```bash
+eval "$(fnm env)" && fnm use
+npm run viewer -- --context ~/projects/context/<nome>
 ```
