@@ -300,7 +300,7 @@ export function DetailPanel({
         <h3>Próximo no fluxo</h3>
         {!nextSteps.length && (
           <p className="muted">
-            Sem próximo passo — fim do fluxo ou falta `related:` no markdown.
+            Sem próximo passo — fim do fluxo.
           </p>
         )}
         {nextSteps.map((e) => {
@@ -325,7 +325,7 @@ export function DetailPanel({
       <section className="conn">
         <h3>Conexões {flowEdgesOnly ? '(fluxo)' : '(todas)'}</h3>
         {!links.out.length && !links.inn.length && (
-          <p className="muted">Sem edges neste grafo — enriquecer `related:` no markdown.</p>
+          <p className="muted">Sem edges neste grafo — enriquecer edges.yaml.</p>
         )}
         {links.out.map((e) => (
           <button key={e.id} type="button" className="conn-row" onClick={() => onNavigate(e.to)}>

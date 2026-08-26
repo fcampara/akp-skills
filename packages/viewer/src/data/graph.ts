@@ -9,6 +9,20 @@ export let graphMeta: GraphMeta = {
   note: '',
 }
 
+export async function loadGraph(): Promise<void> {
+  const files = ['nodes', 'edges', 'metadata'] as const
+  const responses = await Promise.all(
+    files.map((name) => fetch(`/knowledge/graph/${name}.json`)),
+  )
+  if (responses.some((r) => !r.ok)) {
+    throw new Error('GRAPH_UNAVAILABLE')
+  }
+  const [nodes, edges, meta] = await Promise.all(responses.map((r) => r.json()))
+  allNodes = nodes as GraphNode[]
+  allEdges = edges as GraphEdge[]
+  graphMeta = meta as GraphMeta
+}
+
 /** Só estes tipos entram no select GCP (concepts/analysis não são projeto). */
 export const GCP_NODE_TYPES = new Set([
   'service',

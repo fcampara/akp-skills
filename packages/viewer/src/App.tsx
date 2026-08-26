@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   allEdges,
   allNodes,
@@ -7,6 +7,7 @@ import {
   graphMeta,
   highlightMatch,
   listGcpScopes,
+  loadGraph,
   subgraphForGcpScope,
 } from './data/graph'
 import { applyFocusFilters } from './data/applyFocusFilters'
@@ -25,6 +26,23 @@ export const GRAPH_FILTER_TYPES = ['api', 'database', 'service', 'topic'] as con
 const FLOW_TYPES = new Set<string>(['service', 'topic', 'api'])
 
 export default function App() {
+  const [ready, setReady] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  useEffect(() => {
+    loadGraph()
+      .then(() => setReady(true))
+      .catch(() =>
+        setError(
+          'Grafo indisponível. Rode build_graph.py --context <root> e recarregue.',
+        ),
+      )
+  }, [])
+  if (error) return <div className="graph-unavailable">{error}</div>
+  if (!ready) return <div className="graph-unavailable">Carregando grafo…</div>
+  return <ViewerApp />
+}
+
+function ViewerApp() {
   const gcpScopes = useMemo(() => ['*', ...listGcpScopes(allNodes)], [])
   const types = useMemo(() => [...GRAPH_FILTER_TYPES], [])
   const layoutOptions = useMemo(

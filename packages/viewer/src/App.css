@@ -488,3 +488,8 @@ body,
     border-top: 1px solid var(--line);
   }
 }
+
+.graph-unavailable {
+  padding: 2rem;
+  font-family: "IBM Plex Sans", sans-serif;
+}
