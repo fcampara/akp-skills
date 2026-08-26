@@ -7,6 +7,6 @@
     "packages/*"
   ],
   "scripts": {
-    "viewer": "npm run dev -w akp-viewer"
+    "viewer": "npm run dev -w akp-viewer --"
   }
 }
