@@ -54,29 +54,17 @@ run_py() {
 }
 
 TMP="$(mktemp -d)"
-GRAPH_FULL="$TMP/graph-full"
-GRAPH_RESTORE="$TMP/graph-restore"
-mkdir -p "$GRAPH_FULL" "$GRAPH_RESTORE"
+SNAP="$TMP/snap"
+mkdir -p "$SNAP"
 if [[ -d "$CONTEXT/graph" ]]; then
-  cp -a "$CONTEXT/graph/." "$GRAPH_FULL/"
+  cp -a "$CONTEXT/graph" "$SNAP/graph"
 fi
-for f in README.md metadata.json nodes.json search-index.json edges.json; do
-  if [[ -f "$CONTEXT/graph/$f" ]]; then
-    cp -a "$CONTEXT/graph/$f" "$GRAPH_RESTORE/$f"
-  fi
-done
 
 restore_context_graph() {
-  local f
-  if [[ -d "$CONTEXT/graph" ]]; then
-    for f in README.md metadata.json nodes.json search-index.json edges.json; do
-      if [[ -f "$GRAPH_RESTORE/$f" ]]; then
-        cp -a "$GRAPH_RESTORE/$f" "$CONTEXT/graph/$f"
-      fi
-    done
-    if [[ -d "$GRAPH_FULL" ]]; then
-      cp -a "$GRAPH_FULL/." "$CONTEXT/graph/"
-    fi
+  if [[ -d "$SNAP/graph" ]]; then
+    rm -rf "$CONTEXT/graph" && cp -a "$SNAP/graph" "$CONTEXT/graph"
+  else
+    rm -rf "$CONTEXT/graph"
   fi
   rm -rf "$TMP"
 }
