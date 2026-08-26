@@ -66,16 +66,11 @@ function platformMeta(platform: string): { label: string; subtitle: string } {
   return { label: platform, subtitle: `deploy_platform: ${platform}` }
 }
 
-/** Decide em qual Sub Flow (plataforma) o nó entra. */
-export function resolvePlatform(n: GraphNode): string {
+/** Decide em qual Sub Flow (plataforma) o nó entra — só `attrs.deploy_platform`. */
+export function resolvePlatform(n: GraphNode): string | null {
   const explicit = n.attrs?.deploy_platform
   if (typeof explicit === 'string' && explicit.trim()) return explicit.trim()
-  if (n.type === 'topic' || n.type === 'layout') return 'tio'
-  if (n.type === 'library') return 'shared'
-  if (n.id.startsWith('domain:')) return 'shared'
-  if (n.type === 'service' && n.id.includes('-async')) return 'bk'
-  if (n.type === 'service') return 'tio'
-  return 'shared'
+  return null
 }
 
 function nodeSize(n: GraphNode): { w: number; h: number } {
@@ -89,12 +84,29 @@ export function toFlowElements(
   highlighted: Set<string>,
 ): { nodes: FlowNode[]; edges: Edge[]; byPlatform: Map<string, GraphNode[]> } {
   const byPlatform = new Map<string, GraphNode[]>()
+  const ungrouped: GraphNode[] = []
   for (const n of gNodes) {
     if (n.type === 'domain') continue // domínio vira ruído dentro do subflow de plataforma
     const p = resolvePlatform(n)
+    if (p == null) {
+      ungrouped.push(n)
+      continue
+    }
     if (!byPlatform.has(p)) byPlatform.set(p, [])
     byPlatform.get(p)!.push(n)
   }
+
+  const knowledgeData = (n: GraphNode): KnowledgeNodeData => ({
+    label: n.label,
+    nodeType: n.type,
+    domain: n.domain,
+    stub: Boolean(n.attrs.stub),
+    confidence: n.attrs.confidence,
+    highlighted: highlighted.has(n.id),
+    source: n.source,
+    stack: Array.isArray(n.attrs.stack) ? (n.attrs.stack as string[]) : undefined,
+    raw: n,
+  })
 
   const nodes: FlowNode[] = []
   for (const [platform, members] of byPlatform) {
@@ -127,19 +139,18 @@ export function toFlowElements(
         position: { x: 0, y: 0 },
         parentId: `group:platform:${platform}`,
         extent: 'parent',
-        data: {
-          label: n.label,
-          nodeType: n.type,
-          domain: n.domain,
-          stub: Boolean(n.attrs.stub),
-          confidence: n.attrs.confidence,
-          highlighted: highlighted.has(n.id),
-          source: n.source,
-          stack: Array.isArray(n.attrs.stack) ? (n.attrs.stack as string[]) : undefined,
-          raw: n,
-        },
+        data: knowledgeData(n),
       })
     }
+  }
+
+  for (const n of ungrouped) {
+    nodes.push({
+      id: n.id,
+      type: 'knowledge',
+      position: { x: 0, y: 0 },
+      data: knowledgeData(n),
+    })
   }
 
   const edges = mapGraphEdgesToFlow(gEdges)
