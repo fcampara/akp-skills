@@ -1,0 +1,8 @@
+{
+  "name": "akp",
+  "private": true,
+  "description": "Architecture Knowledge Platform — engine genérico; contextos ficam fora deste repo",
+  "workspaces": [
+    "packages/*"
+  ]
+}

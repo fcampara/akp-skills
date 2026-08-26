@@ -1,0 +1,10 @@
+node_modules/
+.turbo/
+dist/
+__pycache__/
+*.pyc
+.pytest_cache/
+.env
+.env.local
+*.egg-info/
+.venv/

@@ -1,0 +1,12 @@
+{
+  "skills": [
+    "skills/akp-init",
+    "skills/akp-analyse",
+    "skills/akp-knowledge",
+    "skills/akp-agent-md",
+    "skills/akp-refine",
+    "skills/akp-implement",
+    "skills/akp-git",
+    "skills/akp-postman"
+  ]
+}
