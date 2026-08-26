@@ -1,0 +1,56 @@
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+REGISTRY_PATH = Path.home() / ".akp" / "config.yml"
+
+
+class ContextRootError(RuntimeError):
+    pass
+
+
+def load_registry(path: Path | None = None) -> dict:
+    p = path or REGISTRY_PATH
+    if not p.is_file():
+        return {}
+    import yaml
+    return yaml.safe_load(p.read_text(encoding="utf-8")) or {}
+
+
+def resolve_context_root(cli: str | None = None) -> Path:
+    if cli:
+        p = Path(cli).expanduser().resolve()
+        if not p.is_dir():
+            raise ContextRootError(f"context_root inexistente: {p}")
+        return p
+    env = os.environ.get("AKP_CONTEXT")
+    if env:
+        p = Path(env).expanduser().resolve()
+        if not p.is_dir():
+            raise ContextRootError(f"AKP_CONTEXT inexistente: {p}")
+        return p
+    data = load_registry()
+    default = data.get("default_context")
+    contexts = data.get("contexts") or []
+    chosen = None
+    if default:
+        chosen = next((c for c in contexts if c.get("name") == default), None)
+    if chosen is None and len(contexts) == 1:
+        chosen = contexts[0]
+    if not chosen:
+        raise ContextRootError(
+            "context_root indefinido: passe --context, AKP_CONTEXT, ou ~/.akp/config.yml"
+        )
+    p = Path(str(chosen["context_root"])).expanduser().resolve()
+    if not p.is_dir():
+        raise ContextRootError(f"context_root inexistente: {p}")
+    return p
+
+
+def architecture_dir(root: Path) -> Path:
+    return root / "docs" / "architecture"
+
+
+def graph_dir(root: Path) -> Path:
+    return root / "graph"
