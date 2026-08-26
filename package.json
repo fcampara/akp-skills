@@ -5,5 +5,8 @@
   "description": "Architecture Knowledge Platform — engine genérico; contextos ficam fora deste repo",
   "workspaces": [
     "packages/*"
-  ]
+  ],
+  "scripts": {
+    "viewer": "npm run dev -w akp-viewer"
+  }
 }
