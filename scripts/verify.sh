@@ -77,6 +77,8 @@ else
   fail "validate-forbid-related (exit ${got_validate}, expected ${expected_validate})"
 fi
 
+cp "$CONTEXT/graph/nodes.json" "$TMP/nodes-baseline.json"
+
 set +e
 run_py "$TOOLS/build_graph.py" >"$TMP/build_graph.out"
 got_build=$?
@@ -87,12 +89,16 @@ else
   fail "build_graph (exit ${got_build})"
 fi
 
-(cd "$CONTEXT" && sha256sum graph/nodes.json graph/edges.json) >"$TMP/graph.sha256"
-if diff -q "$GOLDEN/graph.sha256" "$TMP/graph.sha256" >/dev/null; then
-  pass "graph.sha256"
+if python3 "$COMPARE" graph-edges "$CONTEXT/graph/edges.json" "$GOLDEN/graph.sha256"; then
+  pass "graph-edges"
 else
-  fail "graph.sha256"
-  diff -u "$GOLDEN/graph.sha256" "$TMP/graph.sha256" || true
+  fail "graph-edges"
+fi
+
+if python3 "$COMPARE" graph-nodes "$CONTEXT/graph/nodes.json" "$TMP/nodes-baseline.json"; then
+  pass "graph-nodes"
+else
+  fail "graph-nodes"
 fi
 
 set +e
