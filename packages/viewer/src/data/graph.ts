@@ -9,37 +9,6 @@ export let graphMeta: GraphMeta = {
   note: '',
 }
 
-/** Ordem canônica das famílias GCP no select. */
-export const GCP_SCOPE_ORDER = [
-  'cerc2-tio-*',
-  'cerc2-book-*',
-  'cerc2-tioplatform-*',
-  'cerc2-publica-*',
-  'cerc2-cad-*',
-  'cerc2-receivables-*',
-  'unscoped',
-] as const
-
-export type GcpScope = (typeof GCP_SCOPE_ORDER)[number] | string
-
-export const GCP_SCOPE_LABELS: Record<string, string> = {
-  '*': 'Todos os projetos',
-  'cerc2-tio-*': 'TIO (cerc2-tio-*)',
-  'cerc2-book-*': 'Book (cerc2-book-*)',
-  'cerc2-tioplatform-*': 'TIO Platform (cerc2-tioplatform-*)',
-  'cerc2-publica-*': 'Publica (cerc2-publica-*)',
-  'cerc2-cad-*': 'Cadastra (cerc2-cad-*)',
-  'cerc2-receivables-*': 'Receivables (cerc2-receivables-*)',
-  unscoped: 'Sem GCP (unscoped)',
-}
-
-const PLATFORM_TO_GCP: Record<string, string> = {
-  tio: 'cerc2-tio-*',
-  bk: 'cerc2-book-*',
-  publica: 'cerc2-publica-*',
-  cadastra: 'cerc2-cad-*',
-}
-
 /** Só estes tipos entram no select GCP (concepts/analysis não são projeto). */
 export const GCP_NODE_TYPES = new Set([
   'service',
@@ -49,35 +18,28 @@ export const GCP_NODE_TYPES = new Set([
   'layout',
 ])
 
-/** Normaliza pattern/projeto STG → família `cerc2-<família>-*`. */
+/** Normaliza pattern/projeto → família (`{env}` e envs viram `*`). */
 export function normalizeGcpProject(raw: string): string | null {
   const s = raw.trim().toLowerCase()
   if (!s) return null
-  // cerc2-tio-{env}-01 | cerc2-tio-* | cerc2-tio-stg-01
-  const m = s.match(/^(cerc2-[a-z0-9]+)(?:-\*|-(?:stg|int|prd|dev|hml)-?\d*|-\{env\}-\d+)?$/i)
+  const withEnv = s.replace(/\{env\}/g, '*').replace(/-\*-\d+$/, '-*')
+  const envSeg = withEnv.replace(
+    /-(stg|int|prd|dev|hml)-?\d*$/i,
+    '-*',
+  )
+  if (envSeg.endsWith('-*')) return envSeg
+  const m = envSeg.match(/^(.*)-(\d+)$/)
   if (m) return `${m[1]}-*`
-  const loose = s.match(/^(cerc2-[a-z0-9]+)/)
-  return loose ? `${loose[1]}-*` : null
-}
-
-function gcpFamilyFromInfraPath(infraPath: string): string | null {
-  const p = infraPath.replace(/\\/g, '/').toLowerCase()
-  if (p.includes('/bk/') || p.includes('environments/{env}/bk')) return 'cerc2-book-*'
-  if (p.includes('tioplatform')) return 'cerc2-tioplatform-*'
-  if (p.includes('/tio/') || p.includes('environments/{env}/tio')) return 'cerc2-tio-*'
-  if (p.includes('/publica/')) return 'cerc2-publica-*'
-  if (p.includes('/cad/') || p.includes('/cadastra/')) return 'cerc2-cad-*'
-  return null
+  return envSeg
 }
 
 /**
  * Família GCP do nó.
  * - `null` = tipo sem identidade GCP (concept, analysis, …) — não vira “unscoped”
- * - `unscoped` = tipo deployável sem attrs/infra ainda
+ * - `unscoped` = tipo deployável sem pattern/project
  */
 export function gcpFamilyOf(node: GraphNode): string | null {
   if (!GCP_NODE_TYPES.has(node.type)) return null
-
   const pattern = node.attrs?.gcp_project_pattern
   if (typeof pattern === 'string') {
     const fam = normalizeGcpProject(pattern)
@@ -88,16 +50,6 @@ export function gcpFamilyOf(node: GraphNode): string | null {
     const fam = normalizeGcpProject(project)
     if (fam) return fam
   }
-  const platform = node.attrs?.deploy_platform
-  if (typeof platform === 'string') {
-    const mapped = PLATFORM_TO_GCP[platform.trim().toLowerCase()]
-    if (mapped) return mapped
-  }
-  const infra = node.attrs?.infra_path
-  if (typeof infra === 'string') {
-    const fromInfra = gcpFamilyFromInfraPath(infra)
-    if (fromInfra) return fromInfra
-  }
   return 'unscoped'
 }
 
@@ -107,15 +59,13 @@ export function listGcpScopes(nodes: GraphNode[]): string[] {
     const fam = gcpFamilyOf(n)
     if (fam) present.add(fam)
   }
-  const ordered = GCP_SCOPE_ORDER.filter((k) => present.has(k))
-  for (const k of present) {
-    if (!ordered.includes(k as (typeof GCP_SCOPE_ORDER)[number])) ordered.push(k)
-  }
-  return ordered
+  const rest = [...present].filter((k) => k !== 'unscoped').sort()
+  if (present.has('unscoped')) rest.push('unscoped')
+  return rest
 }
 
 export function gcpScopeLabel(scope: string): string {
-  return GCP_SCOPE_LABELS[scope] ?? scope
+  return scope === '*' ? 'Todos os projetos' : scope
 }
 
 /** @deprecated use listGcpScopes — mantido para callers legados */
@@ -168,7 +118,7 @@ export function subgraphForDomain(
 }
 
 /**
- * Subgrafo por família GCP (`cerc2-tio-*`, …). `scope=*` = tudo.
+ * Subgrafo por família GCP (`p-tio-*`, …). `scope=*` = tudo.
  * Sync/async do mesmo domínio de negócio podem cair em projetos diferentes.
  */
 export function subgraphForGcpScope(

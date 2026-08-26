@@ -62,19 +62,8 @@ export type FlowNode =
   | Node<KnowledgeNodeData, 'knowledge'>
   | Node<PlatformGroupData, 'platformGroup'>
 
-const PLATFORM_META: Record<string, { label: string; subtitle: string }> = {
-  tio: {
-    label: 'Platform · TIO',
-    subtitle: 'GCP cerc2-tio-* · Pub/Sub / sync apps',
-  },
-  bk: {
-    label: 'Platform · Book (bk)',
-    subtitle: 'GCP cerc2-book-* · async apps',
-  },
-  shared: {
-    label: 'Shared',
-    subtitle: 'Libs / cross-platform',
-  },
+function platformMeta(platform: string): { label: string; subtitle: string } {
+  return { label: platform, subtitle: `deploy_platform: ${platform}` }
 }
 
 /** Decide em qual Sub Flow (plataforma) o nó entra. */
@@ -109,10 +98,7 @@ export function toFlowElements(
 
   const nodes: FlowNode[] = []
   for (const [platform, members] of byPlatform) {
-    const meta = PLATFORM_META[platform] || {
-      label: `Platform · ${platform}`,
-      subtitle: '',
-    }
+    const meta = platformMeta(platform)
     const products = [
       ...new Set(
         members

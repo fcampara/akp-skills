@@ -37,7 +37,7 @@ const nodes: GraphNode[] = [
   n({ id: OUT_HUB, type: 'topic', label: 'async-output' }),
   n({ id: PUBLISHER, type: 'service', label: 'settlement-event' }),
   n({ id: OTHER_CONSUMER, type: 'service', label: 'tio-response-receiver' }),
-  n({ id: DB, type: 'database', label: 'bk-depositaria-database' }),
+  n({ id: DB, type: 'database', label: 'book-ledger-database' }),
   n({ id: LIB, type: 'library', label: 'lib-app-setup' }),
   n({ id: EXP, type: 'service', label: 'expiration' }),
 ]
@@ -155,12 +155,12 @@ describe('buildEgoGraph', () => {
 
   it('layout focus: conceito → tópico → consumidor + vínculo layout→tópico', () => {
     const layout = 'layout:TB001'
-    const concept = 'concept:CERC-TB001'
+    const concept = 'concept:TB001'
     const topic = 'topic:issue.topic'
     const issue = 'svc:issue'
     const issueAsync = 'svc:issue-async'
     const layoutNodes: GraphNode[] = [
-      n({ id: layout, type: 'layout', label: 'CERC-TB001', domain: 'platform' }),
+      n({ id: layout, type: 'layout', label: 'TB001', domain: 'platform' }),
       n({ id: concept, type: 'concept', label: 'TB001', domain: 'issue' }),
       n({ id: topic, type: 'topic', label: 'issue', domain: 'issue' }),
       n({ id: issue, type: 'service', label: 'issue', domain: 'issue' }),
@@ -202,11 +202,11 @@ describe('buildEgoGraph', () => {
   })
 
   it('layout focus: topic references layout (sem concept) semeia o fluxo', () => {
-    const layout = 'layout:CERC-TB013'
+    const layout = 'layout:TB013'
     const topic = 'topic:backing-portfolio.add-or-remove.topic'
     const svc = 'svc:backing-portfolio'
     const nodes: GraphNode[] = [
-      n({ id: layout, type: 'layout', label: 'CERC-TB013', domain: 'tio' }),
+      n({ id: layout, type: 'layout', label: 'TB013', domain: 'tio' }),
       n({ id: topic, type: 'topic', label: 'backing-portfolio', domain: 'tio' }),
       n({ id: svc, type: 'service', label: 'backing-portfolio', domain: 'tio' }),
     ]
@@ -259,8 +259,8 @@ describe('buildEgoGraph', () => {
     const topic = 'topic:get-registries.topic'
     const worker = 'svc:get-registries'
     const mfeNodes: GraphNode[] = [
-      n({ id: mfe, type: 'service', label: 'gestops-depositaria', domain: 'publica' }),
-      n({ id: api, type: 'api', label: 'depositaria HTTP', domain: 'tio' }),
+      n({ id: mfe, type: 'service', label: 'portal-front', domain: 'publica' }),
+      n({ id: api, type: 'api', label: 'HTTP proxy', domain: 'tio' }),
       n({ id: topic, type: 'topic', label: 'get-registries', domain: 'gestop' }),
       n({ id: worker, type: 'service', label: 'get-registries', domain: 'gestop' }),
     ]

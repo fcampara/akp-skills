@@ -13,11 +13,7 @@ export function topicsAreHidden(selectedTypes: Set<string>): boolean {
 
 export function shortTopicLabel(topicId: string, node?: GraphNode | null): string {
   const raw = (node?.label || topicId.replace(/^topic:/, '')).trim()
-  const cleaned = raw
-    .replace(/^depositaria\./, '')
-    .replace(/^tio\./, '')
-    .replace(/\.topic$/i, '')
-  // Preferir o último segmento significativo (menos poluição no hover)
+  const cleaned = raw.replace(/\.topic$/i, '')
   const parts = cleaned.split('.').filter(Boolean)
   const short = parts.length > 2 ? parts.slice(-2).join('.') : cleaned
   return short.length > 36 ? `${short.slice(0, 33)}…` : short

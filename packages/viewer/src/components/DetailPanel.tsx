@@ -211,7 +211,7 @@ export function DetailPanel({
         <p className="muted">
           Ex. TB001:{' '}
           <code>
-            CERC-TB001 → issue.topic → issue → issue-async.topic → issue-async → async-output
+            TB001 → issue.topic → issue → issue-async.topic → issue-async → async-output
           </code>
         </p>
       </aside>

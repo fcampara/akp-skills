@@ -61,7 +61,7 @@ export function Toolbar({
   return (
     <header className="toolbar">
       <div className="brand">
-        <strong>CERC Knowledge</strong>
+        <strong>AKP Knowledge</strong>
         <span className="muted">{focusMode ? 'viewer · Focus SDG' : 'viewer · Sub Flows'}</span>
         {focusMode && focusLabel && (
           <span className="breadcrumb">Inventário → Focus: {focusLabel}</span>
