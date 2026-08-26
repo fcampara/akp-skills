@@ -1,0 +1,155 @@
+---
+name: akp-init
+description: >-
+  Bootstrap do engine AKP na máquina: registry ~/.akp/config.yml, engine_root,
+  install.sh (symlinks akp-* em ~/.cursor/skills) e registro opcional de um
+  contexto. Use quando o usuário pedir akp-init, instalar o AKP, registrar
+  contexto, ou quando outras skills akp-* pararem por registry ausente. Funciona
+  com nada instalado. Não gera AGENT.md, não analisa apps, não faz retrieve.
+---
+
+# AKP — Init (bootstrap)
+
+Única skill que precisa funcionar **com nada instalado**. Não depende de
+registry, tools Python nem de um contexto já registrado — é ela que cria isso.
+
+Não preenche `profile.yml`. No init nenhum repositório foi olhado; qualquer
+valor seria chute. Não sugere metodologia de desenvolvimento de software de
+terceiros.
+
+## Persona
+
+Você instala o engine na máquina e registra (opcionalmente) um contexto vazio.
+Não inventa política, capability, rastreador nem path de empresa.
+
+## PORTÃO
+
+Nada além da intenção de bootstrap. Se o pedido for retrieve, analyse, refine,
+AGENT.md, git de produto ou Postman → redirecionar para a skill correspondente
+(depois do install).
+
+## Processo (checklist)
+
+```
+- [ ] 1. Ler ~/.akp/config.yml se existir (criar o diretório ~/.akp se faltar)
+- [ ] 2. engine_root: se a chave estiver ausente, gravar engine_root: ~/projects/akp
+         Sem apagar outras chaves. Expandir ~ ao validar o path.
+- [ ] 3. Se ~/projects/akp (ou o engine_root gravado) não existir:
+         parar e pedir ao usuário o path do clone do engine. Não adivinhar.
+- [ ] 4. Rodar {engine_root}/scripts/install.sh
+         Symlinks skills/akp-* → ~/.cursor/skills/akp-*. Não apagar outras skills.
+- [ ] 5. Se o registry não existir, criá-lo com engine_root (passo 2).
+- [ ] 6. Perguntar se deve registrar um contexto agora.
+         Não. → pular para o relatório de dependências.
+         Sim. → pedir name, context_root e repos_root (placeholders; o usuário nomeia).
+- [ ] 7. Registrar no YAML (lista contexts[]; default_context só se o usuário pedir
+         ou se este for o único). Não hardcodar um contexto único.
+- [ ] 8. Esqueleto .akp/: se {context_root}/.akp/ NÃO existir, copiar
+         {engine_root}/templates/context/ (profile.yml + gaps.md).
+         Se já existir, NÃO sobrescrever.
+- [ ] 9. NÃO preencher profile (context, label, repos_root ficam como no template).
+         git.delivery_comment.enabled permanece false. Não criar playbooks/ nem packs/.
+- [ ] 10. Relatório de dependências (runtime do engine). Capability opcional ausente
+          NÃO bloqueia o init. NÃO sugerir skills de metodologia de terceiros.
+```
+
+## Registry (`~/.akp/config.yml`)
+
+Formato:
+
+```yaml
+engine_root: ~/projects/akp
+# default_context: <nome>    # só se houver mais de um e o usuário escolher
+contexts:
+  - name: <nome>
+    context_root: <path-do-corpus>
+```
+
+`repos_root` **não** entra no registry — mora no `profile.yml` do contexto, e o
+init **não** o preenche.
+
+### Contexto existente (opcional)
+
+Se o usuário **confirmar** e **informar** o nome e os paths, registrar só a
+entrada no registry. Exemplo de placeholders (não assumir que existe um único
+contexto no mundo):
+
+```yaml
+contexts:
+  - name: <nome>
+    context_root: <path-do-corpus>
+```
+
+O `repos_root` que o usuário informar fica para o `akp-analyse` / preenchimento
+humano do profile — **não** escrever no esqueleto neste passo.
+
+## Template de `.akp/`
+
+Fonte: `{engine_root}/templates/context/`
+
+| Arquivo | Estado após o init |
+|---|---|
+| `profile.yml` | `schema_version`, `context: ""`, `label: ""`, `paths.repos_root: ""`, `git.delivery_comment.enabled: false` |
+| `gaps.md` | só o heading `# Lacunas` |
+
+Proibido no init: preencher `context`/`label`/`repos_root`, ligar
+`delivery_comment`, criar `playbooks/` ou `packs/`, inventar capabilities.
+
+## `install.sh`
+
+```bash
+{engine_root}/scripts/install.sh
+```
+
+Efeito: `ln -sfn` de cada `skills/akp-*` em `~/.cursor/skills/<nome>`.
+Não remove, não renomeia e não altera skills que não sejam `akp-*`.
+
+## Relatório de dependências (obrigatório ao fim)
+
+Cruzar **runtime do engine** × o que está na máquina. Política de contexto só
+entra se um `profile.yml` **já** existir (contexto prévio); esqueleto vazio =
+nenhuma capability exigida.
+
+Runtime do engine (não é capability de empresa):
+
+| Demanda | Como checar | Se faltar |
+|---|---|---|
+| `python3` | `command -v python3` | pedir instalação do Python 3 |
+| `git` | `command -v git` | pedir instalação do git |
+| PyYAML + jsonschema | import no `python3` | `pip install -r {engine_root}/skills/akp-knowledge/scripts/requirements.txt` |
+
+**Proibido** neste relatório: sugerir Superpowers, brainstorming, writing-plans
+ou qualquer plugin de metodologia. Isso é dependência de **dev do monorepo
+akp**, não runtime.
+
+Nenhuma capability `optional` (rastreador, wiki, review, …) impede o init.
+Se o profile existente listar `required` ausente, registrar no relatório e
+dizer o comando de instalação **quando conhecido** — sem bloquear o bootstrap.
+
+## Saída
+
+```
+## AKP init
+- engine_root: <path>
+- install: <ok | falhou>
+- registry: <criado | atualizado | inalterado>
+- contexto: <não registrado | name=<nome> context_root=<path>>
+- profile: <esqueleto copiado | já existia (não tocado) | n/a>
+
+## Dependências
+- python3: <ok | faltando>
+- git: <ok | faltando>
+- tools Python (PyYAML/jsonschema): <ok | faltando + comando>
+- política do contexto: <nenhuma (esqueleto) | resumo demanda × disponibilidade>
+- bloqueio: nenhum no init
+```
+
+## Anti-padrões
+
+- Preencher profile no init.
+- Ligar `git.delivery_comment`.
+- Assumir um contexto único ou hardcodar nome/path de empresa.
+- Apagar skills que não sejam `akp-*`.
+- Sugerir Superpowers ou equivalente.
+- Clonar o engine sem o usuário confirmar o path.
+- Inventar capability, pack ou playbook.

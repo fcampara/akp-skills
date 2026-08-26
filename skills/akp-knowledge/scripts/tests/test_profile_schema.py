@@ -37,9 +37,9 @@ def test_cerc_profile_validates():
     assert errors == []
 
 
-def test_template_omitting_delivery_comment_is_valid():
+def test_template_delivery_comment_enabled_is_false():
     profile = _load_yaml(TEMPLATE_PATH)
-    assert "git" not in profile
+    assert profile["git"]["delivery_comment"]["enabled"] is False
     errors = list(_validator().iter_errors(profile))
     assert errors == []
 

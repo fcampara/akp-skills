@@ -3,3 +3,6 @@ context: ""
 label: ""
 paths:
   repos_root: ""
+git:
+  delivery_comment:
+    enabled: false
