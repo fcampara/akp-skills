@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://akp.local/schema/profile.schema.json",
+  "title": "AKP context profile",
+  "type": "object",
+  "required": ["schema_version", "context", "label", "paths"],
+  "additionalProperties": true,
+  "properties": {
+    "schema_version": { "type": "integer", "const": 1 },
+    "context": { "type": "string" },
+    "label": { "type": "string" },
+    "language": { "type": "string" },
+    "paths": {
+      "type": "object",
+      "required": ["repos_root"],
+      "additionalProperties": true,
+      "properties": {
+        "repos_root": { "type": "string" },
+        "knowledge": { "type": "string" },
+        "domains": { "type": "string" },
+        "graph": { "type": "string" },
+        "activities": { "type": "string" },
+        "standards": { "type": "string" },
+        "api_smoke": { "type": "string" }
+      }
+    },
+    "tracker": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "type": { "type": "string" },
+        "key_pattern": { "type": "string" }
+      }
+    },
+    "capabilities": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/capability" }
+    },
+    "git": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "host": { "type": "string" },
+        "org": { "type": "string" },
+        "projects": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "url_template": { "type": "string" },
+        "branch_pattern": { "type": "string" },
+        "pr_title_template": { "type": "string" },
+        "delivery_comment": {
+          "type": "object",
+          "additionalProperties": true,
+          "properties": {
+            "enabled": { "type": "boolean", "default": false },
+            "via": { "type": "string" },
+            "mcp_tools": {
+              "type": "array",
+              "items": { "type": "string" }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "capability": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "level": {
+          "type": "string",
+          "enum": ["required", "optional"]
+        },
+        "mcp_tools": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "namespace_hint": { "type": "string" },
+        "cli": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    }
+  }
+}
