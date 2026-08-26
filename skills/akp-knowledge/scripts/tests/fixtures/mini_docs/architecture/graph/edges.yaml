@@ -1,0 +1,8 @@
+schema_version: 1
+edges:
+  - from: svc:alpha
+    to: topic:orders.created
+    rel: publishes
+    confidence: validated
+    evidence:
+      - fixture

@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cerc.local/schema/sdg.schema.json",
+  "title": "CERC SDG edges catalog",
+  "type": "object",
+  "required": ["schema_version", "edges"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": { "type": "integer", "const": 1 },
+    "edges": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/edge" }
+    }
+  },
+  "$defs": {
+    "rel": {
+      "type": "string",
+      "enum": [
+        "publishes", "consumes", "depends_on", "belongs_to",
+        "integrates_with", "uses", "references", "updates", "reads",
+        "produces", "processes", "owns", "supersedes", "documents"
+      ]
+    },
+    "confidence": { "type": "string", "enum": ["validated", "inferred"] },
+    "edge": {
+      "type": "object",
+      "required": ["from", "to", "rel", "confidence"],
+      "additionalProperties": false,
+      "properties": {
+        "from": { "type": "string", "minLength": 3 },
+        "to": { "type": "string", "minLength": 3 },
+        "rel": { "$ref": "#/$defs/rel" },
+        "confidence": { "$ref": "#/$defs/confidence" },
+        "evidence": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "sources": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "env": { "type": "string" }
+      }
+    }
+  }
+}
