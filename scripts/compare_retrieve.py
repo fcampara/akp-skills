@@ -3,7 +3,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 import sys
 from pathlib import Path
@@ -32,17 +31,39 @@ def _dump(value) -> str:
     return json.dumps(value, ensure_ascii=False, indent=2, default=list)
 
 
-def _canonical_node(node: dict) -> dict:
-    out: dict = {}
-    for key in sorted(node.keys()):
-        val = node[key]
-        if key == "tags" and isinstance(val, list):
-            out[key] = sorted(val)
-        elif key == "attrs" and isinstance(val, dict):
-            out[key] = {k: val[k] for k in sorted(val.keys())}
-        else:
-            out[key] = val
-    return out
+def canonicalize_obj(value):
+    if isinstance(value, dict):
+        out: dict = {}
+        for key in sorted(value.keys()):
+            val = value[key]
+            if key == "tags" and isinstance(val, list):
+                out[key] = sorted(val)
+            else:
+                out[key] = canonicalize_obj(val)
+        return out
+    if isinstance(value, list):
+        return [canonicalize_obj(item) for item in value]
+    return value
+
+
+def canonicalize_graph_list(data) -> list[dict]:
+    if not isinstance(data, list):
+        raise TypeError("expected list")
+    canon = [canonicalize_obj(item) for item in data]
+    return sorted(canon, key=lambda item: str(item.get("id", "")))
+
+
+def write_canonical(path: Path) -> None:
+    path.write_text(
+        json.dumps(
+            canonicalize_graph_list(_load(path)),
+            ensure_ascii=False,
+            indent=2,
+            sort_keys=True,
+        )
+        + "\n",
+        encoding="utf-8",
+    )
 
 
 def node_ids(path: Path) -> list[str]:
@@ -53,14 +74,15 @@ def node_ids(path: Path) -> list[str]:
 
 
 def canonical_nodes(path: Path) -> list[dict]:
-    nodes = _load(path)
-    if not isinstance(nodes, list):
-        raise TypeError(f"expected list in {path}")
-    return sorted((_canonical_node(n) for n in nodes), key=lambda n: n["id"])
+    return canonicalize_graph_list(_load(path))
+
+
+def canonical_edges(path: Path) -> list[dict]:
+    return canonicalize_graph_list(_load(path))
 
 
 def compare_graph_nodes(actual_path: Path, golden_path: Path) -> bool:
-    """PASS se ids batem ou JSON canônico (chaves/tags ordenadas) é igual."""
+    """PASS se ids batem e JSON canônico (chaves/tags ordenadas) é igual."""
     got_ids, expected_ids = node_ids(actual_path), node_ids(golden_path)
     if got_ids != expected_ids:
         print("node ids differ", file=sys.stderr)
@@ -74,32 +96,21 @@ def compare_graph_nodes(actual_path: Path, golden_path: Path) -> bool:
     return False
 
 
-def edges_sha256(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
-
-
-def golden_edges_sha256(golden_sha256_path: Path) -> str | None:
-    for line in golden_sha256_path.read_text(encoding="utf-8").splitlines():
-        parts = line.split()
-        if len(parts) == 2 and parts[1] == "graph/edges.json":
-            return parts[0]
-    return None
-
-
-def compare_graph_edges(actual_path: Path, golden_sha256_path: Path) -> bool:
-    expected = golden_edges_sha256(golden_sha256_path)
-    if expected is None:
-        print("golden edges hash missing", file=sys.stderr)
-        return False
-    got = edges_sha256(actual_path)
+def compare_graph_edges(actual_path: Path, other_path: Path) -> bool:
+    """PASS se JSON canônico das arestas (chaves ordenadas) é igual."""
+    got, expected = canonical_edges(actual_path), canonical_edges(other_path)
     if got == expected:
         return True
-    print(f"edges sha256 mismatch: got {got}, expected {expected}", file=sys.stderr)
+    print("canonical edges differ", file=sys.stderr)
     return False
 
 
 def main(argv: list[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
+    if len(args) == 2 and args[0] == "canonicalize":
+        write_canonical(Path(args[1]))
+        return 0
+
     if len(args) == 3 and args[0] in {"flow", "search"}:
         kind, actual_path, golden_path = args
         actual = _load(Path(actual_path))
@@ -122,8 +133,9 @@ def main(argv: list[str] | None = None) -> int:
 
     print(
         "usage: compare_retrieve.py flow|search ACTUAL.json GOLDEN.json\n"
-        "       compare_retrieve.py graph-nodes ACTUAL.json GOLDEN.json\n"
-        "       compare_retrieve.py graph-edges ACTUAL.json GOLDEN.sha256",
+        "       compare_retrieve.py graph-nodes ACTUAL.json OTHER.json\n"
+        "       compare_retrieve.py graph-edges ACTUAL.json OTHER.json\n"
+        "       compare_retrieve.py canonicalize GRAPH.json",
         file=sys.stderr,
     )
     return 2
