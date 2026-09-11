@@ -69,8 +69,9 @@ nem libera o trabalho.
 
 ### B) Esta skill não implementa
 
-Handoff: `akp-implement` (Task N) → branch-base (`STACK.md`) → `akp-git`.
-Sem branch-base confirmada → parar. Não assumir `main`/`develop`.
+Handoff: `akp-implement` (Task N) → `akp-git` iniciar atividade (branch-base
+no STACK + branch de trabalho) → código. Sem branch-base confirmada → parar.
+Não assumir `main`/`develop`.
 
 ### C) Cadeia de pai (tracker)
 

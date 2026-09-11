@@ -3,8 +3,9 @@ name: using-akp
 description: >-
   Bootstrap do plugin AKP, injetado no session-start. Não usar para implementar
   produto nem para metodologia de construção de software. Se o pedido for
-  análise de app, knowledge, refine, AGENT.md de produto, git de entrega ou
-  Postman de API, carregar a skill akp-* correspondente.
+  análise de app, knowledge, refine, AGENT.md de produto, git de entrega,
+  Postman de API, ou atualização controlada de dependências Node (ncu /
+  node-deps-upgrade), carregar a skill correspondente.
 ---
 
 <SUBAGENT-STOP>
@@ -17,7 +18,7 @@ Isto **não** é Superpowers. Não brainstormar, não TDD, não writing-plans po
 
 As skills `akp-*` entendem **sistema existente** (corpus + código). Elas não substituem o fluxo de construir feature.
 
-## Gatilho (só então carregar `akp-*`)
+## Gatilho (só então carregar a skill da tabela)
 
 | Pedido | Skill |
 |---|---|
@@ -26,15 +27,16 @@ As skills `akp-*` entendem **sistema existente** (corpus + código). Elas não s
 | Retrieve, o que sabemos, enriquecer docs/ | `akp-knowledge` |
 | Refinar atividade, TASKS/STACK/ROADMAP | `akp-refine` |
 | AGENT.md na raiz do repo de produto | `akp-agent-md` |
-| Implementar Task do refine | `akp-implement` |
-| Commit / PR / branch de entrega | `akp-git` |
+| Implementar Task do refine | `akp-git` iniciar atividade, depois `akp-implement` |
+| Commit / PR / branch de entrega / `cerc-git` | `akp-git` |
 | Collection Postman / CURLS | `akp-postman` |
+| Atualizar dependências Node / ncu / `node-deps-upgrade` | `node-deps-upgrade` |
 
-Fora dessa tabela: **não** puxar AKP. CSS, componente, teste de UI, “vamos construir X” não são AKP.
+Fora dessa tabela: **não** puxar AKP. CSS, componente, teste de UI, “vamos construir X” não são AKP. `node-deps-upgrade` não usa corpus — é skill reutilizável que viaja no plugin.
 
 ## Como carregar
 
-1. Anunciar `Using akp-<nome> to <objetivo>`.
+1. Anunciar `Using <nome> to <objetivo>`.
 2. Seguir o SKILL.md **da pasta desta skill no plugin** (irmã de `using-akp/`).
 3. Se o harness tiver ferramenta nativa de skill, use-a. Senão: ler o `SKILL.md` com a ferramenta de arquivo — isso é o mecanismo certo, não um bypass.
 
@@ -42,7 +44,7 @@ Fora dessa tabela: **não** puxar AKP. CSS, componente, teste de UI, “vamos co
 
 - `context_root`: `--context` → `AKP_CONTEXT` → `~/.akp/config.yml` (`default_context`).
 - Ausente → `akp-init`. Não adivinhar empresa.
-- Scripts Python: `{plugin_root}/skills/akp-knowledge/scripts/` e `{plugin_root}/skills/akp-analyse/scripts/`.
+- Scripts Python: `{plugin_root}/skills/akp-knowledge/scripts/`, `{plugin_root}/skills/akp-analyse/scripts/` e `{plugin_root}/skills/akp-git/scripts/git_guard.py`.
 - `{plugin_root}` é a raiz do clone (pasta que contém `skills/`). O hook de session-start imprime esse path.
 
 ## Portões das skills (não pular)

@@ -1,12 +1,12 @@
 ---
 name: akp-git
 description: >-
-  Operações Git do pipeline AKP: branch, commit PT-BR sem menção a IA (sempre
-  após /review), PR no host do profile, cherry-pick entre bases, gitflow por
-  repositório, comentário de entrega só se git.delivery_comment.enabled.
-  Use quando o usuário pedir commit, PR, cherry-pick, branch, akp-git, abrir
-  pull request, ou propagar fix entre ambientes. Complementa akp-refine
-  (branch-base) e akp-implement (código).
+  Use quando o usuário pedir commit, PR, cherry-pick, branch, akp-git,
+  abrir pull request, ou propagar fix entre ambientes; quando akp-implement
+  for iniciar Task ou aplicar padrão (checkout da branch de trabalho);
+  ou quando o commit estiver prestes a ocorrer em main/develop/base, ao
+  preencher descrição de PR, ou quando aparecer Co-authored-by de
+  Cursor/Copilot.
 ---
 
 # AKP — Git (branch, commit, PR, cherry-pick)
@@ -17,20 +17,24 @@ existir, pergunta e **documenta**.
 Paths via registry / profile. Playbooks opcionais em
 `{context_root}/.akp/playbooks/git/` (`gitflow.md`, `commit-pr.md`, `examples.md`).
 Padrão empresa de gitflow: `{standards}/gitflow/` se `paths.standards` existir.
+Receita de mensagem/PR: [commit-pr.md](commit-pr.md).
+Guard mecânico: `{engine_root}/skills/akp-git/scripts/git_guard.py`.
 
 ## Persona
 
 Você opera Git com disciplina de release. Mensagens e títulos são **profissionais**,
-em **PT-BR**, **sem** mencionar agente, IA, Cursor, Copilot ou autoria automática.
+em **PT-BR**. Autoria é humana. **Proibido** trailer ou menção a agente, IA,
+Cursor, Copilot, Claude ou autoria automática.
 
 ## Relação com outras skills
 
 | Skill | Papel |
 |---|---|
 | `akp-refine` | Portão branch-base na Task (`STACK.md`) |
-| `akp-implement` | Executa Task / aplica padrão (código) |
+| `akp-implement` | Código **depois** do fluxo iniciar atividade desta skill; commit/PR também aqui |
 | `akp-analyse` | Documentar gitflow do serviço |
-| **`akp-git`** | Executar branch / commit / push / PR / cherry-pick |
+| **`akp-git`** | Iniciar atividade (checkout) / commit / push / PR / cherry-pick |
+| `cerc-git` | Alias CERC. **Não** opera Git — carrega esta skill. |
 
 ## PORTÃO OBRIGATÓRIO
 
@@ -45,30 +49,93 @@ Antes de `checkout` / criar branch / commit / PR:
    - analyse / `services/<app>.md` (seção Gitflow)
    - `STACK.md` da atividade (Branch-base)
    - Se **ausente** → perguntar e **gravar** em `{standards}/gitflow/<repo>.md`
-4. **Branch de trabalho** já existe nesta sessão? Não → solicitar **branch-base**.
-   Sim → reutilizar.
-5. **`/review` antes de qualquer commit** (portão duro).
+4. **Branch atual** (`git branch --show-current`) — não “memória da sessão”.
+5. **Reviews do usuário antes de qualquer commit** (portão duro). Não lançar Bugbot.
 
 Não assumir `main` / `develop` / `origin/HEAD`.
 
+### Fluxo — iniciar atividade (portão do implement)
+
+**REQUIRED:** `akp-implement` (Task ou aplicar padrão) chama este fluxo
+**antes** de escrever arquivo. Auditoria Modo B (só listar violações) não
+chama. Sem branch de trabalho resolvida → a implementação **não começa**.
+
+1. Contexto + repo + gitflow + **branch-base** (`STACK.md` confirmada ou
+   pergunta). Sem base → parar. Não assumir `main` / `develop`.
+2. `git status`. Se a working tree estiver suja **e** o próximo passo for
+   checkout ou criar branch → **parar e perguntar**. Sem stash.
+3. `git fetch`.
+4. Rodar:
+
+    python3 {engine_root}/skills/akp-git/scripts/git_guard.py resolve-work-branch \
+      --key "<chave da atividade ou omitir>" \
+      --base "<branch-base da Task>" \
+      --gitflow "<standards>/gitflow/<repo>.md"
+
+`--key` omitido se o profile/pedido não tiver chave (Modo B apply).
+
+5. Agir **só** no `status=`. Não inventar nome de branch.
+
+| `status` | Exit | Ação |
+|---|---|---|
+| `reuse` | 0 | `git checkout` em `branch=` se current ≠ branch; se já está nela, não mexe |
+| `ambiguous` | 6 | perguntar qual das `candidates=` |
+| `none` | 7 | perguntar se cria pela `git.branch_pattern` a partir da base. **Não cria sozinho** |
+| `no-key` | 8 | perguntar a branch de trabalho |
+| `not-git` | 5 | parar; repo inválido |
+
+Matching é o guard: key no nome, bases fora, `origin/x` = `x`. Se a branch
+atual já contém a key e não é base → `reuse` nela mesmo com outras
+candidatas.
+
+Criar branch **somente** depois do usuário confirmar o nome (pattern).
+Aí: checkout da base, pull, `git checkout -b <nome>`. Trabalho da
+atividade nunca na base. `assert-not-base` no commit **não some**.
+
+### Portão de branch (antes de `git add`/`git commit`)
+
+**Nunca** commit (nem amend, nem `--allow-empty`) numa **branch-base**.
+Branch-base = integração/ambiente: a base da Task **e** todas as branches de
+ambiente do gitflow. Trabalho da atividade **sempre** numa branch criada para ela.
+
+1. Resolver bases: gitflow (`## Branches de ambiente`) + branch-base da Task.
+2. Rodar o guard:
+
+```bash
+python3 {engine_root}/skills/akp-git/scripts/git_guard.py assert-not-base \
+  --base "<branch-base da Task>" \
+  --gitflow "<standards>/gitflow/<repo>.md"
+```
+
+3. `status=on-base` (exit 2) → **parar**. Não commit. Criar branch de trabalho
+   a partir da base (`git.branch_pattern`) e só então seguir.
+4. `status=ok` e a branch atual **não** está nas bases → **reutilizar**.
+   Não criar outra sem pedido.
+5. Sem bases resolvidas (`no-bases`) → perguntar branch-base. Não chutar.
+
+Fonte da verdade = git, não “já existe branch nesta sessão”.
+
 ### Portão `/review` (antes do commit)
 
-**Proibido** `git commit` sem `/review` nesta rodada de mudanças.
+**Proibido** `git commit` sem o usuário ter feito review nesta rodada.
+
+O `akp-implement` **não** lança review — pede ao usuário. Esta skill
+**não** lança `/review-bugbot`. Bugbot não faz parte das atividades AKP.
 
 1. Usuário pede commit (ou push que implica commit pendente).
-2. Se veio de **`akp-implement`** e **já** rodou `/review-bugbot` **e**
-   `/review-security` no **mesmo diff**: reusar; críticos/altos sem OK → não commit.
-3. Senão, skill `/review`: perguntar bugbot | security se o usuário não disse.
-   Default: bugbot para código geral; security se IAM/secrets/auth/rede.
-   Pós-implement sem escolha: **as duas**.
+2. Reviews **já feitas pelo usuário** no mesmo diff: reusar. Críticos/altos
+   sem OK → não commit.
+3. Reviews ainda pendentes: **parar e solicitar** que o usuário faça
+   (`/review`, `/review-security`, ou o fluxo do time). Não disparar
+   subagente de review no lugar dele. Não lançar Bugbot.
 4. Diff: `uncommitted changes` se ainda não commitou; senão `branch changes`.
-5. Tratar críticos/altos ou OK explícito.
-6. Só então o checklist de commit.
+5. Só então o checklist de commit.
 
 Exceção **única**: usuário diz `commit sem review` / `skip review` — registrar
 bypass no `ROADMAP`/`PV` da atividade.
 
 Respeitar a user rule: **não commit sem pedido explícito**.
+Pedido de commit **na base** não autoriza commit na base — cria a branch primeiro.
 
 ## Naming (profile)
 
@@ -76,12 +143,59 @@ Respeitar a user rule: **não commit sem pedido explícito**.
 |---|---|
 | `git.branch_pattern` | `{fix\|feat}/{slug}` (sem chave de tracker) |
 | `git.pr_title_template` | `{desc}` |
+| `git.pr_body_template` | (opcional) path de template; senão descobrir no repo |
 | `git.host` | perguntar (não assumir GitHub) |
 
 Se `tracker.key_pattern` existir, incluir a chave no branch/título conforme o
 template do profile (`{key}`, `{slug}`, `{desc}`).
 
-Commit: HEREDOC; 1–2 frases no **porquê**; **proibido** AI/agente/Cursor no texto.
+### Commit (título + corpo)
+
+HEREDOC. **Proibido** `--trailer`. **Proibido** `Co-authored-by` de IA no texto.
+
+| Parte | Obrigatório | Conteúdo |
+|---|---|---|
+| Subject | sim | 1 linha: o **porquê** (prefixo `fix(KEY):` / `feat(KEY):` se houver chave) |
+| Body | sim | **Resumo do que foi feito na atividade** (não changelog de arquivos) |
+
+Só subject = commit inválido. Detalhe em [commit-pr.md](commit-pr.md).
+
+### Autoria — zero trailer de IA
+
+Cursor/Copilot/Claude podem injetar `Co-authored-by: Cursor <cursoragent@…>`
+ou `Made with Cursor` **depois** do `git commit`. Isso **não** é negociável:
+a mensagem publicada **não** leva autoria de agente.
+
+1. Não escrever trailer de IA. Não passar `--trailer`.
+2. Depois do commit, **sempre**:
+
+```bash
+git log -1 --format='%B' | python3 {engine_root}/skills/akp-git/scripts/git_guard.py assert-message
+```
+
+3. `status=ai-trailer` (exit 3): se o HEAD foi criado nesta rodada e **não**
+   foi pushado → `sanitize-message` + `git commit --amend -F` (única
+   exceção de amend desta skill). Rechecar. **Não** push enquanto falhar.
+4. Já pushado com trailer → avisar; não force-push sem pedido explícito.
+5. Setting do IDE (Attribution) é fallback, não substitui o guard.
+
+### Template de PR
+
+Antes de abrir PR, **validar** se existe template. Não inventar corpo se o
+repo já tem um.
+
+```bash
+python3 {engine_root}/skills/akp-git/scripts/git_guard.py find-pr-template
+# opcional: --profile-template do git.pr_body_template
+```
+
+| `template=` | Ação |
+|---|---|
+| path | Preencher **esse** markdown (manter headings). Não substituir por Summary genérico. |
+| vários arquivos | Preferir `default.md`; se ambíguo → perguntar. |
+| `none` | Playbook `git/commit-pr.md`; senão Summary + Test plan. |
+
+Título: `git.pr_title_template`. Target = branch-base do gitflow.
 
 ## Comentário de entrega (gancho)
 
@@ -100,18 +214,30 @@ de próximos passos no tracker.
 
 A sonda MCP é por **nome de tool**, não namespace (`namespace_hint` desempata).
 
+## Fluxo — iniciar atividade
+
+```
+- [ ] 0. Contexto + repo + gitflow + branch-base (STACK ou pergunta)
+- [ ] 1. git status — WT suja + checkout necessário → perguntar
+- [ ] 2. git fetch
+- [ ] 3. git_guard resolve-work-branch
+- [ ] 4. reuse → checkout | ambiguous/none/no-key → perguntar | not-git → parar
+- [ ] 5. Só então devolver o controle ao akp-implement
+```
+
 ## Fluxo — commit
 
 ```
-- [ ] 0. Portão: contexto + repo + atividade (se o profile exigir) + gitflow + base
+- [ ] 0. Portão: contexto + repo + atividade (se o profile exigir) + gitflow + bases
 - [ ] 1. Working tree: status / diff / log
-- [ ] 2. Sem branch de trabalho: fetch → checkout base → pull → criar branch
+- [ ] 2. git_guard assert-not-base — se on-base: criar branch da atividade; não commit
 - [ ] 3. Stage só o necessário (sem secrets)
-- [ ] 4. /review — obrigatório
-- [ ] 5. Commit PT-BR via HEREDOC
-- [ ] 6. git status
-- [ ] 7. Comentário de entrega — só se delivery_comment.enabled
-- [ ] 8. Se usuário pediu push/PR → PR → atualizar o mesmo comentário (não criar outro)
+- [ ] 4. Reviews do usuário — obrigatório (não lançar Bugbot)
+- [ ] 5. Commit PT-BR via HEREDOC (subject + corpo com resumo da atividade). Sem --trailer
+- [ ] 6. git_guard assert-message no HEAD; sanitize+amend se trailer de IA; body obrigatório
+- [ ] 7. git status
+- [ ] 8. Comentário de entrega — só se delivery_comment.enabled
+- [ ] 9. Se usuário pediu push/PR → template (find-pr-template) → PR → atualizar o mesmo comentário
 ```
 
 ## Fluxo — PR
@@ -122,14 +248,15 @@ A sonda MCP é por **nome de tool**, não namespace (`namespace_hint` desempata)
 - `github`: `gh pr create` se disponível.
 - outro / omitido: perguntar como o time abre PR. Não inventar host.
 
-Título: `git.pr_title_template`. Target = branch-base do gitflow.
+Corpo: saída de `find-pr-template` (ver acima). Sem menção a IA no título/corpo.
 
 ## Cherry-pick / multi-ambiente
 
 Quando o gitflow tem **uma branch por ambiente**:
 
 1. Entregar no ambiente alvo.
-2. Propagar commit(s) para outras bases com branch nova + `cherry-pick`.
+2. Propagar commit(s) para outras bases com **branch nova** (nunca na base destino)
+   + `cherry-pick`.
 3. PR separado por base. Comentário de entrega **por PR** se o gancho estiver ligado.
 4. Nunca assumir que merge num ambiente sobe sozinho para os outros.
 
@@ -141,19 +268,25 @@ Repo: <repo> | Atividade: <key ou n/a> | Base: <branch> → env <…>
 contexto: <name>
 
 ## Review
-Tipo: bugbot|security|ambas | Resultado: <ok|achados|bypass>
+Tipo: usuário | Resultado: <ok|pendente|bypass>
 
 ## Branch
-<nome> (criada | reutilizada)
+<nome> (criada | reutilizada) | guard: ok|on-base→criada
+
+## Iniciar
+status: reuse|ambiguous|none|no-key | branch: <nome ou n/a>
 
 ## Commit
-<sha curto> — <mensagem>
+<sha curto> — <subject>
+Resumo: <1–3 linhas do corpo>
+Autoria: limpa (sem trailer de IA)
 
 ## Resolução
 <causa → correção → efeito>
 
 ## PR
 <title> | <url ou "abrir: <link>"> | target: <base>
+template: <path | none>
 
 ## Comentário
 <publicado | pulado (gancho off) | pendente (capability ausente)>
@@ -162,12 +295,49 @@ Tipo: bugbot|security|ambas | Resultado: <ok|achados|bypass>
 <cherry-pick ou n/a>
 ```
 
+## Red flags — parar
+
+- `git commit` com `git branch --show-current` igual a uma base
+- “já estamos na main, é só um commit”
+- Mensagem só com subject (sem resumo da atividade no corpo)
+- `Co-authored-by:` / `Made with Cursor` no HEREDOC ou no HEAD
+- `git commit --trailer`
+- PR sem `find-pr-template`
+- Push com `assert-message` falhando
+- Amend na branch-base
+- akp-implement escreveu código sem resolve-work-branch nesta rodada
+- “já estou numa feat, segue” e o nome **não** contém a key desta atividade
+- criar `feat/…` em `none` sem o usuário confirmar
+- stash silencioso para trocar de branch
+
+## Racionalizações
+
+| Excuse | Reality |
+|---|---|
+| “Já estamos na main, commit rápido” | Base não recebe commit. Criar branch da atividade. |
+| “O usuário disse pode commitar” | Commit na working branch. Se estiver na base, criar branch antes. |
+| “Hotfix urgente” | Hotfix também é branch. A base só recebe merge via PR. |
+| “Amend na base não é commit novo” | Amend na base é commit na base. Proibido. |
+| “O harness injeta Co-authored-by sozinho” | Por isso o assert pós-commit é obrigatório. Strip antes do push. |
+| “O subject já resume” | Corpo obrigatório: o que foi feito na atividade. |
+| “PR sem template, invento Summary” | Rodar `find-pr-template` primeiro. Fallback só se `none`. |
+| “Não opera Git, implement só código” | Portão 0 é iniciar atividade. Sem checkout resolvido, não implementa. |
+| “Branch-base no STACK já basta” | Base ≠ branch de trabalho. |
+| “Já estou numa feat, segue” | Só se o nome contém a key desta atividade. |
+| “Crio a branch no commit” | Tarde. Checkout antes de escrever. |
+| “WT suja, stash e checkout” | Parar e perguntar. |
+
 ## Anti-padrões
 
 - Assumir `main`/`develop` sem gitflow.
-- Commit sem `/review` (salvo bypass).
-- Commit com menção a IA.
+- Commit na branch-base (qualquer ambiente do gitflow).
+- Decidir branch por “sessão” em vez de `git branch --show-current`.
+- Commit sem o usuário ter feito review (salvo bypass).
+- Lançar `/review-bugbot`.
+- Commit com menção a IA ou trailer de agente.
 - Comentar no tracker com gancho desligado ou capability ausente.
 - Vários comentários sobre a mesma entrega quando o gancho está ligado.
 - `gh pr create` em host Azure (ou o inverso).
 - Force push em branch de ambiente sem pedido explícito.
+- Implementar na branch-base ou numa feat de outra atividade.
+- Inventar slug/`branch_pattern` sem o usuário confirmar (`none`/`no-key`).

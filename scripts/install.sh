@@ -5,16 +5,24 @@
 set -euo pipefail
 ENGINE_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 
-install_cursor_fallback() {
-  local dest="${HOME}/.cursor/skills"
+# using-akp viaja no hook; o resto das skills do engine vira symlink.
+symlink_engine_skills() {
+  local dest="$1"
   mkdir -p "$dest"
   local d name
-  for d in "$ENGINE_ROOT"/skills/akp-*; do
-    [[ -d "$d" ]] || continue
+  for d in "$ENGINE_ROOT"/skills/*; do
+    [[ -d "$d" && -f "$d/SKILL.md" ]] || continue
     name="$(basename "$d")"
-    ln -sfn "$d" "$dest/$name"
+    [[ "$name" == "using-akp" ]] && continue
+    rm -rf "${dest}/${name}"
+    ln -sfn "$d" "${dest}/${name}"
   done
-  echo "fallback: symlink akp-* -> $dest (só Cursor; instale Node para npx skills)"
+}
+
+install_cursor_fallback() {
+  local dest="${HOME}/.cursor/skills"
+  symlink_engine_skills "$dest"
+  echo "fallback: symlink skills do engine -> $dest (só Cursor; instale Node para npx skills)"
 }
 
 if ! command -v npx >/dev/null 2>&1; then
@@ -37,13 +45,7 @@ npx --yes skills "${args[@]}"
 # npx skills copia para ~/.agents/skills. No clone local, forçar symlink
 # para o engine — senão o install congela um snapshot e o próximo edit some.
 if [[ -d "${HOME}/.agents/skills" ]]; then
-  mkdir -p "${HOME}/.cursor/skills"
-  for d in "$ENGINE_ROOT"/skills/akp-*; do
-    [[ -d "$d" ]] || continue
-    name="$(basename "$d")"
-    rm -rf "${HOME}/.agents/skills/${name}"
-    ln -sfn "$d" "${HOME}/.agents/skills/${name}"
-    ln -sfn "$d" "${HOME}/.cursor/skills/${name}"
-  done
+  symlink_engine_skills "${HOME}/.agents/skills"
+  symlink_engine_skills "${HOME}/.cursor/skills"
   echo "symlink engine → ~/.agents/skills e ~/.cursor/skills"
 fi

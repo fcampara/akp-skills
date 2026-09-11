@@ -40,7 +40,7 @@ AGENT.md, git de produto ou Postman → redirecionar para a skill correspondente
          Cursor: Plugins → Install from folder → {engine_root}
          Claude Code: `claude plugin link {engine_root}` (ou settings de plugin local)
          Fallback: `{engine_root}/scripts/install.sh`
-         Não apagar skills que não sejam `akp-*`.
+         Não apagar skills de terceiros.
 - [ ] 5. Se o registry não existir, criá-lo com engine_root (passo 2).
 - [ ] 6. Perguntar se deve registrar um contexto agora.
          Não. → pular para o relatório de dependências.
@@ -107,8 +107,9 @@ Proibido no init: preencher `context`/`label`/`repos_root`, ligar
 ```
 
 Efeito: registra o clone como plugin (Cursor/Claude) via `npx skills` + symlink
-ao engine. Sem `npx`, fallback symlink só Cursor. Não remove skills que não
-sejam `akp-*`.
+ao engine (`akp-*` e skills reutilizáveis como `node-deps-upgrade`). Sem `npx`,
+fallback symlink só Cursor. Não apaga skills de terceiros. `using-akp` fica
+no hook, não no glob de symlink.
 
 ## Relatório de dependências (obrigatório ao fim)
 
@@ -156,7 +157,7 @@ dizer o comando de instalação **quando conhecido** — sem bloquear o bootstra
 - Preencher profile no init.
 - Ligar `git.delivery_comment`.
 - Assumir um contexto único ou hardcodar nome/path de empresa.
-- Apagar skills que não sejam `akp-*`.
+- Apagar skills de terceiros (só substituir skills que o engine publica).
 - Sugerir Superpowers ou equivalente.
 - Clonar o engine sem o usuário confirmar o path.
 - Inventar capability, pack ou playbook.

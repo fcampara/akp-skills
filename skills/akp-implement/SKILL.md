@@ -2,17 +2,20 @@
 name: akp-implement
 description: >-
   Executa Tasks geradas pelo akp-refine (AGENT.md / TASKS.md / STACK.md) ou
-  audita/aplica padrões do contexto em repos de produto. Após implementar,
-  obriga /review-bugbot, /review-security e revisão de impacto em fluxos.
-  Use quando o usuário pedir implementar Task, executar AGENT.md da atividade,
-  aplicar padrão, ou akp-implement. Complementa akp-refine, akp-git e
-  akp-knowledge. Não commit.
+  audita/aplica padrões do contexto em repos de produto. Antes de escrever
+  código (Task ou aplicar padrão), carrega akp-git para identificar e fazer
+  checkout da branch de trabalho. Após implementar, revisa impacto em
+  fluxos e **solicita que o usuário faça as reviews**. Não lança
+  /review-bugbot nem /review-security. Use quando o usuário pedir
+  implementar Task, executar AGENT.md da atividade, aplicar padrão, ou
+  akp-implement. Complementa akp-refine, akp-git e akp-knowledge. Não commit.
 ---
 
 # AKP — Implement (execução + padrões)
 
-Skill de **implementação**. Não refina (`akp-refine`). Não opera Git (`akp-git`).
-Não analisa sistema (`akp-analyse`).
+Skill de **implementação**. Não refina (`akp-refine`). Não analisa sistema
+(`akp-analyse`). **Não** commit/PR. Checkout da branch de trabalho **antes**
+de escrever código → **REQUIRED SUB-SKILL:** `akp-git` fluxo iniciar atividade.
 
 Paths via registry / profile. Playbooks em
 `{context_root}/.akp/playbooks/implement/` (`flow-impact.md`, `patterns-router.md`,
@@ -28,9 +31,9 @@ Se o plano ou o padrão estiver incompleto, **pare e pergunte**.
 | Skill | Papel |
 |---|---|
 | `akp-refine` | Plano: TASKS / STACK / ROADMAP / AGENT da atividade |
-| **`akp-implement`** | Código + review pós-impl |
+| **`akp-implement`** | Código + impacto; reviews ficam com o usuário |
 | `akp-postman` | Smoke HTTP (delega se o contrato HTTP mudou e o playbook existir) |
-| `akp-git` | Branch / `/review` de commit / PR |
+| `akp-git` | Portão 0: iniciar atividade. Depois: commit / PR **depois** das reviews do usuário |
 | `akp-knowledge` | Corpus / retrieve / write |
 
 ## Dois modos
@@ -51,13 +54,16 @@ Fonte: `{context_root}/{paths.activities}/<ID>/`.
    → `ROADMAP.md`.
 3. Conflito: `DOCS.md` > `TASKS.md` Parte História > código legado.
    **Não** expandir outra Task.
-4. Branch-base: se `a confirmar` → **parar**. Git → `akp-git`.
-5. Implementar só o escopo da Task no repo do `STACK.md`.
-6. Testes do repo. Node: pin (`.nvmrc` → `engines` → Dockerfile) + **fnm** se
+4. Branch-base: se `a confirmar` → **parar**.
+5. **Portão 0 — `akp-git` iniciar atividade** (fetch, `resolve-work-branch`,
+   checkout). Sem `reuse` (ou confirmação do usuário em ambiguous/none/no-key)
+   → **parar**. Não escrever arquivo.
+6. Implementar só o escopo da Task no repo do `STACK.md`.
+7. Testes do repo. Node: pin (`.nvmrc` → `engines` → Dockerfile) + **fnm** se
    `capabilities.node_toolchain` existir; senão o runtime da máquina, sem inventar.
-7. Atualizar `ROADMAP.md` e seção 6/7 do `AGENT.md` se o marco mudou.
-8. **Portão pós-impl**.
-9. **Não** commit sem pedido → `akp-git`.
+8. Atualizar `ROADMAP.md` e seção 6/7 do `AGENT.md` se o marco mudou.
+9. **Portão pós-impl**.
+10. **Não** commit sem pedido → `akp-git`.
 
 Mensagem se faltar Task:
 
@@ -68,8 +74,9 @@ Mensagem se faltar Task:
 1. Repo (`{repos_root}/<app>/`) + padrão (playbook `patterns-router.md` ou
    `{standards}/`).
 2. Ler a fonte canônica em `{standards}/` — não reinventar no chat.
-3. **Auditar** primeiro (arquivo:linha).
-4. **Aplicar** só após o usuário confirmar o escopo.
+3. **Auditar** primeiro (arquivo:linha) — na branch atual, sem checkout.
+4. **Aplicar** só após o usuário confirmar o escopo **e** após o mesmo
+   portão 0 `akp-git` iniciar atividade. Sem branch resolvida → não aplica.
 5. Diff mínimo + testes do contrato.
 6. Aprendizado novo → atualizar o `.md` em `{standards}/`.
 7. Portão pós-impl.
@@ -81,18 +88,19 @@ Sem `{standards}/` e sem playbook: **não** inventar padrão. Perguntar o doc.
 
 Após **qualquer** mudança de código (Modo A ou B aplicado), antes de “pronto”:
 
-### 1) Reviews — as duas
+### 1) Reviews — o usuário faz
 
-| Ordem | Skill | Diff |
-|---|---|---|
-| 1 | `/review-bugbot` | uncommitted se não commitou; senão branch |
-| 2 | `/review-security` | o mesmo |
+**Proibido** lançar `/review-bugbot`, `/review-security` ou subagente de
+review. Bugbot **não** faz parte das atividades AKP.
 
-Não pular. Críticos/altos: corrigir ou OK explícito. Subagent falha: 1 retry;
-depois bloquear no relatório. Bypass: `skip review` + motivo em ROADMAP/PV.
+No relatório final, **solicitar** que o usuário rode as reviews
+(`/review`, `/review-security`, ou o fluxo do time) **antes** de pedir
+commit. `akp-git` não commit enquanto isso estiver pendente, salvo
+bypass explícito (`skip review` + motivo em ROADMAP/PV).
 
-`akp-git` no commit pergunta bugbot *ou* security; **aqui** o fechamento exige
-**ambas**.
+Se o usuário **nesta rodada** pedir `/review-security` (ou outro review
+**exceto Bugbot**), executar só o que pediu. **Nunca** lançar
+`/review-bugbot` a partir desta skill — isso o usuário faz, se quiser.
 
 ### 2) Impacto em regras e fluxos
 
@@ -109,9 +117,10 @@ Lacuna opaca → PV ou `akp-analyse`, não inventar.
 |---|---|
 | 1 | Modo A sem ID + Task N → parar |
 | 2 | Branch-base não confirmada → parar |
+| 2b | Task ou aplicar padrão: sem `akp-git` iniciar atividade resolvido → parar. Auditoria Modo B dispensa |
 | 3 | PV `dev` aberto que cobre a mudança → parar ou PV explícito |
 | 4 | Modo B: auditar antes de reescrever em massa |
-| 5 | Pós-impl: bugbot + security + impacto (ou bypass documentado) |
+| 5 | Pós-impl: impacto; **pedir** reviews ao usuário. Não lançar Bugbot |
 | 6 | Commit/PR → `akp-git`. Esta skill **não** commit |
 | 7 | Não alterar repos fora do STACK (A) / escopo confirmado (B) |
 
@@ -121,14 +130,14 @@ Lacuna opaca → PV ou `akp-analyse`, não inventar.
 - [ ] 0. Modo A ou B?
 - [ ] 1. Fontes lidas
 - [ ] 2. Portões OK
+- [ ] 2b. akp-git iniciar atividade (exceto auditoria Modo B)
 - [ ] 3. Mapa de arquivos (evidência)
 - [ ] 4. Implementar / aplicar
 - [ ] 5. Testes
 - [ ] 6. ROADMAP / padrões
-- [ ] 7. /review-bugbot
-- [ ] 8. /review-security
-- [ ] 9. impacto de fluxo
-- [ ] 10. Relatar; handoff akp-git se pedirem commit
+- [ ] 7. impacto de fluxo
+- [ ] 8. Solicitar reviews ao usuário (não lançar Bugbot / security)
+- [ ] 9. Relatar; handoff akp-git se pedirem commit **depois** das reviews
 ```
 
 ## Saída
@@ -141,6 +150,9 @@ contexto: <name>
 ## Escopo
 <1-3 bullets>
 
+## Branch
+<nome> | iniciar: reuse|criada-após-confirmação|bloqueado
+
 ## Violações / mudanças
 - path:linha — antes → depois (ou “ok”)
 
@@ -148,8 +160,8 @@ contexto: <name>
 <comandos + resultado>
 
 ## Reviews
-- bugbot: …
-- security: …
+Não lançadas pelo agente. **Faça as reviews agora** (`/review`,
+`/review-security`, ou o fluxo do time) antes de pedir commit.
 - impacto regras/fluxos: …
 
 ## Artefatos atualizados
@@ -162,8 +174,12 @@ ROADMAP / AGENT / standards / nenhum
 ## Anti-padrões
 
 - Colar o `AGENT.md` inteiro no chat em vez de executar.
+- Escrever código na branch-base ou numa feat de outra key.
+- “Não opera Git” como desculpa para pular o portão 0.
 - “Corrigir tudo” sem auditoria (Modo B).
-- Declarar pronto sem bugbot **e** security.
+- Declarar pronto sem **pedir** as reviews ao usuário.
+- Lançar `/review-bugbot` (Bugbot não faz parte do AKP).
+- Lançar `/review-security` sozinho no pós-impl.
 - Ignorar impacto em fluxo.
 - Commitar sem pedido.
 - Expandir Task porque “faz sentido”.

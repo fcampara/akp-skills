@@ -49,6 +49,7 @@ skills/
   akp-analyse/                  # + report-template.md + scripts/{packs,render}.py
   akp-knowledge/                # + scripts Python + contracts
   akp-agent-md/ akp-refine/ akp-implement/ akp-git/ akp-postman/
+  node-deps-upgrade/            # reutilizável; não usa corpus
 packages/viewer/                # canvas React Flow + Elk (npm run viewer)
 scripts/                        # install.sh, verify.sh
 templates/context/              # symlink → skills/akp-init/templates/context/

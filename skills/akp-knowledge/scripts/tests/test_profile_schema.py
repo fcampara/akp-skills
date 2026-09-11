@@ -47,6 +47,19 @@ def test_template_delivery_comment_enabled_is_false():
     assert errors == []
 
 
+def test_pr_body_template_is_optional_string():
+    field = _schema()["properties"]["git"]["properties"]["pr_body_template"]
+    assert field["type"] == "string"
+    profile = {
+        "schema_version": 1,
+        "context": "x",
+        "label": "X",
+        "paths": {"repos_root": "~/projects/x"},
+        "git": {"pr_body_template": "docs/pull_request_template.md"},
+    }
+    assert list(_validator().iter_errors(profile)) == []
+
+
 def test_delivery_comment_enabled_defaults_false_in_schema():
     enabled = _schema()["properties"]["git"]["properties"]["delivery_comment"][
         "properties"

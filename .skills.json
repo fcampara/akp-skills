@@ -8,6 +8,7 @@
     "skills/akp-refine",
     "skills/akp-implement",
     "skills/akp-git",
-    "skills/akp-postman"
+    "skills/akp-postman",
+    "skills/node-deps-upgrade"
   ]
 }

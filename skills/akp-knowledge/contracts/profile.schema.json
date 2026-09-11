@@ -49,6 +49,10 @@
         "url_template": { "type": "string" },
         "branch_pattern": { "type": "string" },
         "pr_title_template": { "type": "string" },
+        "pr_body_template": {
+          "type": "string",
+          "description": "Path opcional de template de corpo de PR (repo ou contexto). Se omitido, akp-git descobre o template no repositório."
+        },
         "delivery_comment": {
           "type": "object",
           "additionalProperties": true,
