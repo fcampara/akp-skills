@@ -46,9 +46,18 @@ updated: <YYYY-MM-DD>
 - Repo URL: <via `git remote -v`>
 - Ambiente de referência: <stg|int|prd|…>
 - Foco: <app inteira | rota/capacidade X>
+- kind / tags: <frontend + monorepo, …>
+- runtime: <k8s|gke|eks|local|n/a>
+- Namespace K8s: <`deploy_namespace` do manifest do env de referência | n/a>
+- deploy_env / charts_path: <qa + kubernetes/ | n/a>
 - Data: <YYYY-MM-DD>
 - Contexto AKP: <profile.context>
 ```
+
+`deploy_namespace` também vai no frontmatter da ficha `services/<app>.md`
+(`deploy_namespace:`, `deploy_env:`, `runtime:`). Sem isso o retrieve/canvas
+não expõem o namespace para Datadog/kubectl. README **não** prevalece sobre
+`kubernetes/*.yaml` / Helm.
 
 Em cada capítulo: evidências, tipo do achado, confiança.
 
@@ -81,7 +90,10 @@ mensageria, cache, monitoramento, testes, build, container, CI, libs internas.
 ## 3. Arquitetura e estrutura
 
 - Padrão observado (Event Driven, Layered, Hexagonal, …) **com evidências** — senão: `Não classificado.`
-- Tipo de app (pelo código / playbook): HTTP API | worker/mensageria | feeder | lib | proxy | outro
+- `kind` (obrigatório): `frontend` | `bff` | `api` | `worker` | `lib` | `proxy` — evidência no manifest/código
+- Tags estruturais: `monorepo` / `submodules` / framework (`nextjs`, …) se couber
+- Topologia: workspaces, `.gitmodules`, `apps/`, `packages/`, `legacy/` — 1 linha cada agrupamento
+- Tipo legado (só se playbook): HTTP API | worker/mensageria | feeder | lib | proxy | outro
 - Árvore dos diretórios que importam — 1 linha de responsabilidade cada
 
 ---
@@ -115,7 +127,7 @@ Publisher / cliente
 
 ### 5.2 Tabela de rotas / capacidades
 
-| Rota / capacidade | Entrada | Subscriptions / binding | Publishers (IAM) | Publishers (código) | Handler | Saídas | Confiança |
+| Rota / capacidade | Entrada | Binding (se playbook de mensageria) | Destino | Handler | Saídas | Confiança |
 |---|---|---|---|---|---|---|---|
 
 ### 5.3 Saídas agregadas
@@ -128,10 +140,19 @@ IaC não clonado, tópico ausente, publisher sem evidência, sub órfã, handler
 binding — perguntas explícitas. Relacionar `deploy_platform` + `infra_repo` na
 ficha se o playbook `iac.md` existir.
 
+Se o retrieve/vizinho **já** documenta o fato (ex. nginx `/p` → este svc),
+**não** deixar "Não encontrado neste repo". Citar `analysis:<vizinho>` e a aresta.
+
+Client HTTP cujo **host** não está no git: ainda assim cruzar o path com
+`apis/` do corpus (checklist `2d`). Sem ficha = lacuna crítica com o path.
+
 ### 5.5 Exposição HTTP / frontend
 
-Pack do contexto injeta o protocolo (`report-section.md`). Sem pack: omitir ou
-`Não aplicável neste contexto.`
+Route Handlers Next / Express no **mesmo** processo: listar aqui e na ficha do
+`svc`. **Não** criar `api:<app>` nem aresta `owns` por causa disso.
+
+Pack do contexto injeta protocolo extra (`report-section.md`). Sem pack: não
+inventar proxy/HPA de outra nuvem.
 
 ---
 
@@ -184,7 +205,10 @@ constraints, migrations/seeds.
 
 | Dependência | Tipo | Finalidade | Onde / evidência |
 
-### 9.2 APIs HTTP consumidas
+### 9.2 APIs HTTP consumidas (outros processos)
+
+Só destinos **fora** deste deploy. `pages/api` / `app/api` do próprio Next
+ficam no §5.5, não nesta tabela.
 
 | Endpoint / client | Método | Objetivo | Auth | Timeout / retry (se houver) | Evidência |
 

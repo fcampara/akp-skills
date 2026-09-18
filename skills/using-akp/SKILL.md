@@ -50,6 +50,9 @@ Fora dessa tabela: **não** puxar AKP. CSS, componente, teste de UI, “vamos co
 ## Portões das skills (não pular)
 
 - Analyse: contexto resolvido + **nome da aplicação**. Sem app → perguntar. Sem Jira.
+  Evidência K8s → `deploy_namespace` na ficha **e** na Saída (`deploy: namespace=`).
+  Clientes HTTP → aresta por **path** no corpus (`2d`); Consul sem host não zera o grafo.
+  BFF-proxy com `api:<app>`: `integrates_with` sai do **`api:`** (facade).
 - Refine: tracker só se o profile declarar capability **e** estiver disponível.
 - Knowledge: retrieve antes de grep amplo no código.
 

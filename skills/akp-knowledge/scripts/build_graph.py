@@ -79,6 +79,7 @@ KNOWN_EDGE_TYPES = {
     "processes",
     "owns",
     "supersedes",
+    "contains",
 }
 
 # Tópico namespaced: `org.rest.topic` (pelo menos dois pontos). Evita slug solto
@@ -264,6 +265,44 @@ def apply_catalog_edges(
         catalog_edge = edges[EDGE_ID(edge["from"], edge["to"], rel)]
         catalog_edge["source"] = source_label
         catalog_edge["confidence"] = edge.get("confidence", "validated")
+
+
+FACADE_LIFT_TO_PREFIXES = ("svc:", "api:", "external_system:")
+
+
+def lift_facade_http_edges(edges: dict[str, dict]) -> None:
+    """Viewer/facade: HTTP outbound do processo sai do `api:` que o svc owns.
+
+    Sem isso, `svc → svc` fica no catálogo e o canvas isola o front (só `owns`).
+    """
+    owned_apis: dict[str, list[str]] = defaultdict(list)
+    for edge in edges.values():
+        if edge.get("type") != "owns":
+            continue
+        frm = str(edge.get("from") or "")
+        to = str(edge.get("to") or "")
+        if frm.startswith("svc:") and to.startswith("api:"):
+            owned_apis[frm].append(to)
+    if not owned_apis:
+        return
+    for edge in list(edges.values()):
+        if edge.get("type") != "integrates_with":
+            continue
+        frm = str(edge.get("from") or "")
+        to = str(edge.get("to") or "")
+        if frm not in owned_apis:
+            continue
+        if not to.startswith(FACADE_LIFT_TO_PREFIXES):
+            continue
+        for api_id in owned_apis[frm]:
+            add_edge(
+                edges,
+                api_id,
+                to,
+                "integrates_with",
+                "derived:facade",
+                edge.get("confidence") or "inferred",
+            )
 
 
 def _queue_settings() -> dict:
@@ -609,6 +648,7 @@ def build(*, include_md_related: bool = False) -> tuple[dict, dict, dict]:
         load_edges_yaml(),
         source_label="docs/architecture/graph/edges.yaml",
     )
+    lift_facade_http_edges(edges)
     apply_concept_topic_aliases(nodes, edges)
 
     meta = {
