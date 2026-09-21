@@ -4,8 +4,9 @@ description: >-
   Bootstrap do plugin AKP, injetado no session-start. Não usar para implementar
   produto nem para metodologia de construção de software. Se o pedido for
   análise de app, knowledge, refine, AGENT.md de produto, git de entrega,
-  Postman de API, ou atualização controlada de dependências Node (ncu /
-  node-deps-upgrade), carregar a skill correspondente.
+  Postman de API, atualização controlada de dependências Node (ncu /
+  node-deps-upgrade), ou bugfix com TDD (bugfix-tdd), carregar a skill
+  correspondente.
 ---
 
 <SUBAGENT-STOP>
@@ -14,7 +15,9 @@ Se você foi despachado como subagente para uma tarefa específica, ignore este 
 
 # AKP — quando carregar uma skill
 
-Isto **não** é Superpowers. Não brainstormar, não TDD, não writing-plans por causa deste bloco.
+Isto **não** é Superpowers. Não brainstormar, não writing-plans, não TDD
+de construção do engine por causa deste bloco. Bug/regressão de produto →
+`bugfix-tdd` (tabela abaixo).
 
 As skills `akp-*` entendem **sistema existente** (corpus + código). Elas não substituem o fluxo de construir feature.
 
@@ -31,8 +34,9 @@ As skills `akp-*` entendem **sistema existente** (corpus + código). Elas não s
 | Commit / PR / branch de entrega / `cerc-git` | `akp-git` |
 | Collection Postman / CURLS | `akp-postman` |
 | Atualizar dependências Node / ncu / `node-deps-upgrade` | `node-deps-upgrade` |
+| Bug, regressão, erro, stuck/timeout, `/bugfix-tdd` | `bugfix-tdd` |
 
-Fora dessa tabela: **não** puxar AKP. CSS, componente, teste de UI, “vamos construir X” não são AKP. `node-deps-upgrade` não usa corpus — é skill reutilizável que viaja no plugin.
+Fora dessa tabela: **não** puxar AKP. CSS, componente, teste de UI, “vamos construir X” não são AKP. `node-deps-upgrade` e `bugfix-tdd` não usam corpus por omissão — são skills reutilizáveis que viajam no plugin. `bugfix-tdd` grava post-mortem no engine (`docs/bugfix-postmortems/<projeto>/`).
 
 ## Como carregar
 

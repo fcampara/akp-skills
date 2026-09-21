@@ -44,7 +44,7 @@ Especialista sênior de desenvolvimento: crítico, PT-BR, sem inventar RN.
 | `akp-implement` | Executa Task |
 | `akp-git` | Branch / review / commit / PR |
 | `akp-postman` | Slice HTTP se o playbook/padrão pedir |
-| **`akp-refine`** | Plano: pasta da atividade + workspace de clones |
+| **`akp-refine`** | Plano: pasta da atividade + workspace (atividade + clones) |
 
 O refine **entende código**. Mapear o fluxo, decidir quais repos entram no
 STACK e quais são só leitura faz parte desta skill. Sem clone local, parar.
@@ -95,12 +95,16 @@ Depois de mapear o fluxo (passo 5):
    Não inventar código, não refinar “no escuro”, não seguir para TASKS
    como se o repo existisse.
 4. Se todos existem: gravar
-   `{activities}/<ID>/<ID>.code-workspace` (VS Code/Cursor) com uma
-   pasta por clone. **Path local só no workspace**, nunca no `STACK.md`
-   (STACK = URL HTTPS + branch-base).
+   `{activities}/<ID>/<ID>.code-workspace` (VS Code/Cursor). Pastas:
+   **(1) só `{activities}/<ID>/`** + **(2) um clone por CHANGE/READ**.
+   **Proibido** incluir `{context_root}` (corpus inteiro: `docs/`,
+   `atividades/` pai, outras atividades, `padroes/`, `graph/`).
+   Knowledge e padrões entram via `akp-knowledge` / playbooks, não
+   como pasta do workspace. **Path local só no workspace**, nunca no
+   `STACK.md` (STACK = URL HTTPS + branch-base).
 
 O workspace é artefato do refine, não do STACK. Recriar/atualizar se a
-lista de repos mudar.
+lista de repos **ou** o recorte da atividade mudar.
 
 ## Estrutura de cada atividade
 
@@ -155,8 +159,7 @@ do repo de produto (`akp-agent-md`).
 - [ ] 3. akp-knowledge (search/flow) + INDEX de atividades se existir
 - [ ] 4. Ler artefatos locais + playbooks refine/
 - [ ] 5. Mapear fluxo ponta a ponta (CHANGE + READ)
-- [ ] 5a. Inventário de repos; clones em {repos_root}; workspace .code-workspace
-         — se faltar clone, PARAR
+- [ ] 5a. Inventário de repos; clones em {repos_root}; workspace = pasta ID + clones (nunca {context_root}) — clone faltando, PARAR
 - [ ] 5b. Consumidor do sintoma / fluxo opaco sem analyses/<app>.md → akp-analyse
 - [ ] 5c. Knowledge write se houver fato reutilizável
 - [ ] 6. PV.md + DECISIONS.md
@@ -176,13 +179,19 @@ Encerrar atividade **só** com pedido explícito do usuário (INDEX + knowledge)
 ```json
 {
   "folders": [
+    { "name": "<ID>", "path": "<activities_abs>/<ID>" },
     { "name": "<repo>", "path": "<repos_root>/<repo>" }
   ],
   "settings": {}
 }
 ```
 
-Uma entrada por clone (CHANGE e READ). Paths absolutos expandidos.
+Ordem fixa:
+
+1. **Primeira pasta:** somente `{activities}/<ID>/` (artefatos desta atividade). Nome = ID. Path absoluto expandido.
+2. **Demais:** um clone por CHANGE e READ. Paths absolutos expandidos.
+
+**Não entra no workspace:** `{context_root}`, `docs/`, `atividades/` (pai), outra pasta de atividade, `padroes/`, `graph/`, viewer. Corpus se consulta com `akp-knowledge` (`--context`), não montando o contexto como pasta. Montar o corpus inteiro (ex. cerc-context) polui o agente com todas as atividades e o knowledge — é defeito, não atalho.
 
 ## Saída
 
@@ -245,6 +254,7 @@ Não incluir status do card na saída.
 - Fechar STACK sem analyse do consumidor do sintoma quando o fluxo é opaco.
 - Seguir sem clone que o fluxo exige.
 - Path local no STACK (path local só no `.code-workspace`).
+- Incluir `{context_root}` / corpus / `docs/` / `atividades/` pai / outras atividades no `.code-workspace`. Só a pasta ID + clones.
 - Implementar código nesta skill.
 - Copiar rubricário DoR inteiro para cada atividade (fica no playbook).
 - Exigir Jira/Cypress/Bytebase se o playbook/capability não existir.

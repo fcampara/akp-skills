@@ -50,6 +50,8 @@ skills/
   akp-knowledge/                # + scripts Python + contracts
   akp-agent-md/ akp-refine/ akp-implement/ akp-git/ akp-postman/
   node-deps-upgrade/            # reutilizável; não usa corpus
+  bugfix-tdd/                   # reutilizável; post-mortem em docs/bugfix-postmortems/<projeto>/
+docs/bugfix-postmortems/        # um ficheiro por correção; slug do projeto obrigatório
 packages/viewer/                # canvas React Flow + Elk (npm run viewer)
 scripts/                        # install.sh, verify.sh
 templates/context/              # symlink → skills/akp-init/templates/context/

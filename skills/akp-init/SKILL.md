@@ -107,7 +107,8 @@ Proibido no init: preencher `context`/`label`/`repos_root`, ligar
 ```
 
 Efeito: registra o clone como plugin (Cursor/Claude) via `npx skills` + symlink
-ao engine (`akp-*` e skills reutilizáveis como `node-deps-upgrade`). Sem `npx`,
+ao engine (`akp-*` e skills reutilizáveis como `node-deps-upgrade` e
+`bugfix-tdd`). Sem `npx`,
 fallback symlink só Cursor. Não apaga skills de terceiros. `using-akp` fica
 no hook, não no glob de symlink.
 
