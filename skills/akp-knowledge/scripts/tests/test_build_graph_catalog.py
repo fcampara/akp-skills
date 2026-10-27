@@ -234,6 +234,18 @@ related:
     assert EDGE_ID("svc:publisher", "topic:events", "publishes") not in edges
 
 
+def test_lift_facade_copies_svc_http_onto_owned_api() -> None:
+    edges: dict[str, dict] = {}
+    bg.add_edge(edges, "svc:front", "api:front", "owns", "yaml", "validated")
+    bg.add_edge(
+        edges, "svc:front", "svc:bff", "integrates_with", "yaml", "validated"
+    )
+    bg.lift_facade_http_edges(edges)
+    lifted = edges[EDGE_ID("api:front", "svc:bff", "integrates_with")]
+    assert lifted["source"] == "derived:facade"
+    assert lifted["confidence"] == "validated"
+
+
 def test_promote_hub_and_role(tmp_path: Path, monkeypatch) -> None:
     path = tmp_path / "topic.md"
     path.write_text(

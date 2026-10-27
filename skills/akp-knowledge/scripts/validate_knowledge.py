@@ -16,6 +16,76 @@ from sdg_catalog import (
     load_schema,
     validate_catalog,
 )
+from sdg_catalog import _load_frontmatter  # noqa: SLF001 — mesmo parser das fichas
+
+
+K8S_RUNTIMES = frozenset(
+    {"k8s", "kubernetes", "gke", "eks", "aks", "openshift"}
+)
+
+
+def _is_service_frontmatter(fm: dict) -> bool:
+    ntype = str(fm.get("type") or "")
+    nid = str(fm.get("id") or "")
+    return ntype == "service" or nid.startswith("svc:")
+
+
+def _looks_like_k8s(fm: dict) -> bool:
+    runtime = str(fm.get("runtime") or "").strip().lower()
+    if runtime in K8S_RUNTIMES:
+        return True
+    if any(token in runtime for token in ("k8s", "kubernetes", "gke", "eks")):
+        return True
+    charts = fm.get("charts_path")
+    if charts not in (None, "", []):
+        return True
+    platform = fm.get("deploy_platform")
+    if platform not in (None, "", []):
+        return True
+    return False
+
+
+def warn_missing_kind(arch: Path) -> list[str]:
+    """Aviso (não erro): ficha `services/` sem `kind`. Legado continua válido."""
+    warns: list[str] = []
+    folder = arch / "services"
+    for path in iter_md_files(folder, recursive=False):
+        fm = _load_frontmatter(path)
+        if not fm or not _is_service_frontmatter(fm):
+            continue
+        kind = fm.get("kind")
+        if kind in (None, "", []):
+            nid = str(fm.get("id") or "")
+            warns.append(
+                f"kind ausente em {path.as_posix()} ({nid or path.stem}) "
+                "— analyse novo/reanálise deve preencher "
+                "frontend|bff|api|worker|lib|proxy"
+            )
+    return warns
+
+
+def warn_missing_deploy_namespace(arch: Path) -> list[str]:
+    """Aviso (não erro): serviço K8s sem `deploy_namespace`."""
+    warns: list[str] = []
+    folder = arch / "services"
+    for path in iter_md_files(folder, recursive=False):
+        fm = _load_frontmatter(path)
+        if not fm or not _is_service_frontmatter(fm):
+            continue
+        if str(fm.get("kind") or "").strip().lower() == "lib":
+            continue
+        if not _looks_like_k8s(fm):
+            continue
+        ns = fm.get("deploy_namespace")
+        if ns not in (None, "", []):
+            continue
+        nid = str(fm.get("id") or "")
+        warns.append(
+            f"deploy_namespace ausente em {path.as_posix()} ({nid or path.stem}) "
+            "— analyse novo/reanálise de deploy K8s deve gravar o namespace "
+            "(Datadog/kubectl/Kibana)"
+        )
+    return warns
 
 
 def iter_entity_mds(arch: Path) -> list[Path]:
@@ -93,10 +163,14 @@ def main() -> int:
     )
     for error in errs:
         print(f"ERROR: {error}", file=sys.stderr)
+    warns = warn_missing_kind(arch) + warn_missing_deploy_namespace(arch)
+    for warning in warns:
+        print(f"WARN: {warning}", file=sys.stderr)
     if errs:
         print(f"{len(errs)} erro(s)", file=sys.stderr)
         return 1
-    print(f"OK — {len(edges)} arestas, {len(nodes)} nós indexados")
+    suffix = f", {len(warns)} aviso(s) kind/deploy" if warns else ""
+    print(f"OK — {len(edges)} arestas, {len(nodes)} nós indexados{suffix}")
     return 0
 
 

@@ -96,7 +96,8 @@ cruzar com código, charts e repositórios relacionados abaixo.
 | Campo | Valor |
 |---|---|
 | **Domínio** | <negócio> |
-| **Deploy** | <platform / projeto / namespace> |
+| **Namespace** | <`deploy_namespace` do analyse — obrigatório se houver K8s; senão n/a> |
+| **Deploy** | <platform / env / cluster se o analyse tiver> |
 | **Este repo** | <url git> |
 
 ## 1) O que este serviço faz
@@ -155,3 +156,4 @@ Próximo passo: akp-analyse em <app>; depois akp-agent-md.
 - Esvaziar §3 e deixar só o próprio repo — o valor é o **mapa de repos**.
 - Apagar tabelas de repos do AGENT anterior sem evidência de que estavam erradas.
 - Inventar URL de git host.
+- Omitir **Namespace** no AGENT.md se o analyse tiver `deploy_namespace`.
