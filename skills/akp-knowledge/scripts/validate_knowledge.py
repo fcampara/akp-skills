@@ -31,6 +31,7 @@ def iter_entity_mds(arch: Path) -> list[Path]:
         ("analyses", False),
         ("activities", False),
         ("decisions", False),
+        ("security", False),
     ):
         out.extend(iter_md_files(arch / name, recursive=recursive))
     # ADR-005: conceitos de negócio sob domains/**/concepts/

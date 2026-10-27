@@ -13,6 +13,7 @@ Fontes:
   - docs/architecture/apis/*.md
   - docs/architecture/*.md (ex. capability-map)
   - docs/architecture/decisions/ADR-*.md
+  - docs/architecture/security/*.md (um documento por CWE)
   - docs/domains/*/
   - docs/architecture/queues.md
 
@@ -541,6 +542,7 @@ def build(*, include_md_related: bool = False) -> tuple[dict, dict, dict]:
         (ARCH / "apis", False),
         (ARCH / "layouts", False),
         (ARCH / "decisions", False),
+        (ARCH / "security", False),
     ):
         if not folder.is_dir():
             continue
@@ -622,6 +624,7 @@ def build(*, include_md_related: bool = False) -> tuple[dict, dict, dict]:
             "docs/architecture/libs/",
             "docs/architecture/topics/",
             "docs/architecture/apis/",
+            "docs/architecture/security/",
             "docs/domains/",
             "docs/architecture/queues.md",
         ],

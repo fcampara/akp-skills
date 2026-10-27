@@ -45,6 +45,14 @@ publica mensagem ou chama outro svc, as arestas `publishes` / `integrates_with`
 saem do **`api:`** (fluxo pela superfície), não do `svc` — o `svc` só `owns` a
 API. IAM/SA continua do serviço owner (evidência na aresta).
 
+### Segurança / SAST (`type: document`)
+
+Pasta: `architecture/security/`. Um arquivo por CWE, `id: document:cwe-<n>-<slug>`,
+`domain: platform`, `aliases` com o nome da categoria como sai no relatório do
+scanner. Corpo: o que é (curto), como o engine rastreia, o que fecha, o que
+**não** fecha, mitigação. Histórico por repo fica no playbook do contexto, não
+aqui. `README.md` da pasta é índice humano (não indexado).
+
 ## Atributos operacionais (services / topics / libs)
 
 Além dos campos obrigatórios, preferir:
