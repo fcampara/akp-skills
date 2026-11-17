@@ -4,7 +4,7 @@ description: >-
   Bootstrap do plugin AKP, injetado no session-start. Não usar para implementar
   produto nem para metodologia de construção de software. Se o pedido for
   análise de app, knowledge, refine, AGENT.md de produto, git de entrega,
-  Postman de API, atualização controlada de dependências Node (ncu /
+  configuração/validação da instalação (akp-config), Postman de API, atualização controlada de dependências Node (ncu /
   node-deps-upgrade), ou bugfix com TDD (bugfix-tdd), carregar a skill
   correspondente.
 ---
@@ -26,6 +26,7 @@ As skills `akp-*` entendem **sistema existente** (corpus + código). Elas não s
 | Pedido | Skill |
 |---|---|
 | Registry / contexto ausente, instalar AKP | `akp-init` |
+| Validar instalação, dependência faltando (python3, fnm), alterar configuração, registrar outro contexto, ligar pack | `akp-config` |
 | Analisar app, mapa de fluxo, quem publica/consome | `akp-analyse` |
 | Retrieve, o que sabemos, enriquecer docs/ | `akp-knowledge` |
 | Refinar atividade, TASKS/STACK/ROADMAP | `akp-refine` |
@@ -47,8 +48,8 @@ Fora dessa tabela: **não** puxar AKP. CSS, componente, teste de UI, “vamos co
 ## Contexto e scripts
 
 - `context_root`: `--context` → `AKP_CONTEXT` → `~/.akp/config.yml` (`default_context`).
-- Ausente → `akp-init`. Não adivinhar empresa.
-- Scripts Python: `{plugin_root}/skills/akp-knowledge/scripts/`, `{plugin_root}/skills/akp-analyse/scripts/` e `{plugin_root}/skills/akp-git/scripts/git_guard.py`.
+- Registry ausente → `akp-init`. Erro de configuração ou runtime (aviso `AKP: runtime incompleto`) → `akp-config check`. Não adivinhar empresa.
+- Scripts Python: `{plugin_root}/skills/akp-config/scripts/` (check/set + `preflight.sh`), `{plugin_root}/skills/akp-knowledge/scripts/`, `{plugin_root}/skills/akp-analyse/scripts/` e `{plugin_root}/skills/akp-git/scripts/git_guard.py`.
 - `{plugin_root}` é a raiz do clone (pasta que contém `skills/`). O hook de session-start imprime esse path.
 
 ## Portões das skills (não pular)

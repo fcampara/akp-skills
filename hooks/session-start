@@ -21,8 +21,42 @@ escape_for_json() {
     printf '%s' "$s"
 }
 
+# Preflight do runtime (bash puro; nunca derruba o hook).
+# AKP_PREFLIGHT_SCRIPT: override para testes.
+PREFLIGHT="${AKP_PREFLIGHT_SCRIPT:-${PLUGIN_ROOT}/skills/akp-config/scripts/preflight.sh}"
+PREFLIGHT_LIMIT=5
+runtime_notice=""
+
+# Watchdog em bash puro (macOS não tem GNU timeout). Saída vai para arquivo:
+# nenhum processo em background herda o stdout do hook.
+run_preflight_limited() {
+  local tmp pid watcher
+  tmp="$(mktemp 2>/dev/null || echo "${TMPDIR:-/tmp}/akp-preflight.$$")"
+  bash "$PREFLIGHT" >"$tmp" 2>/dev/null &
+  pid=$!
+  ( sleep "$PREFLIGHT_LIMIT"; kill "$pid" 2>/dev/null ) >/dev/null 2>&1 &
+  watcher=$!
+  wait "$pid" 2>/dev/null || true
+  kill "$watcher" 2>/dev/null || true
+  cat "$tmp" 2>/dev/null || true
+  rm -f "$tmp"
+}
+
+if [ -f "$PREFLIGHT" ]; then
+  preflight_out="$(run_preflight_limited)"
+  missing=""
+  while IFS='|' read -r level item _rest; do
+    if [ "$level" = "erro" ]; then
+      missing="${missing:+${missing}, }${item}"
+    fi
+  done <<< "$preflight_out"
+  if [ -n "$missing" ]; then
+    runtime_notice="AKP: runtime incompleto ($(escape_for_json "$missing")). Rode akp-config check antes de skills akp-*.\n"
+  fi
+fi
+
 using_akp_escaped=$(escape_for_json "$using_akp_content")
-session_context="<EXTREMELY_IMPORTANT>\nYou have the AKP plugin (Architecture Knowledge Platform).\n\n**Below is using-akp — already loaded. Do not re-invoke it. For other akp-* skills, use the harness skill tool or read the SKILL.md.**\nplugin_root=${PLUGIN_ROOT}\n\n${using_akp_escaped}\n</EXTREMELY_IMPORTANT>"
+session_context="<EXTREMELY_IMPORTANT>\nYou have the AKP plugin (Architecture Knowledge Platform).\n\n**Below is using-akp — already loaded. Do not re-invoke it. For other akp-* skills, use the harness skill tool or read the SKILL.md.**\nplugin_root=${PLUGIN_ROOT}\n${runtime_notice}\n${using_akp_escaped}\n</EXTREMELY_IMPORTANT>"
 
 if [ -n "${CURSOR_PLUGIN_ROOT:-}" ]; then
   printf '{\n  "additional_context": "%s"\n}\n' "$session_context" | cat

@@ -85,13 +85,10 @@ Ordem de `context_root` (igual `akp-knowledge` / `context_root.py`):
 2. Env `AKP_CONTEXT`
 3. Registry `~/.akp/config.yml`: `default_context`, ou o único item de `contexts[]`
 
-| Situação | Ação |
-|---|---|
-| Registry ausente / `contexts[]` vazio | Parar → **`akp-init`** |
-| Frase nomeia um contexto registrado | Usar esse |
-| Mais de um contexto e a frase **não** diz qual | Perguntar: `Qual contexto? (nomes em ~/.akp/config.yml)` — não adivinhar |
-| Um único contexto | Usar esse |
-| `profile.yml` ausente | Parar → **`akp-init`** (esqueleto `.akp/`) |
+Frase nomeia um contexto registrado → usar esse. Mais de um e a frase não diz
+qual → perguntar `Qual contexto? (nomes em ~/.akp/config.yml)` — não adivinhar.
+
+Falha de configuração: registry inexistente → **`akp-init`**; qualquer outro erro (contexto não resolvido, profile inválido, path ou pack faltando, runtime como python3/fnm) → **`akp-config check`**.
 
 Ler `{context_root}/.akp/profile.yml`:
 
@@ -103,7 +100,8 @@ Ler `{context_root}/.akp/profile.yml`:
 | `paths.graph` | Grafo derivado (default `graph`) |
 | `language` | Idioma do relatório |
 
-`repos_root` vazio → **perguntar** o path dos clones. Não inventar.
+`repos_root` vazio → **perguntar** o path dos clones. Não inventar. Com a resposta,
+gravar via `akp-config set profile paths.repos_root <path>` (diff + confirmação do humano).
 
 Playbooks (opt-in, todos relativos a `{context_root}/.akp/playbooks/`):
 

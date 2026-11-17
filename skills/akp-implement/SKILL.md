@@ -17,7 +17,8 @@ Skill de **implementação**. Não refina (`akp-refine`). Não analisa sistema
 (`akp-analyse`). **Não** commit/PR. Checkout da branch de trabalho **antes**
 de escrever código → **REQUIRED SUB-SKILL:** `akp-git` fluxo iniciar atividade.
 
-Paths via registry / profile. Playbooks em
+Paths via registry / profile. Falha de configuração: registry inexistente → **`akp-init`**; qualquer outro erro (contexto não resolvido, profile inválido, path ou pack faltando, runtime como python3/fnm) → **`akp-config check`**.
+Playbooks em
 `{context_root}/.akp/playbooks/implement/` (`flow-impact.md`, `patterns-router.md`,
 padrões de contrato). Ausente = desligado — não inventar padrão de empresa.
 
@@ -52,6 +53,10 @@ Fonte: `{context_root}/{paths.activities}/<ID>/`.
 1. Confirmar atividade + **Task N**.
 2. Ler: `AGENT.md` → `TASKS.md` (Task N) → `STACK.md` → `DECISIONS.md` → `PV.md`
    → `ROADMAP.md`.
+2b. **Skills sugeridas** da Task N (linha gravada pelo `akp-refine`): carregar as
+   instaladas antes de escrever código. Listada mas indisponível (ou candidata
+   não instalada) → avisar e seguir; não bloqueia, não instala. Task sem a
+   linha (refinada antes) → seguir sem sugestão; não refazer o refine.
 3. Conflito: `DOCS.md` > `TASKS.md` Parte História > código legado.
    **Não** expandir outra Task.
 4. Branch-base: se `a confirmar` → **parar**.
@@ -74,7 +79,9 @@ Mensagem se faltar Task:
 1. Repo (`{repos_root}/<app>/`) + padrão (playbook `patterns-router.md` ou
    `{standards}/`).
 2. Ler a fonte canônica em `{standards}/` — não reinventar no chat.
-3. **Auditar** primeiro (arquivo:linha) — na branch atual, sem checkout.
+3. **Auditar** primeiro (arquivo:linha) — na branch atual, sem checkout. No
+   relatório, sugerir skills **instaladas** do domínio do padrão (sem busca
+   pública: Modo B não tem `TASKS.md` onde gravar a decisão).
 4. **Aplicar** só após o usuário confirmar o escopo **e** após o mesmo
    portão 0 `akp-git` iniciar atividade. Sem branch resolvida → não aplica.
 5. Diff mínimo + testes do contrato.
@@ -177,6 +184,7 @@ ROADMAP / AGENT / standards / nenhum
 - Escrever código na branch-base ou numa feat de outra key.
 - “Não opera Git” como desculpa para pular o portão 0.
 - “Corrigir tudo” sem auditoria (Modo B).
+- Instalar skill sugerida (ou candidata) sem confirmação explícita do humano.
 - Declarar pronto sem **pedir** as reviews ao usuário.
 - Lançar `/review-bugbot` (Bugbot não faz parte do AKP).
 - Lançar `/review-security` sozinho no pós-impl.

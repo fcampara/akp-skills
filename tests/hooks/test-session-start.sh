@@ -137,6 +137,85 @@ assert_command_output \
     CLAUDE_PLUGIN_ROOT="$REPO_ROOT" \
     bash "$HOOK_UNDER_TEST"
 
+stub_dir="$TEST_ROOT/stubs"
+mkdir -p "$stub_dir"
+printf '#!/usr/bin/env bash\nif [ "${1:-}" = current ]; then echo v20.0.0; fi\n' > "$stub_dir/fnm"
+chmod +x "$stub_dir/fnm"
+
+ok_home="$(make_home preflight-ok)"
+assert_command_output \
+    "Runtime completo não injeta aviso de runtime" \
+    "nested" \
+    "using-akp" \
+    "AKP: runtime incompleto (" \
+    "$ok_home" \
+    AKP_PREFLIGHT_FNM="$stub_dir/fnm" \
+    CLAUDE_PLUGIN_ROOT="$REPO_ROOT" \
+    bash "$HOOK_UNDER_TEST"
+
+for shape in nested cursor sdk; do
+    py_home="$(make_home "no-python-$shape")"
+    extra=()
+    case "$shape" in
+        cursor) extra=(CURSOR_PLUGIN_ROOT="$REPO_ROOT") ;;
+        sdk) extra=(COPILOT_CLI=1) ;;
+    esac
+    assert_command_output \
+        "Sem python3 avisa runtime incompleto ($shape)" \
+        "$shape" \
+        "AKP: runtime incompleto (python3" \
+        "" \
+        "$py_home" \
+        AKP_PREFLIGHT_PYTHON=python3-nao-existe \
+        AKP_PREFLIGHT_FNM="$stub_dir/fnm" \
+        "${extra[@]}" \
+        CLAUDE_PLUGIN_ROOT="$REPO_ROOT" \
+        bash "$HOOK_UNDER_TEST"
+done
+
+fnm_home="$(make_home no-fnm)"
+assert_command_output \
+    "Sem fnm avisa runtime incompleto com akp-config check" \
+    "nested" \
+    "fnm). Rode akp-config check antes de skills akp-*." \
+    "" \
+    "$fnm_home" \
+    AKP_PREFLIGHT_FNM=fnm-nao-existe \
+    CLAUDE_PLUGIN_ROOT="$REPO_ROOT" \
+    bash "$HOOK_UNDER_TEST"
+
+weird_preflight="$TEST_ROOT/weird-preflight.sh"
+printf '%s\n' '#!/usr/bin/env bash' 'printf "%s\n" "erro|py\"th\\on|x|"' > "$weird_preflight"
+weird_home="$(make_home weird-preflight)"
+assert_command_output \
+    "Nome de item com aspas/barra vira JSON válido" \
+    "nested" \
+    'AKP: runtime incompleto (py"th\on)' \
+    "" \
+    "$weird_home" \
+    AKP_PREFLIGHT_SCRIPT="$weird_preflight" \
+    CLAUDE_PLUGIN_ROOT="$REPO_ROOT" \
+    bash "$HOOK_UNDER_TEST"
+
+hang_preflight="$TEST_ROOT/hang-preflight.sh"
+printf '%s\n' '#!/usr/bin/env bash' 'sleep 30' 'echo "erro|nunca|x|"' > "$hang_preflight"
+hang_home="$(make_home hang-preflight)"
+hang_start=$SECONDS
+assert_command_output \
+    "Preflight travado não segura o hook" \
+    "nested" \
+    "using-akp" \
+    "nunca" \
+    "$hang_home" \
+    AKP_PREFLIGHT_SCRIPT="$hang_preflight" \
+    CLAUDE_PLUGIN_ROOT="$REPO_ROOT" \
+    bash "$HOOK_UNDER_TEST"
+if [ $((SECONDS - hang_start)) -le 10 ]; then
+    pass "Preflight travado: hook termina em até 10s ($((SECONDS - hang_start))s)"
+else
+    fail "Preflight travado: hook levou $((SECONDS - hang_start))s"
+fi
+
 if [[ "$FAILURES" -gt 0 ]]; then
     echo "STATUS: FAILED ($FAILURES failure(s))"
     exit 1

@@ -29,7 +29,7 @@ analyse full. Evidência secundária = código/charts do próprio repo + URLs do
 ## Resolver contexto
 
 Igual `akp-analyse`: `--context` / `AKP_CONTEXT` / `~/.akp/config.yml`.
-`repos_root` e `knowledge` vêm do `profile.yml`. Ausente → `akp-init`.
+`repos_root` e `knowledge` vêm do `profile.yml`. Falha de configuração: registry inexistente → **`akp-init`**; qualquer outro erro (contexto não resolvido, profile inválido, path ou pack faltando, runtime como python3/fnm) → **`akp-config check`**.
 
 ## PORTÃO OBRIGATÓRIO
 
