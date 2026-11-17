@@ -65,20 +65,57 @@ def _finish(change: Change) -> Change:
     return change
 
 
+def _read(path: Path) -> tuple[str, dict | None, str | None]:
+    """(texto, mapa | None, erro | None). Nunca levanta por YAML quebrado."""
+    before = path.read_text(encoding="utf-8") if path.is_file() else ""
+    if not before.strip():
+        return before, {}, None
+    try:
+        data = yaml.safe_load(before)
+    except yaml.YAMLError as exc:
+        return before, None, f"YAML inválido em {path}: " + " ".join(str(exc).split())
+    if data is None:
+        return before, {}, None
+    if not isinstance(data, dict):
+        return before, None, f"{path} não é um mapa YAML; corrija à mão antes de editar"
+    return before, data, None
+
+
+def _schema_blockers(before_data: dict | None, after_data: dict, schema: dict, change: Change) -> None:
+    """Bloqueia só erros NOVOS: set nunca piora o profile, mas permite corrigir aos poucos."""
+    import checks
+
+    before_errs = set(checks.schema_errors(before_data, schema)) if before_data else set()
+    after_errs = checks.schema_errors(after_data, schema)
+    change.blockers += [f"schema: {e}" for e in after_errs if e not in before_errs]
+    for e in after_errs:
+        if e in before_errs:
+            change.warnings.append(f"erro pré-existente no profile: {e}")
+
+
 def plan_profile_set(context_root: Path, key: str, raw_value: str, schema: dict) -> Change:
-    from checks import schema_errors
+    import copy
+
     from known_keys import schema_type_at, unknown_paths
 
     path = context_root / ".akp" / "profile.yml"
-    before = path.read_text(encoding="utf-8") if path.is_file() else ""
-    data = yaml.safe_load(before) if before else {}
-    data = data if isinstance(data, dict) else {}
+    before, data, err = _read(path)
+    if err:
+        return Change(path, before, before, blockers=[err])
+    original = copy.deepcopy(data)
 
-    value = raw_value if schema_type_at(schema, key) == "string" else yaml.safe_load(raw_value)
+    if schema_type_at(schema, key) == "string":
+        value = raw_value
+    else:
+        try:
+            value = yaml.safe_load(raw_value)
+        except yaml.YAMLError as exc:
+            return Change(path, before, before,
+                          blockers=[f"valor inválido para {key}: " + " ".join(str(exc).split())])
     _set_dotted(data, key, value)
 
     change = Change(path, before, dump(data))
-    change.blockers = [f"schema: {e}" for e in schema_errors(data, schema)]
+    _schema_blockers(original, data, schema, change)
     if key in unknown_paths(data, schema):
         change.needs.add(FLAG_UNKNOWN)
         change.warnings.append(f"chave desconhecida: {key}")
@@ -118,16 +155,14 @@ def apply_change(change: Change, *, yes: bool, allow_unknown: bool,
     return 0
 
 
-def _load_yaml_file(path: Path) -> tuple[str, dict]:
-    before = path.read_text(encoding="utf-8") if path.is_file() else ""
-    data = yaml.safe_load(before) if before else {}
-    return before, (data if isinstance(data, dict) else {})
-
-
 def _registry_change(registry_path: Path, mutate) -> Change:
-    before, data = _load_yaml_file(registry_path)
-    if not before:
-        return Change(registry_path, before, before, blockers=["registry ausente: rode akp-init"])
+    if not registry_path.is_file():
+        return Change(registry_path, "", "", blockers=["registry ausente: rode akp-init"])
+    before, data, err = _read(registry_path)
+    if err:
+        return Change(registry_path, before, before, blockers=[err])
+    if not before.strip():
+        return Change(registry_path, before, before, blockers=["registry vazio: rode akp-init"])
     change = Change(registry_path, before, before)
     mutate(data, change)
     if not change.blockers:
@@ -135,8 +170,15 @@ def _registry_change(registry_path: Path, mutate) -> Change:
     return _finish(change)
 
 
+def _contexts(data: dict) -> list | None:
+    ctxs = data.get("contexts")
+    if ctxs is None:
+        return []
+    return ctxs if isinstance(ctxs, list) else None
+
+
 def _names(data: dict) -> list[str]:
-    return [str(c.get("name")) for c in (data.get("contexts") or [])]
+    return [str(c.get("name")) for c in (_contexts(data) or []) if isinstance(c, dict)]
 
 
 def plan_context_add(registry_path: Path, name: str, context_root: str) -> Change:
@@ -149,10 +191,12 @@ def plan_context_add(registry_path: Path, name: str, context_root: str) -> Chang
         if not root.is_dir():
             change.blockers.append(f"{root} inexistente")
             return
-        data.setdefault("contexts", [])
-        if data["contexts"] is None:
-            data["contexts"] = []
-        data["contexts"].append({"name": name, "context_root": context_root})
+        ctxs = _contexts(data)
+        if ctxs is None:
+            change.blockers.append("contexts não é uma lista; corrija o registry à mão")
+            return
+        ctxs.append({"name": name, "context_root": str(root.resolve())})
+        data["contexts"] = ctxs
         change.copy_skeleton = not (root / ".akp").exists()
         if change.copy_skeleton:
             change.warnings.append(f"{root}/.akp ausente: use --skeleton para copiar o esqueleto")
@@ -165,7 +209,8 @@ def plan_context_remove(registry_path: Path, name: str) -> Change:
         if name not in _names(data):
             change.blockers.append(f"contexto '{name}' não registrado")
             return
-        data["contexts"] = [c for c in data["contexts"] if str(c.get("name")) != name]
+        data["contexts"] = [c for c in _contexts(data) or []
+                            if not (isinstance(c, dict) and str(c.get("name")) == name)]
         if data.get("default_context") == name:
             del data["default_context"]
             change.warnings.append(f"default_context era '{name}' e foi removido")
@@ -189,7 +234,7 @@ def plan_engine_root(registry_path: Path, path: str) -> Change:
         if not (Path(path).expanduser() / "skills").is_dir():
             change.blockers.append(f"{path} não parece um clone do engine (sem skills/)")
             return
-        data["engine_root"] = path
+        data["engine_root"] = str(Path(path).expanduser().resolve())
 
     return _registry_change(registry_path, mutate)
 
@@ -204,15 +249,24 @@ def copy_skeleton(template_dir: Path, context_root: Path) -> bool:
     return True
 
 
-def plan_pack(context_root: Path, action: str, pack_id: str) -> Change:
-    from checks import active_pack_source
+def plan_pack(context_root: Path, action: str, pack_id: str, schema: dict | None = None) -> Change:
+    import copy
 
-    source, ids = active_pack_source(context_root)
+    import checks
+
+    try:
+        source, ids = checks.active_pack_source(context_root)
+    except yaml.YAMLError as exc:
+        p = context_root / ".akp" / "packs" / "packs.yml"
+        return Change(p, "", "", blockers=["packs.yml YAML inválido: " + " ".join(str(exc).split())])
     if source == "packs.yml":
         path = context_root / ".akp" / "packs" / "packs.yml"
     else:
         path = context_root / ".akp" / "profile.yml"
-    before, data = _load_yaml_file(path)
+    before, data, err = _read(path)
+    if err:
+        return Change(path, before, before, blockers=[err])
+    original = copy.deepcopy(data)
     change = Change(path, before, before)
 
     if action == "add":
@@ -234,5 +288,11 @@ def plan_pack(context_root: Path, action: str, pack_id: str) -> Change:
         data[key] = new_ids
     else:
         data["packs"] = new_ids
+        if schema is None:
+            from engine import engine_root, registry_path
+
+            registry, _ = checks.load_registry_safe(registry_path())
+            schema = checks.load_schema(engine_root(registry or {}))
+        _schema_blockers(original, data, schema, change)
     change.after = dump(data)
     return _finish(change)

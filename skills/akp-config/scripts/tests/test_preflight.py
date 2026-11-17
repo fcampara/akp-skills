@@ -69,3 +69,11 @@ def test_npx_missing_is_warning(run_preflight, stubs_all_ok):
     r = run_preflight(env={"AKP_PREFLIGHT_NPX": "npx-nao-existe"})
     assert r.item("npx")[0] == "aviso"
     assert r.returncode == 0
+
+
+def test_fnm_env_not_applied_uses_default(run_preflight, stubs_all_ok, fake_bin):
+    make_stub(fake_bin, "fnm-sem-env",
+              'case "${1:-}" in current) echo "fnm env was not applied" >&2; exit 1;; '
+              'default) echo v24.16.0;; esac')
+    r = run_preflight(env={"AKP_PREFLIGHT_FNM": "fnm-sem-env"})
+    assert r.item("node")[0] == "ok"

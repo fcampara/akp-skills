@@ -53,7 +53,11 @@ fi
 
 if [ -n "$fnm_bin" ]; then
   emit ok fnm "$fnm_bin"
+  # Sem `fnm env` aplicado (hook, shell não interativo) `fnm current` falha; cair para `fnm default`.
   current="$("$fnm_bin" current 2>/dev/null || true)"
+  if [ -z "$current" ] || [ "$current" = "none" ]; then
+    current="$("$fnm_bin" default 2>/dev/null || true)"
+  fi
   if [ -z "$current" ] || [ "$current" = "none" ]; then
     emit aviso node "fnm sem Node ativo" "fnm install --lts && fnm default lts-latest"
   else

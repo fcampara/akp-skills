@@ -48,8 +48,16 @@ def check_registry(path: Path) -> list[Finding]:
                                     "akp-config set engine_root <path>"))
 
     contexts = data.get("contexts") or []
+    if not isinstance(contexts, list):
+        findings.append(Finding("erro", "contexts", "contexts deve ser uma lista de {name, context_root}",
+                                f"corrija {path}"))
+        contexts = []
     names = []
     for ctx in contexts:
+        if not isinstance(ctx, dict):
+            findings.append(Finding("erro", "contexts", f"entrada inválida em contexts: {ctx!r}",
+                                    f"corrija {path}"))
+            continue
         name = str(ctx.get("name", "?"))
         names.append(name)
         root = Path(str(ctx.get("context_root", ""))).expanduser()
@@ -182,7 +190,11 @@ def active_pack_source(context_root: Path) -> tuple[str, list[str]]:
 
 def check_packs(context_root: Path) -> list[Finding]:
     findings: list[Finding] = []
-    source, ids = active_pack_source(context_root)
+    try:
+        source, ids = active_pack_source(context_root)
+    except yaml.YAMLError as exc:
+        return [Finding("erro", "packs", "packs.yml YAML inválido: " + " ".join(str(exc).split()),
+                        "corrija .akp/packs/packs.yml")]
     for pid in ids:
         pack_yml = context_root / ".akp" / "packs" / pid / "pack.yml"
         if pack_yml.is_file():
