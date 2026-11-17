@@ -165,12 +165,39 @@ do repo de produto (`akp-agent-md`).
 - [ ] 6. PV.md + DECISIONS.md
 - [ ] 7. DoR no DOR-DOD.md (playbook se existir)
 - [ ] 8. TASKS.md (história + board)
+- [ ] 8b. Skills sugeridas por Task (seção abaixo)
 - [ ] 9. ROADMAP.md fim-a-fim
 - [ ] 10. AGENT.md (prompt de execução, 10 seções — playbook refine/templates)
 - [ ] 11. Resposta no formato "Saída"
 ```
 
 Encerrar atividade **só** com pedido explícito do usuário (INDEX + knowledge).
+
+## Skills sugeridas (passo 8b)
+
+Para cada `## Task N` do `TASKS.md`, sugerir as skills que ajudam a executar
+a Task. Objetivo: apoiar a decisão do humano, não instalar coisa.
+
+1. Domínio técnico da Task: stack do repo (`STACK.md`), o que a Task altera
+   (componente Angular, teste E2E, IaC, API Nest, a11y, …).
+2. Casar primeiro com as skills **já disponíveis no harness** (lista da sessão;
+   fallback: `ls ~/.agents/skills ~/.claude/skills ~/.cursor/skills`).
+3. Nenhuma instalada cobre → buscar no catálogo público: `npx skills find <termos>`.
+   Critérios: preferir 1K+ instalações e fonte conhecida. Sem `npx` → pular a
+   busca e dizer isso.
+4. Gravar dentro da Task (enriquecer, não sobrescrever):
+
+   ```markdown
+   **Skills sugeridas:**
+   - `<skill-instalada>` — <por quê, nesta Task>
+   - candidata (não instalada): `<owner/repo@skill>` — <por quê> (<instalações>, <fonte>) → `npx skills add <owner/repo@skill> -g`
+   ```
+
+   Nada aplicável → `**Skills sugeridas:** nenhuma`.
+
+Regras: só domínio técnico — **não** sugerir skills de processo/metodologia
+(brainstorming, writing-plans, TDD genérico). **Nunca** instalar sem
+confirmação explícita do humano. AKP não depende do `find-skills`.
 
 ## Workspace (formato)
 
@@ -234,6 +261,9 @@ contexto: <name>
 ## Tasks do board
 - <Task N — repo>
 
+## Skills sugeridas
+- Task N: <skills instaladas> | candidatas: <owner/repo@skill> | nenhuma
+
 ## ROADMAP (marco atual: passo N)
 …
 
@@ -256,6 +286,7 @@ Não incluir status do card na saída.
 - Path local no STACK (path local só no `.code-workspace`).
 - Incluir `{context_root}` / corpus / `docs/` / `atividades/` pai / outras atividades no `.code-workspace`. Só a pasta ID + clones.
 - Implementar código nesta skill.
+- Instalar skill sugerida sem confirmação explícita do humano.
 - Copiar rubricário DoR inteiro para cada atividade (fica no playbook).
 - Exigir Jira/Cypress/Bytebase se o playbook/capability não existir.
 - Gerar AGENT.md de **produto** aqui (`akp-agent-md`).
