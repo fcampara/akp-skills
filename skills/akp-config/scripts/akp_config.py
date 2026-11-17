@@ -36,6 +36,56 @@ def cmd_check(args: argparse.Namespace) -> int:
     return _exit_code(findings)
 
 
+def _resolve_ctx(cli: str | None):
+    from engine import engine_root, registry_path
+
+    registry, _ = checks.load_registry_safe(registry_path())
+    if cli:
+        return Path(cli).expanduser().resolve(), (registry or {})
+    if registry is None:
+        print("erro: registry ausente — rode akp-init")
+        return None, {}
+    ctx, findings = checks.resolve_context(registry, None, engine_root(registry))
+    if ctx is None:
+        _print_findings(findings, False)
+    return ctx, registry
+
+
+def _apply(change, args) -> int:
+    import edit
+
+    return edit.apply_change(
+        change,
+        yes=args.yes and not args.dry_run,
+        allow_unknown=args.allow_unknown,
+        allow_comment_loss=args.allow_comment_loss,
+        allow_delivery_comment=args.allow_delivery_comment,
+    )
+
+
+def cmd_set_profile(args: argparse.Namespace) -> int:
+    import edit
+    from engine import engine_root
+
+    ctx, registry = _resolve_ctx(args.context)
+    if ctx is None:
+        return 1
+    root = engine_root(registry)
+    change = edit.plan_profile_set(ctx, args.key, args.value, checks.load_schema(root))
+    code = _apply(change, args)
+    if code == 0 and args.yes and not args.dry_run:
+        _print_findings(checks.check_profile(ctx, root), False)
+    return code
+
+
+def _write_flags(p: argparse.ArgumentParser) -> None:
+    p.add_argument("--yes", action="store_true", help="gravar (depois de confirmar com o humano)")
+    p.add_argument("--dry-run", action="store_true", help="só mostrar o diff")
+    p.add_argument("--allow-unknown", action="store_true")
+    p.add_argument("--allow-comment-loss", action="store_true")
+    p.add_argument("--allow-delivery-comment", action="store_true")
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="akp_config.py", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -45,6 +95,16 @@ def build_parser() -> argparse.ArgumentParser:
     p_check.add_argument("--all", action="store_true", help="todos os contextos registrados")
     p_check.add_argument("--json", action="store_true")
     p_check.set_defaults(func=cmd_check)
+
+    p_set = sub.add_parser("set", help="alterar registry, profile ou packs")
+    set_sub = p_set.add_subparsers(dest="target", required=True)
+
+    p_prof = set_sub.add_parser("profile", help="chave pontuada do profile.yml")
+    p_prof.add_argument("key")
+    p_prof.add_argument("value")
+    p_prof.add_argument("--context", help="path do context_root")
+    _write_flags(p_prof)
+    p_prof.set_defaults(func=cmd_set_profile)
     return parser
 
 
