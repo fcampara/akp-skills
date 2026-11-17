@@ -87,3 +87,22 @@ def env_home(home: Path, monkeypatch) -> Path:
     monkeypatch.setenv("HOME", str(home))
     monkeypatch.delenv("AKP_CONTEXT", raising=False)
     return home
+
+
+def make_context(base: Path, name: str = "ctx", profile: dict | None = None,
+                 dirs: tuple[str, ...] = ()) -> Path:
+    import yaml
+
+    root = base / name
+    (root / ".akp").mkdir(parents=True)
+    for d in dirs:
+        (root / d).mkdir(parents=True, exist_ok=True)
+    if profile is not None:
+        (root / ".akp" / "profile.yml").write_text(
+            yaml.safe_dump(profile, sort_keys=False, allow_unicode=True), encoding="utf-8")
+    return root
+
+
+def full_profile(repos_root: str) -> dict:
+    return {"schema_version": 1, "context": "ctx", "label": "Ctx",
+            "paths": {"repos_root": repos_root}}

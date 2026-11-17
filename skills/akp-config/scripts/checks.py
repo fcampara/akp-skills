@@ -68,3 +68,91 @@ def check_registry(path: Path) -> list[Finding]:
                                     f"default_context '{default}' não está em contexts[]",
                                     "akp-config set default <nome>"))
     return findings
+
+
+def resolve_context(registry: dict, cli: str | None, root: Path) -> tuple[Path | None, list[Finding]]:
+    from engine import context_root_module
+
+    mod = context_root_module(root)
+    try:
+        ctx = mod.resolve_context_root(cli)
+    except mod.ContextRootError as exc:
+        msg = str(exc)
+        if "indefinido" in msg:
+            names = ", ".join(str(c.get("name")) for c in (registry.get("contexts") or []))
+            return None, [Finding("aviso", "contexto",
+                                  f"nenhum contexto resolvido (registrados: {names or 'nenhum'})",
+                                  "akp-config set default <nome> | --context <path>")]
+        return None, [Finding("erro", "contexto", msg, "akp-config check --all")]
+    return ctx, [Finding("ok", "contexto", str(ctx))]
+
+
+def load_profile_safe(context_root: Path) -> tuple[dict | None, list[Finding]]:
+    path = context_root / ".akp" / "profile.yml"
+    if not path.is_file():
+        return None, [Finding("erro", "profile", f"{path} ausente",
+                              "akp-config set context add <nome> <path> --skeleton")]
+    try:
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    except yaml.YAMLError as exc:
+        return None, [Finding("erro", "profile", "YAML inválido: " + " ".join(str(exc).split()),
+                              f"corrija {path}")]
+    if not isinstance(data, dict):
+        return None, [Finding("erro", "profile", "profile não é um mapa YAML", f"corrija {path}")]
+    return data, []
+
+
+def load_schema(root: Path) -> dict:
+    import json
+
+    from engine import schema_path
+
+    return json.loads(schema_path(root).read_text(encoding="utf-8"))
+
+
+def schema_errors(profile: dict, schema: dict) -> list[str]:
+    from jsonschema import Draft202012Validator
+
+    errors = sorted(Draft202012Validator(schema).iter_errors(profile), key=lambda e: list(e.path))
+    return [f"{'.'.join(str(p) for p in e.path) or '<raiz>'}: {e.message}" for e in errors]
+
+
+def check_profile(context_root: Path, root: Path) -> list[Finding]:
+    from known_keys import unknown_paths
+
+    profile, findings = load_profile_safe(context_root)
+    if profile is None:
+        return findings
+
+    schema = load_schema(root)
+    errs = schema_errors(profile, schema)
+    for e in errs:
+        findings.append(Finding("erro", "profile", f"schema: {e}", "akp-config set profile <chave> <valor>"))
+    if not errs:
+        findings.append(Finding("ok", "profile", "schema válido"))
+
+    paths = profile.get("paths") if isinstance(profile.get("paths"), dict) else {}
+    empty = [k for k in ("context", "label") if not profile.get(k)]
+    if not paths.get("repos_root"):
+        empty.append("paths.repos_root")
+    if empty:
+        findings.append(Finding("aviso", "profile", "não preenchido: " + ", ".join(empty),
+                                "akp-config set profile <chave> <valor>"))
+
+    for key, value in paths.items():
+        if not value or not isinstance(value, str):
+            continue
+        p = Path(value).expanduser()
+        if key != "repos_root" and not p.is_absolute():
+            p = context_root / p
+        item = f"paths.{key}"
+        if p.exists():
+            findings.append(Finding("ok", item, str(p)))
+        else:
+            findings.append(Finding("erro", item, f"{p} inexistente",
+                                    f"crie o diretório ou akp-config set profile {item} <path>"))
+
+    for path in unknown_paths(profile, schema):
+        findings.append(Finding("aviso", f"chave:{path}", "chave desconhecida (erro de digitação?)",
+                                "confira o nome no profile.schema.json"))
+    return findings
