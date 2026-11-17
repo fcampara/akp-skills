@@ -14,7 +14,8 @@ description: >-
 Skill de **operações Git**. Não inventa gitflow: lê o documento do repo; se não
 existir, pergunta e **documenta**.
 
-Paths via registry / profile. Playbooks opcionais em
+Paths via registry / profile. Falha de configuração: registry inexistente → **`akp-init`**; qualquer outro erro (contexto não resolvido, profile inválido, path ou pack faltando, runtime como python3/fnm) → **`akp-config check`**.
+Playbooks opcionais em
 `{context_root}/.akp/playbooks/git/` (`gitflow.md`, `commit-pr.md`, `examples.md`).
 Padrão empresa de gitflow: `{standards}/gitflow/` se `paths.standards` existir.
 Receita de mensagem/PR: [commit-pr.md](commit-pr.md).
