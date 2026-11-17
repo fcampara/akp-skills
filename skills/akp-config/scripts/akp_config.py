@@ -78,6 +78,62 @@ def cmd_set_profile(args: argparse.Namespace) -> int:
     return code
 
 
+def _registry_cmd(change, args) -> int:
+    from engine import registry_path
+
+    code = _apply(change, args)
+    if code == 0 and args.yes and not args.dry_run:
+        _print_findings(checks.check_registry(registry_path()), False)
+    return code
+
+
+def cmd_context_add(args: argparse.Namespace) -> int:
+    import edit
+    from engine import engine_root, registry_path, template_dir
+
+    change = edit.plan_context_add(registry_path(), args.name, args.path)
+    code = _registry_cmd(change, args)
+    if code == 0 and args.yes and not args.dry_run and args.skeleton and change.copy_skeleton:
+        registry, _ = checks.load_registry_safe(registry_path())
+        src = template_dir(engine_root(registry))
+        if edit.copy_skeleton(src, Path(args.path).expanduser()):
+            print(f"esqueleto copiado de {src}")
+    return code
+
+
+def cmd_context_remove(args: argparse.Namespace) -> int:
+    import edit
+    from engine import registry_path
+
+    return _registry_cmd(edit.plan_context_remove(registry_path(), args.name), args)
+
+
+def cmd_default(args: argparse.Namespace) -> int:
+    import edit
+    from engine import registry_path
+
+    return _registry_cmd(edit.plan_default(registry_path(), args.name), args)
+
+
+def cmd_engine_root(args: argparse.Namespace) -> int:
+    import edit
+    from engine import registry_path
+
+    return _registry_cmd(edit.plan_engine_root(registry_path(), args.path), args)
+
+
+def cmd_packs(args: argparse.Namespace) -> int:
+    import edit
+
+    ctx, _ = _resolve_ctx(args.context)
+    if ctx is None:
+        return 1
+    code = _apply(edit.plan_pack(ctx, args.action, args.pack_id), args)
+    if code == 0 and args.yes and not args.dry_run:
+        _print_findings(checks.check_packs(ctx), False)
+    return code
+
+
 def _write_flags(p: argparse.ArgumentParser) -> None:
     p.add_argument("--yes", action="store_true", help="gravar (depois de confirmar com o humano)")
     p.add_argument("--dry-run", action="store_true", help="só mostrar o diff")
@@ -105,6 +161,36 @@ def build_parser() -> argparse.ArgumentParser:
     p_prof.add_argument("--context", help="path do context_root")
     _write_flags(p_prof)
     p_prof.set_defaults(func=cmd_set_profile)
+
+    p_ctx = set_sub.add_parser("context", help="contextos do registry")
+    ctx_sub = p_ctx.add_subparsers(dest="action", required=True)
+    p_add = ctx_sub.add_parser("add")
+    p_add.add_argument("name")
+    p_add.add_argument("path")
+    p_add.add_argument("--skeleton", action="store_true", help="copiar esqueleto .akp/ se faltar")
+    _write_flags(p_add)
+    p_add.set_defaults(func=cmd_context_add)
+    p_rm = ctx_sub.add_parser("remove")
+    p_rm.add_argument("name")
+    _write_flags(p_rm)
+    p_rm.set_defaults(func=cmd_context_remove)
+
+    p_def = set_sub.add_parser("default", help="default_context do registry")
+    p_def.add_argument("name")
+    _write_flags(p_def)
+    p_def.set_defaults(func=cmd_default)
+
+    p_eng = set_sub.add_parser("engine_root", help="engine_root do registry")
+    p_eng.add_argument("path")
+    _write_flags(p_eng)
+    p_eng.set_defaults(func=cmd_engine_root)
+
+    p_packs = set_sub.add_parser("packs", help="ligar/desligar pack")
+    p_packs.add_argument("action", choices=["add", "remove"])
+    p_packs.add_argument("pack_id")
+    p_packs.add_argument("--context", help="path do context_root")
+    _write_flags(p_packs)
+    p_packs.set_defaults(func=cmd_packs)
     return parser
 
 

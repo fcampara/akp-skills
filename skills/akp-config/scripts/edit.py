@@ -116,3 +116,123 @@ def apply_change(change: Change, *, yes: bool, allow_unknown: bool,
     change.path.write_text(change.after, encoding="utf-8")
     print(f"gravado: {change.path}")
     return 0
+
+
+def _load_yaml_file(path: Path) -> tuple[str, dict]:
+    before = path.read_text(encoding="utf-8") if path.is_file() else ""
+    data = yaml.safe_load(before) if before else {}
+    return before, (data if isinstance(data, dict) else {})
+
+
+def _registry_change(registry_path: Path, mutate) -> Change:
+    before, data = _load_yaml_file(registry_path)
+    if not before:
+        return Change(registry_path, before, before, blockers=["registry ausente: rode akp-init"])
+    change = Change(registry_path, before, before)
+    mutate(data, change)
+    if not change.blockers:
+        change.after = dump(data)
+    return _finish(change)
+
+
+def _names(data: dict) -> list[str]:
+    return [str(c.get("name")) for c in (data.get("contexts") or [])]
+
+
+def plan_context_add(registry_path: Path, name: str, context_root: str) -> Change:
+    root = Path(context_root).expanduser()
+
+    def mutate(data: dict, change: Change) -> None:
+        if name in _names(data):
+            change.blockers.append(f"contexto '{name}' já registrado")
+            return
+        if not root.is_dir():
+            change.blockers.append(f"{root} inexistente")
+            return
+        data.setdefault("contexts", [])
+        if data["contexts"] is None:
+            data["contexts"] = []
+        data["contexts"].append({"name": name, "context_root": context_root})
+        change.copy_skeleton = not (root / ".akp").exists()
+        if change.copy_skeleton:
+            change.warnings.append(f"{root}/.akp ausente: use --skeleton para copiar o esqueleto")
+
+    return _registry_change(registry_path, mutate)
+
+
+def plan_context_remove(registry_path: Path, name: str) -> Change:
+    def mutate(data: dict, change: Change) -> None:
+        if name not in _names(data):
+            change.blockers.append(f"contexto '{name}' não registrado")
+            return
+        data["contexts"] = [c for c in data["contexts"] if str(c.get("name")) != name]
+        if data.get("default_context") == name:
+            del data["default_context"]
+            change.warnings.append(f"default_context era '{name}' e foi removido")
+        change.warnings.append("a pasta do corpus não é apagada")
+
+    return _registry_change(registry_path, mutate)
+
+
+def plan_default(registry_path: Path, name: str) -> Change:
+    def mutate(data: dict, change: Change) -> None:
+        if name not in _names(data):
+            change.blockers.append(f"contexto '{name}' não registrado")
+            return
+        data["default_context"] = name
+
+    return _registry_change(registry_path, mutate)
+
+
+def plan_engine_root(registry_path: Path, path: str) -> Change:
+    def mutate(data: dict, change: Change) -> None:
+        if not (Path(path).expanduser() / "skills").is_dir():
+            change.blockers.append(f"{path} não parece um clone do engine (sem skills/)")
+            return
+        data["engine_root"] = path
+
+    return _registry_change(registry_path, mutate)
+
+
+def copy_skeleton(template_dir: Path, context_root: Path) -> bool:
+    import shutil
+
+    target = context_root / ".akp"
+    if target.exists():
+        return False
+    shutil.copytree(template_dir, target, symlinks=False)
+    return True
+
+
+def plan_pack(context_root: Path, action: str, pack_id: str) -> Change:
+    from checks import active_pack_source
+
+    source, ids = active_pack_source(context_root)
+    if source == "packs.yml":
+        path = context_root / ".akp" / "packs" / "packs.yml"
+    else:
+        path = context_root / ".akp" / "profile.yml"
+    before, data = _load_yaml_file(path)
+    change = Change(path, before, before)
+
+    if action == "add":
+        if not (context_root / ".akp" / "packs" / pack_id / "pack.yml").is_file():
+            change.blockers.append(f".akp/packs/{pack_id}/pack.yml ausente: não invento pack")
+            return change
+        if pack_id in ids:
+            change.warnings.append(f"pack '{pack_id}' já ativo")
+            return _finish(change)
+        new_ids = ids + [pack_id]
+    else:
+        if pack_id not in ids:
+            change.blockers.append(f"pack '{pack_id}' não está ativo")
+            return change
+        new_ids = [i for i in ids if i != pack_id]
+
+    if source == "packs.yml":
+        key = "packs" if "packs" in data and "active" not in data else "active"
+        data[key] = new_ids
+    else:
+        data["packs"] = new_ids
+    change.after = dump(data)
+    return _finish(change)
