@@ -156,3 +156,125 @@ def check_profile(context_root: Path, root: Path) -> list[Finding]:
         findings.append(Finding("aviso", f"chave:{path}", "chave desconhecida (erro de digitação?)",
                                 "confira o nome no profile.schema.json"))
     return findings
+
+
+def _read_packs_yml(context_root: Path) -> list[str] | None:
+    path = context_root / ".akp" / "packs" / "packs.yml"
+    if not path.is_file():
+        return None
+    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    if not isinstance(data, dict):
+        return []
+    return [str(x) for x in (data.get("active") or data.get("packs") or [])]
+
+
+def active_pack_source(context_root: Path) -> tuple[str, list[str]]:
+    """Mesma regra de skills/akp-analyse/scripts/packs.py::_pack_ids."""
+    profile, _ = load_profile_safe(context_root)
+    ids = [str(x) for x in ((profile or {}).get("packs") or [])]
+    if ids:
+        return "profile", ids
+    yml = _read_packs_yml(context_root)
+    if yml is not None:
+        return "packs.yml", yml
+    return "profile", []
+
+
+def check_packs(context_root: Path) -> list[Finding]:
+    findings: list[Finding] = []
+    source, ids = active_pack_source(context_root)
+    for pid in ids:
+        pack_yml = context_root / ".akp" / "packs" / pid / "pack.yml"
+        if pack_yml.is_file():
+            findings.append(Finding("ok", f"pack:{pid}", f"ativo via {source}"))
+        else:
+            findings.append(Finding("erro", f"pack:{pid}", f"{pack_yml} ausente (o loader ignora o pack)",
+                                    f"akp-config set packs remove {pid}"))
+    if source == "profile" and ids:
+        yml = _read_packs_yml(context_root)
+        if yml and sorted(yml) != sorted(ids):
+            findings.append(Finding("aviso", "packs", "profile prevalece; packs.yml ignorado",
+                                    "alinhe ou remova .akp/packs/packs.yml"))
+    return findings
+
+
+def check_capabilities(profile: dict) -> list[Finding]:
+    import shutil
+
+    findings: list[Finding] = []
+    for name, cap in (profile.get("capabilities") or {}).items():
+        cap = cap if isinstance(cap, dict) else {}
+        clis = cap.get("cli") or []
+        item = f"capability:{name}"
+        if not clis:
+            findings.append(Finding("ok", item, "MCP não verificado pelo script"))
+            continue
+        missing = [c for c in clis if shutil.which(c) is None]
+        if not missing:
+            findings.append(Finding("ok", item, "cli: " + ", ".join(clis)))
+        else:
+            level = "erro" if cap.get("level") == "required" else "aviso"
+            findings.append(Finding(level, item, "cli ausente: " + ", ".join(missing),
+                                    "instale: " + ", ".join(missing)))
+    return findings
+
+
+def parse_preflight(stdout: str) -> list[Finding]:
+    out: list[Finding] = []
+    for line in stdout.splitlines():
+        parts = line.split("|", 3)
+        if len(parts) < 3:
+            continue
+        out.append(Finding(parts[0], parts[1], parts[2], parts[3] if len(parts) > 3 else ""))
+    return out
+
+
+def run_preflight(root: Path | None) -> list[Finding]:
+    import subprocess
+
+    script = Path(__file__).resolve().parent / "preflight.sh"
+    try:
+        proc = subprocess.run(["bash", str(script)], capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return [Finding("aviso", "preflight", f"não executou: {exc}")]
+    return parse_preflight(proc.stdout)
+
+
+def _prefixed(name: str, findings: list[Finding]) -> list[Finding]:
+    return [Finding(f.level, f"{name}/{f.item}", f.message, f.fix) for f in findings]
+
+
+def _context_block(ctx: Path, root: Path) -> list[Finding]:
+    findings = check_profile(ctx, root)
+    profile, _ = load_profile_safe(ctx)
+    if profile is None:
+        return findings
+    return findings + check_packs(ctx) + check_capabilities(profile)
+
+
+def run_check(cli_context: str | None, all_contexts: bool) -> list[Finding]:
+    from engine import EngineError, engine_root, registry_path
+
+    findings = run_preflight(None)
+    reg_path = registry_path()
+    findings += check_registry(reg_path)
+    registry, _ = load_registry_safe(reg_path)
+    if registry is None:
+        return findings
+    try:
+        root = engine_root(registry)
+    except EngineError as exc:
+        return findings + [Finding("erro", "engine", str(exc), "rode akp-init")]
+
+    if all_contexts:
+        for c in registry.get("contexts") or []:
+            ctx = Path(str(c.get("context_root", ""))).expanduser()
+            if ctx.is_dir():
+                findings += _prefixed(str(c.get("name")), _context_block(ctx.resolve(), root))
+        return findings
+
+    ctx, resolved = resolve_context(registry, cli_context, root)
+    findings += resolved
+    if ctx is None:
+        return findings
+    return findings + _context_block(ctx, root)
