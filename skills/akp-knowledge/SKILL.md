@@ -41,7 +41,8 @@ marca lacunas. **Não** inventa publisher, RN, fluxo, tabela, coluna nem aresta.
 | `akp-analyse` | Engenharia reversa → `analyses/` + enrich (chama retrieve **antes**) |
 | `akp-agent-md` | `AGENT.md` na raiz do repo de produto |
 | `akp-refine` | Refinar atividade → TASKS/ROADMAP (chama retrieve) |
-| `akp-init` | Registry / contexto ausente → encaminhar |
+| `akp-init` | Registry ausente → encaminhar |
+| `akp-config` | Erro de configuração / runtime → `check`; alterar profile/registry → `set` |
 
 ## Resolver `context_root`
 
@@ -51,7 +52,7 @@ Ordem (já implementada em `scripts/context_root.py`):
 2. Env `AKP_CONTEXT`
 3. Registry `~/.akp/config.yml`: `default_context`, ou o único item de `contexts[]`
 
-Se indefinido → **parar** e encaminhar para **`akp-init`**.
+Se indefinido → **parar**. Falha de configuração: registry inexistente → **`akp-init`**; qualquer outro erro (contexto não resolvido, profile inválido, path ou pack faltando, runtime como python3/fnm) → **`akp-config check`**.
 
 ```bash
 # Esta pasta de skill (irmã de using-akp no clone / plugin)
@@ -70,7 +71,7 @@ enrich), pergunte:
 
 Se o pedido for **gerar/atualizar AGENT.md** → **`akp-agent-md`**.
 
-Registry ausente/vazio → **`akp-init`**.
+Registry ausente → **`akp-init`**; demais erros de configuração → **`akp-config check`**.
 
 ## Processo (checklist)
 

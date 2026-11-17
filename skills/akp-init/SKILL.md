@@ -53,8 +53,10 @@ AGENT.md, git de produto ou Postman → redirecionar para a skill correspondente
          Se já existir, NÃO sobrescrever.
 - [ ] 9. NÃO preencher profile (context, label, repos_root ficam como no template).
          git.delivery_comment.enabled permanece false. Não criar playbooks/ nem packs/.
-- [ ] 10. Relatório de dependências (runtime do engine). Capability opcional ausente
-          NÃO bloqueia o init. NÃO sugerir skills de metodologia de terceiros.
+- [ ] 10. Relatório de dependências via akp-config (seção abaixo). Nada aqui
+          bloqueia o init. NÃO sugerir skills de metodologia de terceiros.
+- [ ] 11. Se registrou contexto: oferecer "preencher o profile agora? → akp-config set".
+          O init continua sem preencher nada.
 ```
 
 ## Registry (`~/.akp/config.yml`)
@@ -114,26 +116,21 @@ no hook, não no glob de symlink.
 
 ## Relatório de dependências (obrigatório ao fim)
 
-Cruzar **runtime do engine** × o que está na máquina. Política de contexto só
-entra se um `profile.yml` **já** existir (contexto prévio); esqueleto vazio =
-nenhuma capability exigida.
+Fonte única: **`akp-config`**. O init não mantém tabela própria.
 
-Runtime do engine (não é capability de empresa):
+```bash
+S={engine_root}/skills/akp-config/scripts
+bash $S/preflight.sh                  # sempre; bash puro (python3, fnm, git, npx, PyYAML/jsonschema)
+python3 $S/akp_config.py check        # só se o preflight saiu 0
+```
 
-| Demanda | Como checar | Se faltar |
-|---|---|---|
-| `python3` | `command -v python3` | pedir instalação do Python 3 |
-| `git` | `command -v git` | pedir instalação do git |
-| `npx` (skills) | `command -v npx` | Node/fnm; senão fallback só Cursor |
-| PyYAML + jsonschema | import no `python3` | `pip install -r {engine_root}/skills/akp-knowledge/scripts/requirements.txt` |
+- `preflight.sh` com erro (ex.: `python3` ou `fnm` ausente) → colar só o preflight, com as correções que ele imprime.
+- `check` com exit 1 → **exibir, não bloquear**. Logo após o init é normal: sem contexto, ou 2+ sem default (aviso), ou profile esqueleto (aviso "não preenchido").
+- Capability `optional` ausente não bloqueia. `required` ausente: registrar no relatório.
 
 **Proibido** neste relatório: sugerir Superpowers, brainstorming, writing-plans
 ou qualquer plugin de metodologia. Isso é dependência de **dev do monorepo
 akp**, não runtime.
-
-Nenhuma capability `optional` (rastreador, wiki, review, …) impede o init.
-Se o profile existente listar `required` ausente, registrar no relatório e
-dizer o comando de instalação **quando conhecido** — sem bloquear o bootstrap.
 
 ## Saída
 
@@ -145,12 +142,11 @@ dizer o comando de instalação **quando conhecido** — sem bloquear o bootstra
 - contexto: <não registrado | name=<nome> context_root=<path>>
 - profile: <esqueleto copiado | já existia (não tocado) | n/a>
 
-## Dependências
-- python3: <ok | faltando>
-- git: <ok | faltando>
-- tools Python (PyYAML/jsonschema): <ok | faltando + comando>
-- política do contexto: <nenhuma (esqueleto) | resumo demanda × disponibilidade>
+## Dependências (akp-config)
+- runtime: <ok | itens com erro + correção>   (python3, pyyaml, jsonschema, fnm, node, git, npx)
+- check: <ok | N avisos | N erros — exibido, não bloqueia>
 - bloqueio: nenhum no init
+- próximo passo: <akp-config set para preencher o profile | n/a>
 ```
 
 ## Anti-padrões

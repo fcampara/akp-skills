@@ -16,7 +16,7 @@ fim-a-fim** executável. Não implementa código.
 
 **Knowledge:** `akp-knowledge`. Esta skill **não** reimplementa retrieve.
 
-Paths via registry / profile:
+Paths via registry / profile (resolução igual `akp-knowledge`). Falha de configuração: registry inexistente → **`akp-init`**; qualquer outro erro (contexto não resolvido, profile inválido, path ou pack faltando, runtime como python3/fnm) → **`akp-config check`**.
 
 | Profile | Uso |
 |---|---|

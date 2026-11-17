@@ -17,7 +17,8 @@ Skill de **implementação**. Não refina (`akp-refine`). Não analisa sistema
 (`akp-analyse`). **Não** commit/PR. Checkout da branch de trabalho **antes**
 de escrever código → **REQUIRED SUB-SKILL:** `akp-git` fluxo iniciar atividade.
 
-Paths via registry / profile. Playbooks em
+Paths via registry / profile. Falha de configuração: registry inexistente → **`akp-init`**; qualquer outro erro (contexto não resolvido, profile inválido, path ou pack faltando, runtime como python3/fnm) → **`akp-config check`**.
+Playbooks em
 `{context_root}/.akp/playbooks/implement/` (`flow-impact.md`, `patterns-router.md`,
 padrões de contrato). Ausente = desligado — não inventar padrão de empresa.
 
