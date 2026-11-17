@@ -70,3 +70,20 @@ def run_preflight(fake_bin: Path, home: Path):
         return PreflightResult(proc.returncode, lines)
 
     return _run
+
+
+def write_registry(home: Path, data: dict | str) -> Path:
+    import yaml
+
+    path = home / ".akp" / "config.yml"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    text = data if isinstance(data, str) else yaml.safe_dump(data, sort_keys=False)
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+@pytest.fixture
+def env_home(home: Path, monkeypatch) -> Path:
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.delenv("AKP_CONTEXT", raising=False)
+    return home
