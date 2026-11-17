@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from conftest import make_stub
+from cfg_helpers import make_stub
 
 ITEMS = ["python3", "pyyaml", "jsonschema", "fnm", "node", "git", "npx"]
 

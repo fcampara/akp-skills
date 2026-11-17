@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import yaml
 
-from conftest import ENGINE_ROOT, full_profile, make_context, write_registry
+from cfg_helpers import ENGINE_ROOT, full_profile, make_context, write_registry
 
 import edit
 import engine

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from conftest import ENGINE_ROOT, write_registry
+from cfg_helpers import ENGINE_ROOT, write_registry
 
 import checks
 import engine

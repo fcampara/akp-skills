@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from conftest import ENGINE_ROOT, full_profile, make_context, write_registry
+from cfg_helpers import ENGINE_ROOT, full_profile, make_context, write_registry
 
 import akp_config
 import checks

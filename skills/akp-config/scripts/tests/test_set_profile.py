@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import yaml
 
-from conftest import ENGINE_ROOT, full_profile, make_context
+from cfg_helpers import ENGINE_ROOT, full_profile, make_context
 
 import checks
 import edit
@@ -100,7 +100,7 @@ def test_set_preserves_key_order(env_home):
 
 def test_cli_set_profile_writes_and_rechecks(env_home, capsys):
     import akp_config
-    from conftest import write_registry
+    from cfg_helpers import write_registry
 
     ctx = _ctx(env_home)
     write_registry(env_home, {"engine_root": str(ENGINE_ROOT),
