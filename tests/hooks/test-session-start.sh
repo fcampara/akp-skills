@@ -147,7 +147,7 @@ assert_command_output \
     "Runtime completo não injeta aviso de runtime" \
     "nested" \
     "using-akp" \
-    "runtime incompleto" \
+    "AKP: runtime incompleto (" \
     "$ok_home" \
     AKP_PREFLIGHT_FNM="$stub_dir/fnm" \
     CLAUDE_PLUGIN_ROOT="$REPO_ROOT" \
