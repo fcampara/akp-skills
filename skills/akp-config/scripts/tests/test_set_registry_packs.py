@@ -6,6 +6,9 @@ from cfg_helpers import ENGINE_ROOT, full_profile, make_context, write_registry
 
 import edit
 import engine
+import checks
+
+SCHEMA = checks.load_schema(ENGINE_ROOT)
 
 
 def _apply(change, **kw):
@@ -97,14 +100,14 @@ def _pack(ctx, pid):
 
 def test_pack_add_missing_pack_yml_blocked(env_home):
     ctx = make_context(env_home, profile=full_profile(str(env_home)))
-    assert edit.plan_pack(ctx, "add", "nada").blockers
+    assert edit.plan_pack(ctx, "add", "nada", SCHEMA).blockers
 
 
 def test_pack_add_edits_packs_yml_when_profile_empty(env_home):
     ctx = make_context(env_home, profile=full_profile(str(env_home)))
     _pack(ctx, "a"); _pack(ctx, "b")
     (ctx / ".akp" / "packs" / "packs.yml").write_text("active:\n- a\n")
-    ch = edit.plan_pack(ctx, "add", "b")
+    ch = edit.plan_pack(ctx, "add", "b", SCHEMA)
     assert ch.path.name == "packs.yml"
     _apply(ch)
     assert yaml.safe_load((ctx / ".akp" / "packs" / "packs.yml").read_text())["active"] == ["a", "b"]
@@ -115,14 +118,14 @@ def test_pack_add_edits_profile_when_profile_has_packs(env_home):
     p = full_profile(str(env_home)); p["packs"] = ["a"]
     ctx = make_context(env_home, profile=p)
     _pack(ctx, "a"); _pack(ctx, "b")
-    _apply(edit.plan_pack(ctx, "add", "b"))
+    _apply(edit.plan_pack(ctx, "add", "b", SCHEMA))
     assert yaml.safe_load((ctx / ".akp" / "profile.yml").read_text())["packs"] == ["a", "b"]
 
 
 def test_pack_add_creates_profile_list_when_nothing(env_home):
     ctx = make_context(env_home, profile=full_profile(str(env_home)))
     _pack(ctx, "a")
-    _apply(edit.plan_pack(ctx, "add", "a"))
+    _apply(edit.plan_pack(ctx, "add", "a", SCHEMA))
     assert yaml.safe_load((ctx / ".akp" / "profile.yml").read_text())["packs"] == ["a"]
 
 
@@ -130,13 +133,13 @@ def test_pack_remove(env_home):
     p = full_profile(str(env_home)); p["packs"] = ["a", "b"]
     ctx = make_context(env_home, profile=p)
     _pack(ctx, "a"); _pack(ctx, "b")
-    _apply(edit.plan_pack(ctx, "remove", "a"))
+    _apply(edit.plan_pack(ctx, "remove", "a", SCHEMA))
     assert yaml.safe_load((ctx / ".akp" / "profile.yml").read_text())["packs"] == ["b"]
 
 
 def test_pack_remove_absent_blocked(env_home):
     ctx = make_context(env_home, profile=full_profile(str(env_home)))
-    assert edit.plan_pack(ctx, "remove", "a").blockers
+    assert edit.plan_pack(ctx, "remove", "a", SCHEMA).blockers
 
 
 def test_cli_context_add_with_skeleton(env_home):

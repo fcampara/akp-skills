@@ -2,10 +2,17 @@
 
 from __future__ import annotations
 
+import json
+import shutil
+import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
 import yaml
+from jsonschema import Draft202012Validator
+
+from engine import EngineError, context_root_module, engine_root, registry_path, schema_path
+from known_keys import unknown_paths
 
 
 @dataclass(frozen=True)
@@ -79,8 +86,6 @@ def check_registry(path: Path) -> list[Finding]:
 
 
 def resolve_context(registry: dict, cli: str | None, root: Path) -> tuple[Path | None, list[Finding]]:
-    from engine import context_root_module
-
     mod = context_root_module(root)
     try:
         ctx = mod.resolve_context_root(cli)
@@ -111,23 +116,15 @@ def load_profile_safe(context_root: Path) -> tuple[dict | None, list[Finding]]:
 
 
 def load_schema(root: Path) -> dict:
-    import json
-
-    from engine import schema_path
-
     return json.loads(schema_path(root).read_text(encoding="utf-8"))
 
 
 def schema_errors(profile: dict, schema: dict) -> list[str]:
-    from jsonschema import Draft202012Validator
-
     errors = sorted(Draft202012Validator(schema).iter_errors(profile), key=lambda e: list(e.path))
     return [f"{'.'.join(str(p) for p in e.path) or '<raiz>'}: {e.message}" for e in errors]
 
 
 def check_profile(context_root: Path, root: Path) -> list[Finding]:
-    from known_keys import unknown_paths
-
     profile, findings = load_profile_safe(context_root)
     if profile is None:
         return findings
@@ -211,8 +208,6 @@ def check_packs(context_root: Path) -> list[Finding]:
 
 
 def check_capabilities(profile: dict) -> list[Finding]:
-    import shutil
-
     findings: list[Finding] = []
     for name, cap in (profile.get("capabilities") or {}).items():
         cap = cap if isinstance(cap, dict) else {}
@@ -242,8 +237,6 @@ def parse_preflight(stdout: str) -> list[Finding]:
 
 
 def run_preflight(root: Path | None) -> list[Finding]:
-    import subprocess
-
     script = Path(__file__).resolve().parent / "preflight.sh"
     try:
         proc = subprocess.run(["bash", str(script)], capture_output=True, text=True, timeout=10)
@@ -265,8 +258,6 @@ def _context_block(ctx: Path, root: Path) -> list[Finding]:
 
 
 def run_check(cli_context: str | None, all_contexts: bool) -> list[Finding]:
-    from engine import EngineError, engine_root, registry_path
-
     findings = run_preflight(None)
     reg_path = registry_path()
     findings += check_registry(reg_path)

@@ -11,6 +11,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import checks  # noqa: E402
+import edit  # noqa: E402
+from engine import EngineError, engine_root, registry_path, template_dir  # noqa: E402
 
 
 def _print_findings(findings: list[checks.Finding], as_json: bool) -> None:
@@ -36,24 +38,20 @@ def cmd_check(args: argparse.Namespace) -> int:
     return _exit_code(findings)
 
 
-def _resolve_ctx(cli: str | None):
-    from engine import engine_root, registry_path
-
+def _resolve_ctx(cli: str | None) -> tuple[Path | None, dict]:
+    """Mesma resolução do check (valida --context também)."""
     registry, _ = checks.load_registry_safe(registry_path())
-    if cli:
-        return Path(cli).expanduser().resolve(), (registry or {})
-    if registry is None:
+    if registry is None and not cli:
         print("erro: registry ausente — rode akp-init")
         return None, {}
-    ctx, findings = checks.resolve_context(registry, None, engine_root(registry))
+    registry = registry or {}
+    ctx, findings = checks.resolve_context(registry, cli, engine_root(registry))
     if ctx is None:
         _print_findings(findings, False)
     return ctx, registry
 
 
 def _apply(change, args) -> int:
-    import edit
-
     return edit.apply_change(
         change,
         yes=args.yes and not args.dry_run,
@@ -64,9 +62,6 @@ def _apply(change, args) -> int:
 
 
 def cmd_set_profile(args: argparse.Namespace) -> int:
-    import edit
-    from engine import engine_root
-
     ctx, registry = _resolve_ctx(args.context)
     if ctx is None:
         return 1
@@ -79,8 +74,6 @@ def cmd_set_profile(args: argparse.Namespace) -> int:
 
 
 def _registry_cmd(change, args) -> int:
-    from engine import registry_path
-
     code = _apply(change, args)
     if code == 0 and args.yes and not args.dry_run:
         _print_findings(checks.check_registry(registry_path()), False)
@@ -88,9 +81,6 @@ def _registry_cmd(change, args) -> int:
 
 
 def cmd_context_add(args: argparse.Namespace) -> int:
-    import edit
-    from engine import engine_root, registry_path, template_dir
-
     change = edit.plan_context_add(registry_path(), args.name, args.path)
     code = _registry_cmd(change, args)
     if code == 0 and args.yes and not args.dry_run and args.skeleton and change.copy_skeleton:
@@ -102,33 +92,23 @@ def cmd_context_add(args: argparse.Namespace) -> int:
 
 
 def cmd_context_remove(args: argparse.Namespace) -> int:
-    import edit
-    from engine import registry_path
-
     return _registry_cmd(edit.plan_context_remove(registry_path(), args.name), args)
 
 
 def cmd_default(args: argparse.Namespace) -> int:
-    import edit
-    from engine import registry_path
-
     return _registry_cmd(edit.plan_default(registry_path(), args.name), args)
 
 
 def cmd_engine_root(args: argparse.Namespace) -> int:
-    import edit
-    from engine import registry_path
-
     return _registry_cmd(edit.plan_engine_root(registry_path(), args.path), args)
 
 
 def cmd_packs(args: argparse.Namespace) -> int:
-    import edit
-
-    ctx, _ = _resolve_ctx(args.context)
+    ctx, registry = _resolve_ctx(args.context)
     if ctx is None:
         return 1
-    code = _apply(edit.plan_pack(ctx, args.action, args.pack_id), args)
+    schema = checks.load_schema(engine_root(registry))
+    code = _apply(edit.plan_pack(ctx, args.action, args.pack_id, schema), args)
     if code == 0 and args.yes and not args.dry_run:
         _print_findings(checks.check_packs(ctx), False)
     return code
@@ -196,7 +176,11 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    return args.func(args)
+    try:
+        return args.func(args)
+    except EngineError as exc:
+        print(f"erro: {exc}")
+        return 1
 
 
 if __name__ == "__main__":

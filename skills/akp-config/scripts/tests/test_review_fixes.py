@@ -96,7 +96,7 @@ def test_pack_add_refuses_non_mapping_profile(env_home):
     ctx = make_context(env_home)
     (ctx / ".akp" / "profile.yml").write_text("- a\n- b\n")
     d = ctx / ".akp" / "packs" / "p"; d.mkdir(parents=True); (d / "pack.yml").write_text("id: p\n")
-    ch = edit.plan_pack(ctx, "add", "p")
+    ch = edit.plan_pack(ctx, "add", "p", SCHEMA)
     assert ch.blockers
     assert _apply(ch) == 1
     assert (ctx / ".akp" / "profile.yml").read_text() == "- a\n- b\n"
@@ -108,5 +108,43 @@ def test_pack_add_profile_runs_schema(env_home, monkeypatch):
     called = {}
     real = checks.schema_errors
     monkeypatch.setattr(checks, "schema_errors", lambda prof, sch: called.setdefault("ok", real(prof, sch)))
-    edit.plan_pack(ctx, "add", "p")
+    edit.plan_pack(ctx, "add", "p", SCHEMA)
     assert "ok" in called
+
+
+# Melhorias — set --context inexistente
+def test_cli_set_profile_missing_context_path(env_home, capsys):
+    write_registry(env_home, {"engine_root": str(ENGINE_ROOT), "contexts": []})
+    code = akp_config.main(["set", "profile", "label", "x", "--context", str(env_home / "typo"), "--yes"])
+    out = capsys.readouterr().out
+    assert code == 1
+    assert "inexistente" in out
+    assert not (env_home / "typo").exists()
+
+
+def test_cli_packs_missing_context_path(env_home, capsys):
+    write_registry(env_home, {"engine_root": str(ENGINE_ROOT), "contexts": []})
+    assert akp_config.main(["set", "packs", "add", "p", "--context", str(env_home / "typo")]) == 1
+    assert "inexistente" in capsys.readouterr().out
+
+
+# Melhorias — plan_pack recebe o schema, edit.py não lê o registry
+def test_plan_pack_requires_schema(env_home):
+    import pytest
+
+    ctx = make_context(env_home, profile=full_profile(str(env_home)))
+    with pytest.raises(TypeError):
+        edit.plan_pack(ctx, "add", "p")
+
+
+def test_cli_packs_passes_schema(env_home, monkeypatch):
+    ctx = make_context(env_home, profile=full_profile(str(env_home)))
+    seen = {}
+
+    def fake(context_root, action, pack_id, schema):
+        seen["schema"] = schema
+        return edit.Change(ctx / ".akp" / "profile.yml", "", "", blockers=["stop"])
+
+    monkeypatch.setattr(edit, "plan_pack", fake)
+    akp_config.main(["set", "packs", "add", "p", "--context", str(ctx)])
+    assert seen["schema"].get("title") == "AKP context profile"

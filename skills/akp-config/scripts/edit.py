@@ -2,11 +2,16 @@
 
 from __future__ import annotations
 
+import copy
 import difflib
+import shutil
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import yaml
+
+import checks
+from known_keys import schema_type_at, unknown_paths
 
 FLAG_UNKNOWN = "allow_unknown"
 FLAG_COMMENTS = "allow_comment_loss"
@@ -83,7 +88,6 @@ def _read(path: Path) -> tuple[str, dict | None, str | None]:
 
 def _schema_blockers(before_data: dict | None, after_data: dict, schema: dict, change: Change) -> None:
     """Bloqueia só erros NOVOS: set nunca piora o profile, mas permite corrigir aos poucos."""
-    import checks
 
     before_errs = set(checks.schema_errors(before_data, schema)) if before_data else set()
     after_errs = checks.schema_errors(after_data, schema)
@@ -94,10 +98,6 @@ def _schema_blockers(before_data: dict | None, after_data: dict, schema: dict, c
 
 
 def plan_profile_set(context_root: Path, key: str, raw_value: str, schema: dict) -> Change:
-    import copy
-
-    from known_keys import schema_type_at, unknown_paths
-
     path = context_root / ".akp" / "profile.yml"
     before, data, err = _read(path)
     if err:
@@ -240,8 +240,6 @@ def plan_engine_root(registry_path: Path, path: str) -> Change:
 
 
 def copy_skeleton(template_dir: Path, context_root: Path) -> bool:
-    import shutil
-
     target = context_root / ".akp"
     if target.exists():
         return False
@@ -249,11 +247,7 @@ def copy_skeleton(template_dir: Path, context_root: Path) -> bool:
     return True
 
 
-def plan_pack(context_root: Path, action: str, pack_id: str, schema: dict | None = None) -> Change:
-    import copy
-
-    import checks
-
+def plan_pack(context_root: Path, action: str, pack_id: str, schema: dict) -> Change:
     try:
         source, ids = checks.active_pack_source(context_root)
     except yaml.YAMLError as exc:
@@ -288,11 +282,6 @@ def plan_pack(context_root: Path, action: str, pack_id: str, schema: dict | None
         data[key] = new_ids
     else:
         data["packs"] = new_ids
-        if schema is None:
-            from engine import engine_root, registry_path
-
-            registry, _ = checks.load_registry_safe(registry_path())
-            schema = checks.load_schema(engine_root(registry or {}))
         _schema_blockers(original, data, schema, change)
     change.after = dump(data)
     return _finish(change)
