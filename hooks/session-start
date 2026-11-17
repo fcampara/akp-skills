@@ -21,8 +21,28 @@ escape_for_json() {
     printf '%s' "$s"
 }
 
+# Preflight do runtime (bash puro; nunca derruba o hook).
+PREFLIGHT="${PLUGIN_ROOT}/skills/akp-config/scripts/preflight.sh"
+runtime_notice=""
+if [ -f "$PREFLIGHT" ]; then
+  if command -v timeout >/dev/null 2>&1; then
+    preflight_out=$(timeout 5 bash "$PREFLIGHT" 2>/dev/null || true)
+  else
+    preflight_out=$(bash "$PREFLIGHT" 2>/dev/null || true)
+  fi
+  missing=""
+  while IFS='|' read -r level item _rest; do
+    if [ "$level" = "erro" ]; then
+      missing="${missing:+${missing}, }${item}"
+    fi
+  done <<< "$preflight_out"
+  if [ -n "$missing" ]; then
+    runtime_notice="AKP: runtime incompleto (${missing}). Rode akp-config check antes de skills akp-*.\n"
+  fi
+fi
+
 using_akp_escaped=$(escape_for_json "$using_akp_content")
-session_context="<EXTREMELY_IMPORTANT>\nYou have the AKP plugin (Architecture Knowledge Platform).\n\n**Below is using-akp — already loaded. Do not re-invoke it. For other akp-* skills, use the harness skill tool or read the SKILL.md.**\nplugin_root=${PLUGIN_ROOT}\n\n${using_akp_escaped}\n</EXTREMELY_IMPORTANT>"
+session_context="<EXTREMELY_IMPORTANT>\nYou have the AKP plugin (Architecture Knowledge Platform).\n\n**Below is using-akp — already loaded. Do not re-invoke it. For other akp-* skills, use the harness skill tool or read the SKILL.md.**\nplugin_root=${PLUGIN_ROOT}\n${runtime_notice}\n${using_akp_escaped}\n</EXTREMELY_IMPORTANT>"
 
 if [ -n "${CURSOR_PLUGIN_ROOT:-}" ]; then
   printf '{\n  "additional_context": "%s"\n}\n' "$session_context" | cat
