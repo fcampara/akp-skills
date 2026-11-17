@@ -54,6 +54,12 @@ Não push enquanto o segundo assert falhar. Co-author **humano** permanece.
 
 ## Template de PR
 
+Voz e formato: regra única em [SKILL.md § Descrições geradas](SKILL.md#descrições-geradas-obrigatório)
+(modelo copiável, voz de produto, caso de PR sem jornada de usuário).
+
+Preencher o template do repo **sem** transformar Descrição/Contexto em
+changelog de implementação (sem path, DTO, token, comando, SHA).
+
 ```bash
 python3 {engine_root}/skills/akp-git/scripts/git_guard.py find-pr-template --repo .
 ```
@@ -66,19 +72,21 @@ Procura, nesta ordem: `git.pr_body_template` do profile (se o arquivo existir);
 
 `template=<path>` → preencher **esse** arquivo (manter headings).
 Slot de resumo: heading `Summary` / `Descrição` / equivalente. Conteúdo
-**obrigatório**: o que a **atividade implementou** (1–3 frases, causa →
-correção → efeito). Não listar arquivos. Não criar `## Summary` paralelo
-se o template já tem o slot.
+**obrigatório**: especificação de produto (jornada / o que o usuário ganhou;
+sem jornada → efeito operacional, ver SKILL.md).
+Não listar arquivos. Não criar `## Summary` paralelo se o template já tem o slot.
 
 `template=none` → playbook do contexto; senão o fallback:
 
-    ## Summary
-    <o que a atividade implementou e por quê>
+    ## Descrição
+    <o que o usuário passa a ver ou fazer, e o que ficou de fora>
 
-    ## Test plan
-    - [ ] <como validar>
+    ## Como testar
+    - [ ] <passo de tela, ou comportamento observável se não houver tela>
 
 Título: `git.pr_title_template`. Sem menção a IA.
+
+Entregar no chat: cerca do título, cerca do corpo. Nada de prosa solta.
 
 ## Comentário de entrega (se o gancho estiver ligado)
 

@@ -2,11 +2,11 @@
 name: akp-git
 description: >-
   Use quando o usuário pedir commit, PR, cherry-pick, branch, akp-git,
-  abrir pull request, ou propagar fix entre ambientes; quando akp-implement
-  for iniciar Task ou aplicar padrão (checkout da branch de trabalho);
-  ou quando o commit estiver prestes a ocorrer em main/develop/base, ao
-  preencher descrição de PR, ou quando aparecer Co-authored-by de
-  Cursor/Copilot.
+  abrir pull request, descrição de PR, resumo copiável, ou propagar fix
+  entre ambientes; quando akp-implement for iniciar Task ou aplicar
+  padrão (checkout da branch de trabalho); ou quando o commit estiver
+  prestes a ocorrer em main/develop/base, ao preencher descrição de PR,
+  ou quando aparecer Co-authored-by de Cursor/Copilot.
 ---
 
 # AKP — Git (branch, commit, PR, cherry-pick)
@@ -19,6 +19,40 @@ Paths via registry / profile. Playbooks opcionais em
 Padrão empresa de gitflow: `{standards}/gitflow/` se `paths.standards` existir.
 Receita de mensagem/PR: [commit-pr.md](commit-pr.md).
 Guard mecânico: `{engine_root}/skills/akp-git/scripts/git_guard.py`.
+
+## Descrições geradas (obrigatório)
+
+As descrições quando forem geradas SEMPRE devem ser em modelo copiável.
+
+1. **Primeiro** o bloco que o usuário cola (cerca markdown). Sem prefixo, sem
+   `## Git`, sem comentário ao redor **dentro** da cerca.
+2. Título e corpo em blocos **separados** (dois fences), para colar no campo
+   Title e no campo Description.
+3. Relatório operacional (`## Git`, branch, guard) só **depois**, se o fluxo
+   pedir. Nunca misturar com o texto colável.
+
+A descrição do PR é **produto**, não técnica: qualquer pessoa lê e entende a
+especificação do que foi feito. Quem quiser o técnico olha o código alterado.
+
+| Artefato | Voz | Modelo |
+|---|---|---|
+| Descrição / resumo de PR | Produto / especificação | Copiável (sempre) |
+| Como testar (slot do template) | Passos de tela, o que o usuário vê | Copiável |
+| Commit (subject + corpo) | Porquê + resumo da atividade | HEREDOC no git; se o usuário pediu o texto, também copiável |
+| Comentário de entrega (tracker) | Técnica simples: causa → correção → efeito | Ver [commit-pr.md](commit-pr.md) |
+| Relatório `## Git` | Operação | Fora da cerca |
+
+**PR — deve ter:** o que o usuário passa a poder fazer; o que mudou na jornada;
+o que ficou de fora (em linguagem de negócio).
+
+**PR — proibido:** path, componente, token, DTO, Orval, stack, SHA, comando de
+build, nome de classe, “Figma 9491:…”, checklist de arquivos. Isso está no diff.
+
+**PR sem jornada de usuário** (IaC/Helm, lib, backend interno, bump de
+dependência, o próprio engine): não inventar jornada. Descrever o **efeito
+operacional** em linguagem simples (o que passa a funcionar, para quem, o que
+deixa de quebrar). "Como testar" = comportamento observável (endpoint, log,
+deploy, job), sem path nem comando de build.
 
 ## Persona
 
@@ -193,9 +227,12 @@ python3 {engine_root}/skills/akp-git/scripts/git_guard.py find-pr-template
 |---|---|
 | path | Preencher **esse** markdown (manter headings). Não substituir por Summary genérico. |
 | vários arquivos | Preferir `default.md`; se ambíguo → perguntar. |
-| `none` | Playbook `git/commit-pr.md`; senão Summary + Test plan. |
+| `none` | Playbook `git/commit-pr.md`; senão Descrição (produto) + Como testar. |
 
 Título: `git.pr_title_template`. Target = branch-base do gitflow.
+
+Depois de redigir: **mostrar só o modelo copiável** (cerca do título + cerca do
+corpo). Não entregar a descrição em prosa solta no chat. Voz: produto.
 
 ## Comentário de entrega (gancho)
 
@@ -248,7 +285,8 @@ A sonda MCP é por **nome de tool**, não namespace (`namespace_hint` desempata)
 - `github`: `gh pr create` se disponível.
 - outro / omitido: perguntar como o time abre PR. Não inventar host.
 
-Corpo: saída de `find-pr-template` (ver acima). Sem menção a IA no título/corpo.
+Corpo: saída de `find-pr-template` (ver acima), voz de produto, modelo
+copiável. Sem menção a IA no título/corpo.
 
 ## Cherry-pick / multi-ambiente
 
@@ -261,6 +299,9 @@ Quando o gitflow tem **uma branch por ambiente**:
 4. Nunca assumir que merge num ambiente sobe sozinho para os outros.
 
 ## Saída
+
+Se o pedido for descrição / resumo / PR: **comece pelos fences copiáveis**.
+O bloco abaixo é apêndice operacional.
 
 ```
 ## Git
@@ -320,7 +361,7 @@ template: <path | none>
 | “Amend na base não é commit novo” | Amend na base é commit na base. Proibido. |
 | “O harness injeta Co-authored-by sozinho” | Por isso o assert pós-commit é obrigatório. Strip antes do push. |
 | “O subject já resume” | Corpo obrigatório: o que foi feito na atividade. |
-| “PR sem template, invento Summary” | Rodar `find-pr-template` primeiro. Fallback só se `none`. |
+| “PR sem template, invento Summary técnico” | `find-pr-template`. Fallback produto + cerca copiável. |
 | “Não opera Git, implement só código” | Portão 0 é iniciar atividade. Sem checkout resolvido, não implementa. |
 | “Branch-base no STACK já basta” | Base ≠ branch de trabalho. |
 | “Já estou numa feat, segue” | Só se o nome contém a key desta atividade. |
