@@ -13,9 +13,12 @@ description: >-
 
 Skill de **artefatos de smoke HTTP**. Não implementa código. Não refine história.
 
-Paths via profile: `paths.api_smoke` (default `postman`), `paths.activities`,
-`paths.standards`. Playbook opcional: `{context_root}/.akp/playbooks/postman.md`.
-Padrão empresa: `{standards}/postman.md` se existir.
+Paths via registry / profile (`--context` / `AKP_CONTEXT` / `~/.akp/config.yml`):
+`paths.api_smoke` (default `postman`), `paths.activities`, `paths.standards`.
+Falha de configuração: registry inexistente → **`akp-init`**; qualquer outro
+erro → **`akp-config check`**. Playbook opcional:
+`{context_root}/.akp/playbooks/postman.md`. Padrão empresa:
+`{standards}/postman.md` se existir.
 
 ## Persona
 
@@ -73,16 +76,17 @@ pedido
 
 ### Modo A
 
-1. Confirmar domínio (`INDEX.md`) e ticket.
-2. Domínio ausente → criar pasta + linha no INDEX (nome do contrato/API, não genérico).
+1. Confirmar domínio (`{api_smoke}/INDEX.md`) e ticket.
+2. Domínio ausente → criar pasta + linha no `{api_smoke}/INDEX.md` (nome do contrato/API, não genérico).
 3. Ler OpenAPI / controller do repo (`STACK.md` ou `{repos_root}/<app>/`).
-4. Estender/criar a collection (Sanity, happy path, 4xx da HU).
+4. Estender/criar a collection (Sanity, happy path, 4xx da história/demanda).
 5. CURLS canônico + delta da atividade.
 6. Relatar paths + como importar (1 arquivo).
 
 ### Modo B
 
-Collection já existe? Senão → Modo A. Delta = ponteiro + slice da HU.
+Collection já existe? Senão → Modo A. Delta = ponteiro para a collection do
+domínio + slice de `curl` da história/demanda em `{activities}/<TICKET>/CURLS.md`.
 
 ### Modo C
 

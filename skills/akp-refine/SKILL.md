@@ -95,7 +95,7 @@ Depois de mapear o fluxo (passo 5):
    Não inventar código, não refinar “no escuro”, não seguir para TASKS
    como se o repo existisse.
 4. Se todos existem: gravar
-   `{activities}/<ID>/<ID>.code-workspace` (VS Code/Cursor). Pastas:
+   `{activities}/<ID>/<ID>.code-workspace` (workspace multi-root). Pastas:
    **(1) só `{activities}/<ID>/`** + **(2) um clone por CHANGE/READ**.
    **Proibido** incluir `{context_root}` (corpus inteiro: `docs/`,
    `atividades/` pai, outras atividades, `padroes/`, `graph/`).
@@ -180,8 +180,9 @@ a Task. Objetivo: apoiar a decisão do humano, não instalar coisa.
 
 1. Domínio técnico da Task: stack do repo (`STACK.md`), o que a Task altera
    (componente Angular, teste E2E, IaC, API Nest, a11y, …).
-2. Casar primeiro com as skills **já disponíveis no harness** (lista da sessão;
-   fallback: `ls ~/.agents/skills ~/.claude/skills ~/.cursor/skills`).
+2. Casar primeiro com as skills **já disponíveis no agente atual** (lista da
+   sessão; fallback: diretórios locais de skills como `~/.agents/skills`,
+   `~/.claude/skills`, `~/.cursor/skills`, etc.).
 3. Nenhuma instalada cobre → buscar no catálogo público: `npx skills find <termos>`.
    Critérios: preferir 1K+ instalações e fonte conhecida. Sem `npx` → pular a
    busca e dizer isso.
@@ -218,7 +219,7 @@ Ordem fixa:
 1. **Primeira pasta:** somente `{activities}/<ID>/` (artefatos desta atividade). Nome = ID. Path absoluto expandido.
 2. **Demais:** um clone por CHANGE e READ. Paths absolutos expandidos.
 
-**Não entra no workspace:** `{context_root}`, `docs/`, `atividades/` (pai), outra pasta de atividade, `padroes/`, `graph/`, viewer. Corpus se consulta com `akp-knowledge` (`--context`), não montando o contexto como pasta. Montar o corpus inteiro (ex. cerc-context) polui o agente com todas as atividades e o knowledge — é defeito, não atalho.
+**Não entra no workspace:** `{context_root}`, `docs/`, `atividades/` (pai), outra pasta de atividade, `padroes/`, `graph/`, viewer. Corpus se consulta com `akp-knowledge` (`--context`), não montando o contexto como pasta. Montar o corpus inteiro polui o agente com todas as atividades e o knowledge — é defeito, não atalho.
 
 ## Saída
 

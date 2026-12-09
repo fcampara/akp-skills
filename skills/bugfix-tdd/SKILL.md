@@ -22,8 +22,10 @@ Tratar como sintoma, stack, curl, screenshot ou módulo se não estiver vazio.
 Harness: [adapters.md](adapters.md). Instalação: [INSTALL.md](INSTALL.md).
 
 Canónico: `{engine_root}/skills/bugfix-tdd/` (clone AKP). Não usa corpus
-por omissão. **Não fecha** sem nome de **projeto** e post-mortem no engine
-([templates/postmortem.md](templates/postmortem.md)).
+por omissão. **Post-mortem é sob demanda**: ao fechar o ciclo, **perguntar**
+se o usuário quer gerar ([templates/postmortem.md](templates/postmortem.md))
+e, se confirmado, gravar na pasta AKP do projeto (`{context_root}/docs/bugfix-postmortems/`),
+**nunca** em `{engine_root}`.
 
 ## Princípios (não negociáveis)
 
@@ -39,14 +41,14 @@ por omissão. **Não fecha** sem nome de **projeto** e post-mortem no engine
 10. **Diagnosticabilidade** — etapa invisível **é** bug técnico. [observability-consult.md](observability-consult.md).
 11. **UX** — «o que acontece se esta operação nunca retornar?»
 12. **Separar trabalhos** — correção vs mitigação vs observabilidade; não mascarar.
-13. **tsc/lint/review bots** — Gate 0 / overlay. Default Seagende-like: operador; testes = agente.
+13. **tsc/lint/review bots** — seguir Gate 0 / overlay. Default: respeitar restrições do overlay para o operador; testes ficam com o agente.
 
 ```
 Reproduzir → evidências → hipóteses → validar → observabilidade →
 teste RED → correção/mitigação → UX/timeout → testes do cenário
 ```
 
-Skills de método (se existirem): `systematic-debugging`, `test-driven-development`, `verification-before-completion`.
+Skills auxiliares (se disponíveis no agente): depuração sistemática, TDD e verificação antes de concluir.
 
 ---
 
@@ -63,13 +65,13 @@ Fase 1 — Contexto
 - [ ] Reviewers de domínio se o overlay os exigir
 
 Fase 1.5 — Stack + consulta
-- [ ] Skill(s) de stack lidas (speech-map 1–4 ficheiros)
+- [ ] Skill(s) de stack lidas (1–4 arquivos de referência da stack tocada)
 - [ ] Consulta crítica read-only; hipóteses validadas no código
 
 Fase 1.6 — Confiança + UX
 - [ ] confirmada | provável | inconclusiva
 - [ ] Inconclusivo / etapa invisível → observabilidade
-- [ ] Utilizador não fica preso indefinidamente
+- [ ] Usuário não fica preso indefinidamente
 
 Fase 2 — TDD
 - [ ] Nível mais baixo que reproduz; RED observado; GREEN mínimo
@@ -83,9 +85,9 @@ Fase 3 — Fecho
 Fase 3.5 — E2E
 - [ ] Avaliado; criado/estendido ou skip justificado
 
-Fase 4 — Projeto + post-mortem (AKP)
+Fase 4 — Projeto + post-mortem (sob demanda)
 - [ ] Projeto nomeado (overlay / contexto / repo / pergunta)
-- [ ] Post-mortem gravado em docs/bugfix-postmortems/<projeto>/
+- [ ] Perguntar ao usuário se deseja gerar post-mortem (se sim: `{context_root}/docs/bugfix-postmortems/`)
 ```
 
 ---
@@ -93,6 +95,8 @@ Fase 4 — Projeto + post-mortem (AKP)
 ## Fase 1 — Contexto
 
 Ver [agent-discovery.md](agent-discovery.md). Reproduzir com a condição **mínima** (request, UI, tenant, campo omitido). Logs de prod: procedimento do overlay.
+
+Se o sintoma envolver fluxo entre serviços (evento, fila, chamada HTTP entre apps) **e** o projeto tiver contexto AKP registrado, consultar `akp-knowledge` (`flow --id svc:<app>`) antes de varrer outros repos; sem contexto registrado, seguir normalmente sem corpus.
 
 Perguntar (máx. 5) só se AGENT/spec/código **não** fecharem o comportamento, o dono do fix ou o tipo de teste.
 
@@ -102,7 +106,7 @@ Perguntar (máx. 5) só se AGENT/spec/código **não** fecharem o comportamento,
 
 [stack-consult.md](stack-consult.md) · [evidence-diagnosis.md](evidence-diagnosis.md)
 
-| Classificação | Acção |
+| Classificação | Ação |
 |---------------|--------|
 | Confirmada | TDD da correção |
 | Provável | Não tratar como fato; observabilidade/mitigação rotulada |
@@ -117,6 +121,13 @@ NENHUMA CORREÇÃO DE APP SEM TESTE FALHANDO ANTES
 ```
 
 Se já escreveu o fix: reverter, RED, reaplicar o mínimo.
+
+**Delegação opcional (`role: tdd`):** se uma skill de TDD estiver instalada no
+agente (ver `{engine_root}/skills/recommended.yml`, ex.: `tdd`), delegar a ela
+**somente** a mecânica **RED → GREEN → REFACTOR** desta fase. Fronteira:
+`bugfix-tdd` continua dono de triagem, evidência/confiança, observabilidade,
+UX, E2E e post-mortem. Se não estiver instalada, seguir o protocolo mínimo
+abaixo (não bloquear nem instalar sem pedido).
 
 [testing-matrix.md](testing-matrix.md). Comando = Gate 0.
 
@@ -146,10 +157,7 @@ Aceite: teste (ou skip IaC) cobre o cenário; stack review sem o agente inventar
 
 ---
 
-## Fase 4 — Projeto + post-mortem (obrigatória)
-
-O ciclo **não** está concluído sem os dois. Isto é estrutura do engine AKP,
-não changelog de produto.
+## Fase 4 — Projeto + post-mortem (sob demanda)
 
 ### Projeto
 
@@ -163,25 +171,25 @@ Nome canónico (slug). Resolver nesta ordem; **parar e perguntar** se vazio:
 Não inventar `cerc` nem outro produto. Um ticket (`DEP-1234`) **não** é o
 projeto.
 
-### Post-mortem
+### Post-mortem (somente se solicitado)
 
-Quando houve correção, mitigação ou instrumentação: **sempre** criar o
-ficheiro. Se o ciclo parou só em triagem sem patch: ainda assim gravar um
-post-mortem curto (`nada corrigido` + porquê) se o operador pediu fechar
-o ciclo; senão o nome do projeto vai só na resposta.
+**Não** gerar post-mortem automaticamente. Ao concluir o ciclo, **perguntar
+ao usuário** se deseja gerar o post-mortem (salvo se ele já tiver pedido
+explicitamente).
 
-Path (fuso America/Sao_Paulo):
+Se o usuário confirmar, gravar na **pasta AKP do projeto apontado** — **nunca**
+no repositório do engine (`{engine_root}`):
 
 ```
-{engine_root}/docs/bugfix-postmortems/<projeto>/YYYY-MM-DD-HH-mm-<slug>.md
+{context_root}/docs/bugfix-postmortems/YYYY-MM-DD-HH-mm-<slug>.md
 ```
 
-`engine_root`: `~/.akp/config.yml` → senão `plugin_root` do hook. Ler
-[templates/postmortem.md](templates/postmortem.md) e preencher. Um ficheiro
-por ocorrência. Sem PII/secrets.
+Resolução de `{context_root}`:
+1. Contexto correspondente ao `<projeto>` em `~/.akp/config.yml` (`contexts[].context_root`)
+2. Se não estiver registrado em `~/.akp/config.yml`: perguntar ao usuário o caminho do contexto AKP do projeto (ex.: `~/projects/context/<projeto>`) antes de gravar
 
-Índice: `{engine_root}/docs/bugfix-postmortems/README.md`. Sem o ficheiro
-de post-mortem, não declarar “pronto”.
+Fuso: America/Sao_Paulo. Ler [templates/postmortem.md](templates/postmortem.md)
+e preencher. Um arquivo por ocorrência. Sem PII/secrets.
 
 ---
 
@@ -192,7 +200,7 @@ de post-mortem, não declarar “pronto”.
 <slug>
 
 ## Post-mortem
-`docs/bugfix-postmortems/<projeto>/<ficheiro>` | pendente (ciclo não fechou)
+`{context_root}/docs/bugfix-postmortems/<ficheiro>` | não solicitado (perguntar ao usuário se deseja gerar)
 
 ## Diagnóstico
 - Classificação: confirmada | provável | inconclusiva
@@ -216,7 +224,7 @@ de post-mortem, não declarar “pronto”.
 
 ## UX / async
 - Timeout / cancel / retry:
-- Utilizador preso indefinidamente? [não / sim → gap]
+- Usuário preso indefinidamente? [não / sim → gap]
 
 ## Garantia E2E
 - criado/estendido **ou** skip justificado
@@ -243,7 +251,8 @@ de post-mortem, não declarar “pronto”.
 - Correr tsc/lint/validation/review-bot contra o overlay
 - Aceitar sub-agente sem validar no código
 - Fechar sem nome de projeto
-- Fechar com correção e sem post-mortem no engine
+- Gerar post-mortem sem perguntar / sem solicitação do usuário
+- Gravar post-mortem no engine (`{engine_root}`) em vez da pasta AKP do projeto (`{context_root}`)
 - Inventar o slug do projeto
 - Colar secrets/PII no post-mortem
 

@@ -51,7 +51,8 @@ Ordem (para no bloco que impede o próximo):
 3. **Contexto** — `--context` → `AKP_CONTEXT` → registry. 0 contextos ou 2+ sem default = aviso.
 4. **Profile** — schema, campos não preenchidos (aviso), `paths.*` existem, chaves desconhecidas (aviso).
 5. **Packs** — lista ativa (profile `packs:` ou `packs.yml`), cada uma com `pack.yml`.
-6. **Capabilities** — `cli` declarados no `PATH`. MCP: conferir pelas tools do harness e reportar; o script não enxerga MCP.
+6. **Capabilities** — `cli` declarados no `PATH`. MCP: conferir pelas tools do agente atual e reportar (o script não enxerga MCP); se o agente não suportar MCP, reportar `n/a — agente sem MCP`.
+7. **Skills recomendadas (opcional)** — `{engine_root}/skills/recommended.yml` lista skills externas opcionais por papel (ex.: `tdd`). Se o usuário pedir revisão de skills, mostrar o que está ausente + `install_cmd` — nunca instalar sem confirmação explícita.
 
 Exit `0` sem erro (avisos não falham); `1` com erro.
 

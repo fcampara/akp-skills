@@ -4,7 +4,7 @@ Alinhar o fix à stack do **workspace** e obter leitura crítica **antes** de es
 
 ## 1. Rotear para a skill de stack
 
-Escolher pela origem do bug. Skills **só se existirem** no ambiente (global ou repo). Não abrir pastas `context/` inteiras — `speech-map` → 1–4 ficheiros.
+Escolher pela origem do bug. Skills **só se existirem** no ambiente (global ou repo). Não abrir pastas `context/` inteiras — ler apenas 1–4 arquivos de referência relevantes da stack.
 
 | Origem típica | Skill (se existir) |
 |---------------|-------------------|

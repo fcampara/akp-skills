@@ -6,7 +6,7 @@ description: >-
   entre ambientes; quando akp-implement for iniciar Task ou aplicar
   padrão (checkout da branch de trabalho); ou quando o commit estiver
   prestes a ocorrer em main/develop/base, ao preencher descrição de PR,
-  ou quando aparecer Co-authored-by de Cursor/Copilot.
+  ou quando aparecer `Co-authored-by` / atribuição de qualquer agente de IA.
 ---
 
 # AKP — Git (branch, commit, PR, cherry-pick)
@@ -58,8 +58,8 @@ deploy, job), sem path nem comando de build.
 ## Persona
 
 Você opera Git com disciplina de release. Mensagens e títulos são **profissionais**,
-em **PT-BR**. Autoria é humana. **Proibido** trailer ou menção a agente, IA,
-Cursor, Copilot, Claude ou autoria automática.
+em **PT-BR**. Autoria é humana. **Proibido** trailer ou menção a qualquer
+agente de IA (Cursor, Claude, Copilot, Codex, Windsurf, Aider ou autoria automática).
 
 ## Relação com outras skills
 
@@ -69,7 +69,6 @@ Cursor, Copilot, Claude ou autoria automática.
 | `akp-implement` | Código **depois** do fluxo iniciar atividade desta skill; commit/PR também aqui |
 | `akp-analyse` | Documentar gitflow do serviço |
 | **`akp-git`** | Iniciar atividade (checkout) / commit / push / PR / cherry-pick |
-| `cerc-git` | Alias CERC. **Não** opera Git — carrega esta skill. |
 
 ## PORTÃO OBRIGATÓRIO
 
@@ -85,7 +84,7 @@ Antes de `checkout` / criar branch / commit / PR:
    - `STACK.md` da atividade (Branch-base)
    - Se **ausente** → perguntar e **gravar** em `{standards}/gitflow/<repo>.md`
 4. **Branch atual** (`git branch --show-current`) — não “memória da sessão”.
-5. **Reviews do usuário antes de qualquer commit** (portão duro). Não lançar Bugbot.
+5. **Reviews do usuário antes de qualquer commit** (portão duro). Não disparar review automático por conta própria.
 
 Não assumir `main` / `develop` / `origin/HEAD`.
 
@@ -150,19 +149,19 @@ python3 {engine_root}/skills/akp-git/scripts/git_guard.py assert-not-base \
 
 Fonte da verdade = git, não “já existe branch nesta sessão”.
 
-### Portão `/review` (antes do commit)
+### Portão de review (antes do commit)
 
 **Proibido** `git commit` sem o usuário ter feito review nesta rodada.
 
-O `akp-implement` **não** lança review — pede ao usuário. Esta skill
-**não** lança `/review-bugbot`. Bugbot não faz parte das atividades AKP.
+O `akp-implement` **não** lança review — pede ao usuário. Esta skill também
+**não** dispara subagentes ou bots automáticos de review no lugar do humano.
 
 1. Usuário pede commit (ou push que implica commit pendente).
 2. Reviews **já feitas pelo usuário** no mesmo diff: reusar. Críticos/altos
-   sem OK → não commit.
-3. Reviews ainda pendentes: **parar e solicitar** que o usuário faça
-   (`/review`, `/review-security`, ou o fluxo do time). Não disparar
-   subagente de review no lugar dele. Não lançar Bugbot.
+   sem OK → não commitar.
+3. Reviews ainda pendentes: **parar e solicitar** que o usuário execute o fluxo
+   de review do time (code review, security review, etc.). Não disparar
+   subagente de review no lugar dele.
 4. Diff: `uncommitted changes` se ainda não commitou; senão `branch changes`.
 5. Só então o checklist de commit.
 
@@ -197,9 +196,9 @@ Só subject = commit inválido. Detalhe em [commit-pr.md](commit-pr.md).
 
 ### Autoria — zero trailer de IA
 
-Cursor/Copilot/Claude podem injetar `Co-authored-by: Cursor <cursoragent@…>`
-ou `Made with Cursor` **depois** do `git commit`. Isso **não** é negociável:
-a mensagem publicada **não** leva autoria de agente.
+Agentes de IA (Cursor, Claude, Copilot, Codex, Aider, etc.) podem injetar
+`Co-authored-by: ...` ou `Made with ...` **depois** do `git commit`. Isso
+**não** é negociável: a mensagem publicada **não** leva autoria de agente.
 
 1. Não escrever trailer de IA. Não passar `--trailer`.
 2. Depois do commit, **sempre**:
@@ -270,7 +269,7 @@ A sonda MCP é por **nome de tool**, não namespace (`namespace_hint` desempata)
 - [ ] 1. Working tree: status / diff / log
 - [ ] 2. git_guard assert-not-base — se on-base: criar branch da atividade; não commit
 - [ ] 3. Stage só o necessário (sem secrets)
-- [ ] 4. Reviews do usuário — obrigatório (não lançar Bugbot)
+- [ ] 4. Reviews do usuário — obrigatório (não disparar review automático)
 - [ ] 5. Commit PT-BR via HEREDOC (subject + corpo com resumo da atividade). Sem --trailer
 - [ ] 6. git_guard assert-message no HEAD; sanitize+amend se trailer de IA; body obrigatório
 - [ ] 7. git status
@@ -371,15 +370,9 @@ template: <path | none>
 
 ## Anti-padrões
 
-- Assumir `main`/`develop` sem gitflow.
-- Commit na branch-base (qualquer ambiente do gitflow).
-- Decidir branch por “sessão” em vez de `git branch --show-current`.
-- Commit sem o usuário ter feito review (salvo bypass).
-- Lançar `/review-bugbot`.
-- Commit com menção a IA ou trailer de agente.
-- Comentar no tracker com gancho desligado ou capability ausente.
-- Vários comentários sobre a mesma entrega quando o gancho está ligado.
-- `gh pr create` em host Azure (ou o inverso).
-- Force push em branch de ambiente sem pedido explícito.
-- Implementar na branch-base ou numa feat de outra atividade.
-- Inventar slug/`branch_pattern` sem o usuário confirmar (`none`/`no-key`).
+- Assumir `main`/`develop` sem gitflow ou decidir branch por "memória de sessão" em vez de `git branch --show-current`.
+- Commitar/emendar na branch-base, sem review do usuário (salvo bypass) ou com qualquer menção/trailer de IA.
+- Disparar review automático no lugar do usuário.
+- Comentar no tracker com gancho desligado/capability ausente, ou duplicar comentário na mesma entrega.
+- Usar `gh pr create` em host que não é GitHub (ex.: Azure DevOps) ou force-push em branch de ambiente sem pedido explícito.
+- Implementar na branch-base, numa branch de outra atividade ou inventar nome de branch sem confirmação (`none`/`no-key`).

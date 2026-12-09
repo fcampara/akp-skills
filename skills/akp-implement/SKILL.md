@@ -4,11 +4,11 @@ description: >-
   Executa Tasks geradas pelo akp-refine (AGENT.md / TASKS.md / STACK.md) ou
   audita/aplica padrões do contexto em repos de produto. Antes de escrever
   código (Task ou aplicar padrão), carrega akp-git para identificar e fazer
-  checkout da branch de trabalho. Após implementar, revisa impacto em
-  fluxos e **solicita que o usuário faça as reviews**. Não lança
-  /review-bugbot nem /review-security. Use quando o usuário pedir
-  implementar Task, executar AGENT.md da atividade, aplicar padrão, ou
-  akp-implement. Complementa akp-refine, akp-git e akp-knowledge. Não commit.
+  checkout da branch de trabalho.   Após implementar, revisa impacto em fluxos e **solicita que o usuário faça as
+  reviews**. Não dispara automaticamente subagentes ou ferramentas de code
+  review / security review. Use quando o usuário pedir implementar Task,
+  executar AGENT.md da atividade, aplicar padrão, ou akp-implement. Complementa
+  akp-refine, akp-git e akp-knowledge. Não commit.
 ---
 
 # AKP — Implement (execução + padrões)
@@ -97,17 +97,17 @@ Após **qualquer** mudança de código (Modo A ou B aplicado), antes de “pront
 
 ### 1) Reviews — o usuário faz
 
-**Proibido** lançar `/review-bugbot`, `/review-security` ou subagente de
-review. Bugbot **não** faz parte das atividades AKP.
+**Proibido** disparar automaticamente subagentes ou ferramentas de code review /
+security review (como bots de review do agente ou equivalentes).
 
-No relatório final, **solicitar** que o usuário rode as reviews
-(`/review`, `/review-security`, ou o fluxo do time) **antes** de pedir
-commit. `akp-git` não commit enquanto isso estiver pendente, salvo
-bypass explícito (`skip review` + motivo em ROADMAP/PV).
+No relatório final, **solicitar** que o usuário execute o fluxo de review do
+time (code review, security review, etc.) **antes** de pedir commit. O `akp-git`
+não commita enquanto isso estiver pendente, salvo bypass explícito (`skip review`
++ motivo registrado em `ROADMAP`/`PV`).
 
-Se o usuário **nesta rodada** pedir `/review-security` (ou outro review
-**exceto Bugbot**), executar só o que pediu. **Nunca** lançar
-`/review-bugbot` a partir desta skill — isso o usuário faz, se quiser.
+Se o usuário **nesta rodada** pedir explicitamente uma revisão específica (ex.:
+security review), executar **somente** o que ele pediu. Nunca disparar bots
+automáticos de review por conta própria a partir desta skill.
 
 ### 2) Impacto em regras e fluxos
 
@@ -127,7 +127,7 @@ Lacuna opaca → PV ou `akp-analyse`, não inventar.
 | 2b | Task ou aplicar padrão: sem `akp-git` iniciar atividade resolvido → parar. Auditoria Modo B dispensa |
 | 3 | PV `dev` aberto que cobre a mudança → parar ou PV explícito |
 | 4 | Modo B: auditar antes de reescrever em massa |
-| 5 | Pós-impl: impacto; **pedir** reviews ao usuário. Não lançar Bugbot |
+| 5 | Pós-impl: impacto; **pedir** reviews ao usuário. Não disparar review automático |
 | 6 | Commit/PR → `akp-git`. Esta skill **não** commit |
 | 7 | Não alterar repos fora do STACK (A) / escopo confirmado (B) |
 
@@ -143,7 +143,7 @@ Lacuna opaca → PV ou `akp-analyse`, não inventar.
 - [ ] 5. Testes
 - [ ] 6. ROADMAP / padrões
 - [ ] 7. impacto de fluxo
-- [ ] 8. Solicitar reviews ao usuário (não lançar Bugbot / security)
+- [ ] 8. Solicitar reviews ao usuário (não disparar review/security automático)
 - [ ] 9. Relatar; handoff akp-git se pedirem commit **depois** das reviews
 ```
 
@@ -167,8 +167,8 @@ contexto: <name>
 <comandos + resultado>
 
 ## Reviews
-Não lançadas pelo agente. **Faça as reviews agora** (`/review`,
-`/review-security`, ou o fluxo do time) antes de pedir commit.
+Não lançadas pelo agente. **Faça as reviews agora** (code review, security
+review ou o fluxo do time) antes de pedir commit.
 - impacto regras/fluxos: …
 
 ## Artefatos atualizados
@@ -186,8 +186,7 @@ ROADMAP / AGENT / standards / nenhum
 - “Corrigir tudo” sem auditoria (Modo B).
 - Instalar skill sugerida (ou candidata) sem confirmação explícita do humano.
 - Declarar pronto sem **pedir** as reviews ao usuário.
-- Lançar `/review-bugbot` (Bugbot não faz parte do AKP).
-- Lançar `/review-security` sozinho no pós-impl.
+- Disparar automaticamente ferramentas/subagentes de code review ou security review no pós-impl.
 - Ignorar impacto em fluxo.
 - Commitar sem pedido.
 - Expandir Task porque “faz sentido”.
