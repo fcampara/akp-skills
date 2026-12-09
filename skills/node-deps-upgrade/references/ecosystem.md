@@ -1,6 +1,10 @@
-# Fase 7 — inventário de ficheiros do ecossistema
+# Ecossistema — inventário de ficheiros
 
-Ler na Fase 7. Procurar versões, comandos, flags e plugins **quando o ficheiro existir**. Não inventar path.
+Ler na Fase 7 (plano + ecossistema + baseline). Procurar versões, comandos, flags e plugins **quando o ficheiro existir**. Não inventar path.
+
+Security audit de dependências: ver [security-audit.md](security-audit.md) (Fase 4).
+Overrides / resolutions: ver [overrides.md](overrides.md) — revalidar se ainda necessários.
+Imagens Docker (`FROM`, `image:`, ARGs): ver [docker-images.md](docker-images.md) — obrigatório na Fase 7.
 
 ## Ambiente
 
@@ -32,9 +36,11 @@ Ler na Fase 7. Procurar versões, comandos, flags e plugins **quando o ficheiro 
 
 - `Dockerfile`
 - `Dockerfile.*`
+- `**/Dockerfile` (ex. `apps/keycloak/Dockerfile`)
 - `docker-compose.yml` / `docker-compose.yaml`
 - `compose.yml` / `compose.yaml`
 - `.devcontainer/*`
+- Procedimento completo de pins/scan: [docker-images.md](docker-images.md)
 
 ## CI/CD
 

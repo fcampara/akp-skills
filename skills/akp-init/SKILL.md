@@ -36,10 +36,10 @@ AGENT.md, git de produto ou Postman → redirecionar para a skill correspondente
          Sem apagar outras chaves. Expandir ~ ao validar o path.
 - [ ] 3. Se ~/projects/akp (ou o engine_root gravado) não existir:
          parar e pedir ao usuário o path do clone do engine. Não adivinhar.
-- [ ] 4. Instalar o plugin a partir **deste clone** (sem marketplace):
-         Cursor: Plugins → Install from folder → {engine_root}
-         Claude Code: `claude plugin link {engine_root}` (ou settings de plugin local)
-         Fallback: `{engine_root}/scripts/install.sh`
+- [ ] 4. Registrar as skills a partir **deste clone** (sem marketplace):
+         - Cursor: Plugins → Install from folder → `{engine_root}`
+         - Claude Code: `claude plugin link {engine_root}` (ou settings de plugin local)
+         - Outros agentes (Codex, Copilot, Windsurf, Cline, etc.): `{engine_root}/scripts/install.sh` (symlink para `~/.agents/skills/` etc.) ou leitura direta de `{engine_root}/skills/*/SKILL.md`
          Não apagar skills de terceiros.
 - [ ] 5. Se o registry não existir, criá-lo com engine_root (passo 2).
 - [ ] 6. Perguntar se deve registrar um contexto agora.
@@ -77,14 +77,8 @@ init **não** o preenche.
 ### Contexto existente (opcional)
 
 Se o usuário **confirmar** e **informar** o nome e os paths, registrar só a
-entrada no registry. Exemplo de placeholders (não assumir que existe um único
-contexto no mundo):
-
-```yaml
-contexts:
-  - name: <nome>
-    context_root: <path-do-corpus>
-```
+entrada `name` + `context_root` na lista `contexts[]` (formato acima). Não
+assumir que existe um único contexto no mundo.
 
 O `repos_root` que o usuário informar fica para o `akp-analyse` / preenchimento
 humano do profile — **não** escrever no esqueleto neste passo.

@@ -35,11 +35,12 @@ No **repo de produto**:
 Modelo: [templates/overlay.md](templates/overlay.md). Incluir `project:`.
 O núcleo faz Gate 0 e lê esse ficheiro. Não duplicar o workflow.
 
-## Post-mortem (obrigatório no fecho)
+## Post-mortem (sob demanda)
 
-Cada correção grava em `{engine_root}/docs/bugfix-postmortems/<projeto>/`.
-Ver [templates/postmortem.md](templates/postmortem.md). Sem projeto +
-ficheiro, o ciclo não fecha.
+Ao concluir o ciclo, a skill pergunta se o usuário deseja gerar o post-mortem.
+Quando solicitado, grava na pasta AKP do projeto apontado:
+`{context_root}/docs/bugfix-postmortems/YYYY-MM-DD-HH-mm-<slug>.md`
+(ver [templates/postmortem.md](templates/postmortem.md)). **Nunca** grava em `{engine_root}`.
 
 ## Verificar
 

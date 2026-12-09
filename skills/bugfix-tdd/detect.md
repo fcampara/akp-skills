@@ -16,7 +16,7 @@ Procurar **nesta ordem**; ler o **primeiro** que existir (e só esse, salvo o ov
 | 3 | `<workspace>/.agents/skills/bugfix-tdd/overlay.md` |
 | 4 | Docs locais: `CONTRIBUTING`, `ARCHITECTURE`, `AGENT.md` na raiz, rules de bugfix/changelog |
 
-Se **não** houver overlay: seguir só esta skill global. Não importar convenções Seagende/CERC/outro repo.
+Se **não** houver overlay: seguir só esta skill global. Não importar convenções de outros repos ou projetos.
 
 ## 2. Memória de domínio
 
@@ -51,7 +51,7 @@ Só se o bug **pode** ser runtime/deploy:
 | Overlay/rules: `tsc`/`lint`/`validation` = operador | Agente **não** corre esses comandos |
 | Sem essa regra | Agente pode correr typecheck/lint **só** se o operador pedir ou o cenário exigir e for barato |
 | Testes do cenário | Agente corre (TDD) no package certo |
-| Review bot (Bugbot, etc.) | Só se o operador pedir |
+| Review bot automático | Só se o operador pedir |
 
 ## 6. Excepção TDD (IaC / dashboards)
 

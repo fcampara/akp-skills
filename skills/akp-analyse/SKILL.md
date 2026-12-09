@@ -50,13 +50,13 @@ Um artefato, um template:
 
 | Artefato | Path | Template |
 |---|---|---|
-| Análise completa | `{knowledge}/analyses/<app>.md` | **packs ativos** → `python3 <pasta-desta-skill>/scripts/render.py --skill analyse --context {context_root}` (template desta skill + `report-section.md`); senão playbook `report-template.md`; senão [report-template.md](report-template.md) |
+| Análise completa | `{knowledge}/analyses/<app>.md` | **packs ativos** → `python3 {engine_root}/skills/akp-analyse/scripts/render.py --skill analyse --context {context_root}` (template desta skill + `report-section.md`); senão playbook `report-template.md`; senão [report-template.md](report-template.md) |
 
 `knowledge` = `{context_root}/{paths.knowledge}` (default `docs/architecture`).
 
 - Entendimento **completo** (todas as seções do template que tiverem evidência).
 - Sem evidência → omitir ou `Não encontrado.` — **proibido** inventar auth/cache/CORS/Circuit Breaker só porque o capítulo existe.
-- Núcleo obrigatório: **mapa de fluxo** (pack `pubsub-lib-app-setup` / playbook `flow-mapping.md` se existir).
+- Núcleo obrigatório: **mapa de fluxo** (packs ativos de fluxo / playbook `flow-mapping.md` se existirem).
 - Legado `analyses/<app>-full.md` / `mode: slim`: ao reanalisar, consolidar em `<app>.md` (enriquecer; não apagar conhecimento útil).
 
 ## Regras absolutas
@@ -123,11 +123,11 @@ Ausente = desligado. Não executar passo de empresa que não está no playbook.
 - Template efetivo do relatório:
 
 ```bash
-python3 <pasta-desta-skill>/scripts/render.py --skill analyse --context {context_root}
+python3 {engine_root}/skills/akp-analyse/scripts/render.py --skill analyse --context {context_root}
 ```
 
 Se não houver packs, usar o playbook `report-template.md` ou o template desta skill.
-- Packs desta fase **não** pedem Jira. `requires` vazio = nenhum MCP no preflight do analyse.
+- Packs desta fase **não** pedem tracker/ticket. `requires` vazio = nenhum MCP no preflight do analyse.
 
 ## PORTÃO OBRIGATÓRIO
 
@@ -195,34 +195,18 @@ de fechar o STACK.
          `from: api:<app>` (não só `svc → svc`). Viewer isola o front sem isso.
 - [ ] 3. Inventário estático (manifest, runtime pin, README, charts/, src/, CI)
 - [ ] 4. Detectar tipo da app (playbook flow-mapping se existir; senão pelo código)
-- [ ] 4b. Classificar `kind` + topologia (seção abaixo). Sem `kind` o analyse
-         está incompleto — `type: service` sozinho não descreve frontend/BFF.
-- [ ] 4c. RUNTIME K8s: se existir `kubernetes/`, `charts/`, Deployment/Ingress/Helm,
-         gravar na ficha `runtime` + `deploy_namespace` + `deploy_env`.
-         Fonte: manifest (`metadata.namespace`) > Helm values > Jenkins.
-         README só se não conflitar com o manifest. Sem namespace → lacuna
-         explícita, **não inventar**. Sem evidência de K8s → omitir o campo.
-- [ ] 5. MAPA DE FLUXO (obrigatório) — playbook flow-mapping.md se existir
-- [ ] 5b. Exposição HTTP/front — pack `http-proxy-routes` / playbook se existir.
-         Route Handler Next do mesmo processo ≠ nó `api:` (ver seção kind).
-- [ ] 6. IaC — pack `iac-multirepo` / playbook `iac.md` se existir: identificar plataforma → repo(s);
-         validar clone(s); cruzar Helm × mensageria; relacionar infra_repo na ficha
+-         validar clone(s); cruzar Helm × mensageria; relacionar infra_repo na ficha
 - [ ] 7. IaC/publisher/tópico ausente → solicitar repo/path (não inventar)
 - [ ] 8. Gerar relatório completo no template efetivo
-         (`<pasta-desta-skill>/scripts/render.py --skill analyse` se houver packs;
+         (`{engine_root}/skills/akp-analyse/scripts/render.py --skill analyse` se houver packs;
          senão playbook `report-template.md` ou o desta skill)
          — seções com evidência; omitir o sem achado
 - [ ] 8b. Enums — só se playbook enums-mapping.md existir
-- [ ] 8c. Erros — pack `errors-csv` / playbook errors-mapping.md se existir
-- [ ] 9. Knowledge write (akp-knowledge): services/ (`kind` + tags +
-         `deploy_namespace`/`deploy_env`/`runtime` se K8s), libs/
-         (filhos motor/components), topics/, databases/;
-         composição = `contains`; `owns` só API de produto;
-         arestas só em edges.yaml; seguir restrições do playbook (stack vs grafo)
+-         arestas só em edges.yaml; seguir restrições do playbook (stack vs grafo)
          Se estrutura mudou:
-         python3 <plugin_root>/skills/akp-knowledge/scripts/validate_knowledge.py \
+         python3 {engine_root}/skills/akp-knowledge/scripts/validate_knowledge.py \
            --context {context_root} --forbid-related &&
-         python3 <plugin_root>/skills/akp-knowledge/scripts/build_graph.py \
+         python3 {engine_root}/skills/akp-knowledge/scripts/build_graph.py \
            --context {context_root}
          validate emite WARN (exit 0) se `services/` sem `kind` **ou** serviço
          K8s sem `deploy_namespace` — preencher no analyse novo; não é falha

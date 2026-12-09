@@ -1,16 +1,23 @@
 ---
 name: akp-agent-md
 description: >-
-  Gera ou atualiza AGENT.md na raiz de um repo de produto a partir do analyse
-  completo (akp-analyse). Use quando o usuário pedir gerar AGENT.md, atualizar
-  AGENT.md, akp-agent-md, onboarding do repo, ou AGENT.md de produto. Não
-  misturar com akp-knowledge (retrieve/write) nem com AGENT.md da pasta de
-  atividade (akp-refine). Exige analyses/<app>.md.
+  Gera ou atualiza AGENTS.md (ou AGENT.md, configurável no profile/playbook) na
+  raiz de um repo de produto a partir do analyse completo (akp-analyse). Use
+  quando o usuário pedir gerar AGENTS.md/AGENT.md, atualizar AGENTS.md/AGENT.md,
+  akp-agent-md, onboarding do repo, ou guia de agente de produto. Não misturar
+  com akp-knowledge (retrieve/write) nem com AGENT.md da pasta de atividade
+  (akp-refine). Exige analyses/<app>.md.
 ---
 
-# AKP — AGENT.md de produto
+# AKP — AGENTS.md / AGENT.md de produto
 
-Skill **só** para gerar/atualizar `AGENT.md` na raiz de um repositório clonável.
+Skill **só** para gerar/atualizar o guia de agentes na raiz de um repositório
+clonável.
+
+**Nome do arquivo alvo (multi-agent):**
+1. Campo configurado no `profile.yml` (ex.: `agent_md.filename`) ou no playbook `agent-md.md`, se declarado.
+2. Se o repo alvo **já tiver** `AGENTS.md` ou `AGENT.md` versionado, preservar o nome existente (não duplicar).
+3. Default para repos novos: **`AGENTS.md`** (padrão multi-agent).
 
 **Não** é:
 - `akp-knowledge` (retrieve / enrich `docs/`)
@@ -41,7 +48,7 @@ Igual `akp-analyse`: `--context` / `AKP_CONTEXT` / `~/.akp/config.yml`.
 - [ ] 3. SE EXISTE → ler o analyse por completo. Opcional: akp-knowledge
          flow --id svc:<app> para URLs/fichas; código do repo ganha se o
          analyse estiver stale.
-- [ ] 4. Escrever AGENT.md na raiz do repo de produto.
+- [ ] 4. Escrever o arquivo alvo (`AGENTS.md` default, ou `AGENT.md` conforme regra de nome) na raiz do repo de produto.
 ```
 
 **Exceção libs** (pacote sem runtime: sem `Dockerfile` / charts / entrypoint):
@@ -55,42 +62,81 @@ Playbook pode apertar a exceção (ex.: família de libs internas).
 | Skill | Papel |
 |---|---|
 | `akp-analyse` | Pré-requisito: produz `analyses/<app>.md` |
-| `akp-knowledge` | Opcional: retrieve URLs/fichas; **não** gera AGENT.md |
-| `akp-refine` | `{activities}/<ticket>/AGENT.md` — outro artefato |
-| **`akp-agent-md`** | `AGENT.md` versionável no repo de produto |
+| `akp-knowledge` | Opcional: retrieve URLs/fichas; **não** gera `AGENTS.md`/`AGENT.md` |
+| `akp-refine` | `{activities}/<ticket>/AGENT.md` — outro artefato (prompt de história) |
+| **`akp-agent-md`** | `AGENTS.md` / `AGENT.md` versionável na raiz do repo de produto |
 
 ## Pipeline
 
 1. Ler `{knowledge}/analyses/<app>.md` (fonte primária).
-2. Cruzar manifesto, runtime pin, charts, src, README do repo alvo.
-3. Montar §3 **Repositórios relacionados** a partir do mapa de fluxo do analyse
-   + deps do manifesto + IaC citado. Se já existir `AGENT.md`, **preservar**
-   repos vinculados úteis cuja URL esteja confirmada.
-4. URLs: analyse/`repo_url` → `git remote` → `profile.git.url_template`
+2. Cruzar manifesto, runtime pin (`.nvmrc`, `engines`, `Dockerfile`, etc.),
+   charts, CI, `src/` e `README` do repo alvo — **código e manifesto ganham**
+   se o analyse estiver stale.
+3. Se o arquivo alvo (`AGENTS.md` / `AGENT.md`) **já existir**: auditar antes
+   de editar (identificar comandos/env/paths stale, seções ausentes e preservar
+   §3 + regras humanas válidas) e aplicar atualização direcionada.
+4. Montar §3 **Repositórios relacionados** como **uma tabela única** (ver
+   formato abaixo). Fontes de coleta, todas obrigatórias:
+   - mapa de fluxo do analyse (publishers, consumers, APIs chamadas);
+   - dependências do manifesto (libs internas do mesmo ecossistema);
+   - IaC/Helm citado (repo de infra da plataforma);
+   - `profile.git` / `profile.repos_root` quando listarem repos do projeto.
+   Preservar repos já listados no arquivo anterior cuja URL esteja confirmada.
+   Todo repo citado em qualquer fonte **deve** aparecer na tabela **ou** em §7
+   como lacuna (nunca some em silêncio).
+5. URLs: analyse/`repo_url` → `git remote` → `profile.git.url_template`
    (substituir `{org}`, `{project}`, `{repo}`). **Confirmar** project. Não inventar.
-5. Escrever artefato sem as proibições abaixo.
+   URL não confirmada → coluna `a confirmar`, nunca URL chutada.
+6. Validar o rascunho contra os **Critérios de qualidade** e **Proibições**
+   abaixo antes de gravar.
 
-## Proibições no `AGENT.md` versionado (CRÍTICO)
+### Formato obrigatório de §3
+
+| Repo | Tipo | Relação com este serviço | URL | Evidência |
+|---|---|---|---|---|
+| `<nome>` | produto \| lib \| infra \| front \| testes \| BFF | publica / consome / chama / usa como lib / deploya / testa | `<url ou a confirmar>` | `confirmado` (arquivo, tópico ou símbolo) \| `inferido` (fonte) |
+
+Regras da tabela:
+- **Tipo** e **Relação** são obrigatórios; sem um dos dois, o repo não entra.
+- `confirmado` = evidência no código, manifesto, Helm ou analyse. `inferido` = só README ou menção indireta; marcar e não tratar como fato.
+- Ordenar por tipo (produto → lib → infra → front → testes) e, dentro do tipo, por relação com o fluxo.
+- Separar **repos de produto** de **libs internas** e de **IaC/infra** só pelo campo `Tipo`, sem subtítulos extras.
+
+## Critérios de qualidade (auto-auditoria obrigatória)
+
+Antes de gravar, conferir os 6 critérios (omitir o que não tiver evidência —
+nunca inventar):
+
+| Critério | O que garantir |
+|---|---|
+| **Comandos acionáveis** | Build, dev, lint, typecheck e testes copy-paste, validados no manifesto/CI do repo |
+| **Ambiente e setup** | Versão de runtime (ex.: `.nvmrc`/Dockerfile) e env vars obrigatórias (só nomes, sem valores) |
+| Fluxo e repos | Como o serviço entra/sai (§2) e **tabela de §3 completa** (todo repo citado nas fontes listado ou marcado em §7, com tipo, relação, URL e evidência) |
+| **Gotchas reais** | Padrões não-óbvios, pegadinhas e restrições específicas do repo (nada de conselho genérico) |
+| **Atualidade** | Zero comando quebrado ou arquitetura desatualizada em relação ao código atual |
+| **Concisão** | Denso e escaneável; não repetir o que é óbvio na árvore de arquivos |
+
+## Proibições no arquivo versionado (CRÍTICO)
 
 | Proibido | Exemplos |
 |---|---|
 | Paths de máquina | `~/projects/...`, `/home/...` |
 | Corpus / context | `docs/architecture/...`, `analyses/...`, `retrieve_knowledge.py`, pasta de atividade |
 | Skills internas | nomes de skills do pipeline de conhecimento |
-| Secrets | PAT, tokens |
+| Secrets | PAT, tokens, valores reais de env |
 | IDs de grafo como campo | `svc:...`, `concept:...` em tabela (ok nomes humanos de serviço/tópico) |
 
 **Permitido:** URLs do git host do profile, tópicos/filas, paths relativos ao repo,
-comandos de build, Helm `charts/...`.
+comandos reais de build/test/lint, nomes de env vars, Helm `charts/...`.
 
 ## Esqueleto obrigatório
 
 Playbook pode substituir. Fallback:
 
 ```markdown
-# AGENT.md — <nome-do-repo>
+# <AGENTS.md | AGENT.md> — <nome-do-repo>
 
-Guia para agentes/devs neste repositório. Não inventar publisher, RN ou fluxo —
+Guia para agentes e devs neste repositório. Não inventar publisher, RN ou fluxo —
 cruzar com código, charts e repositórios relacionados abaixo.
 
 | Campo | Valor |
@@ -103,18 +149,22 @@ cruzar com código, charts e repositórios relacionados abaixo.
 ## 1) O que este serviço faz
 ## 2) Fluxo
 ## 3) Repositórios relacionados
-### Domínio …
-### Pipeline / entrada …
-### Libs …
-### Infra e testes …
-## 4) Stack e comandos (este repo)
+
+| Repo | Tipo | Relação com este serviço | URL | Evidência |
+|---|---|---|---|---|
+| … | … | … | … | … |
+## 4) Stack, ambiente e comandos (este repo)
+- Runtime / setup: <versão pinada, gerenciador, env vars obrigatórias>
+- Build / dev / lint / typecheck: <comandos copy-paste do manifesto/CI>
+- Testes: <comandos de unit/integração/E2E do repo>
 ## 5) Erros de domínio (se o analyse listar)
-## 6) Regras para o agente
+## 6) Regras e gotchas para o agente
+<convenções específicas do repo, pegadinhas reais, o que não fazer>
 ## 7) Lacunas conhecidas
 ```
 
-Mapear analyse → seções: resumo→§1; mapa fluxo→§2; deps/pubs→§3; stack→§4;
-erros de domínio→§5; riscos→§7.
+Mapear analyse → seções: resumo→§1; mapa fluxo→§2; deps/pubs→§3;
+stack/runtime/comandos/testes→§4; erros de domínio→§5; riscos→§7.
 
 **Não** incluir “mapa de código” (tabela path→arquivo) salvo o playbook pedir.
 Se um dispatcher/handler crítico precisar de âncora, cite **um** path no §1 ou §2.
@@ -123,17 +173,21 @@ Se um dispatcher/handler crítico precisar de âncora, cite **um** path no §1 o
 
 ```
 ## Agent-md
-<app> — <criado|atualizado|bloqueado>
+<app> — <criado|atualizado|bloqueado> (<AGENTS.md|AGENT.md>)
 contexto: <name>
 
 ## Fonte
-{knowledge}/analyses/<app>.md (e código do repo se cruzado)
+{knowledge}/analyses/<app>.md (e código/manifesto do repo cruzados)
 
 ## Repos vinculados
 - <contagem / grupos>
 
+## Qualidade
+- Comandos/testes validados no manifesto/CI: <sim | lacunas>
+- Stale corrigidos (se atualização): <lista ou n/a>
+
 ## Lacunas
-- <ausência de analyse | URLs não confirmadas | …>
+- <ausência de analyse | URLs não confirmadas | comandos/env não encontrados | …>
 ```
 
 Se bloqueado:
@@ -150,10 +204,10 @@ Próximo passo: akp-analyse em <app>; depois akp-agent-md.
 
 ## Anti-padrões
 
-- Gerar AGENT.md sem analyse full de microsserviço.
-- Colocar paths/skills/corpus no arquivo versionado.
+- Gerar `AGENTS.md`/`AGENT.md` sem analyse full de microsserviço.
+- Colocar paths locais, skills internas, corpus ou secrets no arquivo versionado.
 - Fundir com `{activities}/<ticket>/AGENT.md`.
+- Deixar repo citado em qualquer fonte fora da tabela de §3 e fora de §7.
+- Linha de §3 sem `Tipo`, `Relação` ou `Evidência`.
 - Esvaziar §3 e deixar só o próprio repo — o valor é o **mapa de repos**.
-- Apagar tabelas de repos do AGENT anterior sem evidência de que estavam erradas.
-- Inventar URL de git host.
-- Omitir **Namespace** no AGENT.md se o analyse tiver `deploy_namespace`.
+-

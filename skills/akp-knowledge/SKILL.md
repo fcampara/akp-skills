@@ -20,13 +20,14 @@ hardcoded: resolve-se por `--context`, `AKP_CONTEXT` ou o registry
 |---|---|---|---|
 | **Corpus local** | `scripts/retrieve_knowledge.py` + `graph/search-index.json` | Disco (git do contexto) | Fluxo / ficha / conceito |
 | **Wiki remoto** | MCP do contexto, se a política declarar | Remoto | Docs de produto/processo fora do corpus |
-| **Sessão** | compressor de sessão, se disponível | Só a sessão | Encolher dump já processado |
+| **Sessão** | ferramenta/MCP opcional de compressão de contexto, se o agente dispuser | Só a sessão | Encolher dump já processado |
 | **Escrita** | Markdown em `{context_root}/docs/` | Disco (git do contexto) | Enrich após evidência |
 
 **AGENT.md de produto** → skill **`akp-agent-md`** (não misturar aqui).
 
 Scripts e contratos viajam **nesta pasta de skill** (`scripts/`, `contracts/`).
-Com o plugin instalado a partir do clone: `{plugin_root}/skills/akp-knowledge/`.
+Raiz canônica: `{engine_root}/skills/akp-knowledge/` (`engine_root` em
+`~/.akp/config.yml`; fallback `plugin_root` do hook).
 
 ## Persona
 
@@ -55,8 +56,8 @@ Ordem (já implementada em `scripts/context_root.py`):
 Se indefinido → **parar**. Falha de configuração: registry inexistente → **`akp-init`**; qualquer outro erro (contexto não resolvido, profile inválido, path ou pack faltando, runtime como python3/fnm) → **`akp-config check`**.
 
 ```bash
-# Esta pasta de skill (irmã de using-akp no clone / plugin)
-SCRIPTS="<plugin_root>/skills/akp-knowledge/scripts"
+# Scripts desta skill no engine
+SCRIPTS="{engine_root}/skills/akp-knowledge/scripts"
 ```
 
 Toda invocação das tools aceita `--context`. Sem `--context`, vale `AKP_CONTEXT`

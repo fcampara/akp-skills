@@ -9,7 +9,7 @@ Ordem fixa:
 1. `git status` / `git diff` (staged + unstaged) / `git log -5 --oneline`
 2. `git_guard.py assert-not-base` — `on-base` → criar branch da atividade; **não** commit
 3. Não staged secrets (`.env`, credentials, etc.)
-4. **Reviews do usuário (obrigatório)** — não lançar Bugbot; pedir se pendente
+4. **Reviews do usuário (obrigatório)** — não disparar review automático; pedir se pendente
 5. Mensagem PT-BR via HEREDOC — subject (porquê) + **corpo (resumo do que foi feito)**
 6. `git log -1 --format='%B' | git_guard.py assert-message`
 7. Comentário de entrega — só se `git.delivery_comment.enabled`
