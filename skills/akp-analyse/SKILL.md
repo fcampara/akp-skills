@@ -201,6 +201,13 @@ de fechar o STACK.
          `from: api:<app>` (não só `svc → svc`). Viewer isola o front sem isso.
 - [ ] 3. Inventário estático (manifest, runtime pin, README, AGENTS.md, docker/compose, infra/, charts/, justfile, specs/, src/, CI)
 - [ ] 4. Detectar topologia da app: serviço único vs **monorepo** (`pnpm-workspace.yaml`, `turbo.json`, `nx.json`, `workspaces` / `apps/` + `packages/`). Em monorepo, mapear cada app com runtime como nó próprio (`svc:<subapp>`) ou confirmar recorte com o usuário
+- [ ] 4b. Classificar `kind` + topologia (seção abaixo). Sem `kind` o analyse
+         está incompleto — `type: service` sozinho não descreve frontend/BFF.
+- [ ] 4c. RUNTIME K8s: se existir `kubernetes/`, `charts/`, Deployment/Ingress/Helm,
+         gravar na ficha `runtime` + `deploy_namespace` + `deploy_env`.
+         Fonte: manifest (`metadata.namespace`) > Helm values > Jenkins.
+         README só se não conflitar com o manifest. Sem namespace → lacuna
+         explícita, **não inventar**. Sem evidência de K8s → omitir o campo.
 - [ ] 5. MAPA DE FLUXO (obrigatório — de onde para onde) — playbook flow-mapping.md e packs ativos se existirem (HTTP/front, chamadas internas, mensageria/filas, crons, integrações externas)
 - [ ] 5b. Exposição HTTP/front — pack ativo de rotas/proxy ou playbook se existir
 - [ ] 5c. **Autenticação e autorização** (se existir): provedor (Keycloak, OIDC, Auth0, JWT, etc.), fluxo de login/refresh/logout, guards/middlewares, papéis/multi-tenancy
