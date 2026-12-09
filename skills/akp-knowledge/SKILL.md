@@ -85,7 +85,8 @@ Registry ausente → **`akp-init`**; demais erros de configuração → **`akp-c
          flow   → retrieve --mode flow --id svc:…|topic:…|concept:…
          search → retrieve --mode search --query "…"
 - [ ] 3. Se index_stale=true e conclusão crítica → build_graph.py + repetir retrieve
-- [ ] 4. Ler só paths ranqueados; no flow consumir upstream/downstream/runtime
+- [ ] 4. Ler só paths ranqueados; no flow consumir upstream/downstream/runtime.
+         Incoming `integrates_with` (outro svc → este) é **upstream**.
 - [ ] 5. WIKI REMOTO só se: lacuna no corpus, usuário pediu, e a política do
          contexto declara essa capability com MCP disponível
          Precedência: código/IaC validado > docs/ validated > wiki remoto > draft/inferred
@@ -150,7 +151,7 @@ Deps: `scripts/requirements.txt` (PyYAML, jsonschema, pytest).
 
 | Pergunta | Modo |
 |---|---|
-| Quem publica/consome / fluxo do serviço | `flow --id svc:<id>` ou `topic:<id>` |
+| Quem publica/consome / fluxo do serviço | `flow --id svc:<id>` ou `topic:<id>` (incoming `integrates_with` = upstream) |
 | O que é X / status / erro | `search --query` (+ `--type concept` se aplicável) |
 | Como a app funciona | `flow` no svc + `search` limitando analysis |
 | Deploy / banco | `search` + fichas `services/` / `databases/` |
@@ -165,7 +166,8 @@ Deps: `scripts/requirements.txt` (PyYAML, jsonschema, pytest).
 ### Consumo do JSON
 
 1. Ler **só** paths ranqueados (não o índice inteiro).
-2. No `flow`: consumir `upstream`, `downstream`, `runtime`.
+2. No `flow`: consumir `upstream`, `downstream`, `runtime` e **`deploy`**
+   (`deploy_namespace` do ego — namespace K8s para log/Datadog/kubectl).
 3. Conferir `confidence` / `status` / `sources` no frontmatter.
 4. Retrieve **não** prova verdade — fluxo crítico → `akp-analyse` (código/IaC).
 
@@ -181,13 +183,24 @@ python3 "$SCRIPTS/validate_knowledge.py" --context <root> --forbid-related
 python3 "$SCRIPTS/build_graph.py" --context <root>
 ```
 
+`validate_knowledge` emite `WARN:` (exit 0) para `services/` sem `kind` e para
+serviço com evidência K8s (`runtime` k8s/gke/eks, `charts_path` ou
+`deploy_platform`) sem `deploy_namespace`. Não é erro — analyse novo/reanálise
+preenche. Sem `--strict-kind`. `kind: lib` não exige namespace.
+
 Canvas: `npm run viewer -- --context <root>` na raiz do engine (não é skill).
 
 Checklist mínimo ao obter conhecimento validado:
 
 1. Conceito de negócio → `docs/domains/<slug>/concepts/`
-2. Serviço / tópico / API / banco → pasta correspondente em `docs/architecture/`
-3. Relacionamento → upsert em `edges.yaml` com `evidence` (nunca `related:`)
+2. Serviço / tópico / API / banco / lib → pasta correspondente em `docs/architecture/`
+   (analyse novo: `kind` + tags `monorepo`/`submodules` quando a evidência existir;
+   se K8s: `runtime` + `deploy_namespace` + `deploy_env` no frontmatter da ficha)
+   Client HTTP: cruzar path com `apis/` — host no Consul **não** dispensa aresta
+   (`inferred` até validar). Se o svc `owns` `api:`, saída HTTP no **`api:`**
+   (facade); `svc → svc` sozinho isola o front no viewer.
+3. Relacionamento → upsert em `edges.yaml` com `evidence` (nunca `related:`).
+   Composição de repo = `contains`. `owns` só API de produto, nunca `pages/api`.
 4. Lacuna de perfil → `{context_root}/.akp/gaps.md` (não inventar playbook aqui)
 
 Não sobrescrever conteúdo importante — enriquecer, marcar lacunas, versionar no

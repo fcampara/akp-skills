@@ -1,12 +1,13 @@
 ---
 name: akp-analyse
 description: >-
-  Engenharia reversa de uma aplicação (código + Helm + IaC de mensageria) e
+  Engenharia reversa de uma aplicação (código + IaC + topologia do repo) e
   documentação permanente no corpus do contexto AKP, com mapa de quem chama e
   para onde envia. Use quando o usuário pedir analisar aplicação, akp-analyse,
-  mapa de fluxo, quem publica/consome, documentar serviço, reverse engineering,
-  ou relatório de um repo em repos_root. Complementa akp-refine e akp-knowledge.
-  Não gera AGENT.md (akp-agent-md) nem TASKS/ROADMAP (akp-refine).
+  mapa de fluxo, quem publica/consome, documentar serviço, frontend, monorepo,
+  submodule, Next.js, reverse engineering, ou relatório de um repo em
+  repos_root. Complementa akp-refine e akp-knowledge. Não gera AGENT.md
+  (akp-agent-md) nem TASKS/ROADMAP (akp-refine).
 ---
 
 # AKP — Análise de Aplicação (engenharia reversa)
@@ -155,7 +156,7 @@ não disser outro), foco (ex.: uma rota/capacidade).
 | Skill | Quando | Entrega |
 |---|---|---|
 | `akp-knowledge` | Achar evidência no corpus; write protocol | Pacote de hits + enrich `docs/` |
-| `akp-analyse` | Entender/documentar um serviço | `analyses/<app>.md` completo + enrich services/topics |
+| `akp-analyse` | Entender/documentar um deployável | `analyses/<app>.md` completo + enrich services/libs/topics |
 | `akp-agent-md` | Onboarding versionável do repo | `AGENT.md` na raiz (exige analyse) |
 | `akp-refine` | Refinar atividade | TASKS / STACK / ROADMAP |
 | `akp-init` | Registry / contexto / profile ausente | Bootstrap |
@@ -176,7 +177,28 @@ de fechar o STACK.
          (+ search p/ conceitos/erros). Consumir pacote; **não** remapear do zero
          se o knowledge já cobre o fluxo — só lacunas. Stale index → build_graph
          + repetir via knowledge. Código amplo só para lacuna/validação.
+         `flow` inclui incoming `integrates_with` em **upstream** (quem aponta
+         para o svc — proxy/borda).
 - [ ] 2b. Ler docs apontados pelo knowledge (services, topics, domains, analyses)
+- [ ] 2c. VIZINHOS (obrigatório): para cada id em upstream/downstream/runtime
+         e cada destino HTTP/`proxy_pass` do código, se existir
+         `analysis:<id>` ou `services/<slug>.md` / `libs/<slug>.md` no corpus,
+         LER e **fechar lacuna stale desta ficha**. Proibido manter
+         "Não encontrado neste repo" / "proxy de borda ausente" se o corpus
+         já tem o nó com evidência. Citar o analyse/ficha do vizinho.
+         Não inventar aresta: só registrar o que o vizinho + este código
+         sustentam (`integrates_with` / `contains` / `owns`).
+- [ ] 2d. PATH HTTP → FICHA (obrigatório): para cada client HTTP do código
+         (URL completa, path concatenado, ou path de teste/WireMock),
+         `retrieve --mode search --query "<path ou recurso>"` + ler
+         `{knowledge}/apis/*.md`. Se o path bater (ex. `/api/locations/LoadIata`),
+         gravar `integrates_with` para o `svc:`/`api:`/`external_system:` dono
+         — `confidence: inferred` se o **host** só existir no Consul/env;
+         `validated` se host/log/teste cravar o destino.
+         **Proibido** omitir aresta porque "o hostname está no Consul".
+         Sem match no corpus → lacuna crítica (path + chave Consul), não silêncio.
+         Facade: se o svc `owns` `api:<app>`, a saída HTTP vai em
+         `from: api:<app>` (não só `svc → svc`). Viewer isola o front sem isso.
 - [ ] 3. Inventário estático (manifest, runtime pin, README, AGENTS.md, docker/compose, infra/, charts/, justfile, specs/, src/, CI)
 - [ ] 4. Detectar topologia da app: serviço único vs **monorepo** (`pnpm-workspace.yaml`, `turbo.json`, `nx.json`, `workspaces` / `apps/` + `packages/`). Em monorepo, mapear cada app com runtime como nó próprio (`svc:<subapp>`) ou confirmar recorte com o usuário
 - [ ] 5. MAPA DE FLUXO (obrigatório — de onde para onde) — playbook flow-mapping.md e packs ativos se existirem (HTTP/front, chamadas internas, mensageria/filas, crons, integrações externas)
@@ -199,22 +221,67 @@ de fechar o STACK.
          python3 {engine_root}/skills/akp-knowledge/scripts/build_graph.py \
            --context {context_root}
          (gera o grafo pronto para o Viewer: `npm run viewer -- --context {context_root}`)
+         validate emite WARN (exit 0) se `services/` sem `kind` **ou** serviço
+         K8s sem `deploy_namespace` — preencher no analyse novo; não é falha
+         de catálogo.
 - [ ] 10. Resposta no formato "Saída" (incluir diagrama textual enxuto de fluxo quando ajudar a visualizar)
 ```
 
 Frontmatter do relatório: `generated_by: akp-analyse`. Sem `related:`.
+
+## Classificar `kind` e topologia (obrigatório)
+
+`type: service` + `id: svc:<app>` **permanecem**. O que muda é o metadado.
+
+| Campo | Obrigatório no analyse novo | Valores / evidência |
+|---|---|---|
+| `kind` | sim | `frontend` Next/CRA/Angular/Vite com UI; `bff` agrega HTTP para front; `api` backend HTTP de produto; `worker` fila/tópico/cron; `lib` package sem deploy; `proxy` Nginx/gateway de path |
+| `tags` | se couber | `monorepo` se workspaces/turbo/lerna/nx/pnpm-workspace **ou** `.gitmodules` com 2+ apps; `submodules` se `.gitmodules`; `nextjs` se Next no manifest |
+| `runtime` | se evidência de plataforma | `k8s` / `gke` / `eks` / `local` / … — do chart, Dockerfile de deploy, Jenkins |
+| `deploy_namespace` | se evidência K8s | Namespace do **ambiente de referência**. Manifest > Helm > Jenkins. **Proibido** copiar README se o YAML divergir |
+| `deploy_env` | se evidência K8s | `qa` / `stg` / `prd` / … do chart ou profile de runtime |
+
+Inventariar `.gitmodules`, `workspaces`, `apps/`, `packages/`, `legacy/`.
+
+| Filho | Ficha | Aresta |
+|---|---|---|
+| Jornada / UI | `services/<slug>.md` `kind: frontend` | hub `contains` filho |
+| Motor / components / utils | `libs/<slug>.md` `kind: lib` | hub `contains` filho |
+| Submodule vazio | ficha curta, `confidence: inferred` | idem; evidência = path no `.gitmodules`. Sem inventar rota |
+
+`family` / `repo_module` = mesmo artefato em N deploys/envs. **Não** substituem
+tag `monorepo` nem `contains`.
+
+### Superfície HTTP do mesmo processo ≠ API de produto (outro deploy)
+
+Não inventar um segundo `api:` de produto só porque existem Route Handlers.
+
+Next `pages/api` / Express **só SSR ou health**: documentar no §5 da ficha do
+hub; **não** criar `api:<app>`.
+
+**BFF-proxy (obrigatório no canvas):** handlers do mesmo processo que fazem
+proxy HTTP para outro `svc`/`api`/`external_system` — e o corpus **já tem**
+`api:<app>`, ou o kind é `frontend`/`bff` com essa superfície:
+
+- `svc` `owns` `api:<app>` (o browser chama essa API);
+- `integrates_with` de **saída** sai do **`api:`** (facade / frontmatter);
+- `svc → svc` sozinho **não** puxa o nó no viewer — o front fica isolado.
+
+Chamada a BFF/API **externa** → `integrates_with` o `svc:` / `external_system:`
+destino, com `from` no `api:` se houver `owns`. Playbook de mensageria/IAM: só
+se existir. Sem playbook, não inventar coluna de publisher GCP.
 
 ## O que analisar
 
 Leitura cruzada do necessário para o **entendimento completo** e o mapa de fluxo —
 não varrer pasta só para inventar capítulo vazio.
 
-Foco: propósito e domínio, topologia (monorepo/apps vs serviço único), configs,
-manifest de deps, docker/infra/Helm/IaC, rotas/handlers, env, **autenticação e
-autorização** (provedor, fluxo, guards, roles/tenant), **bancos/caches e
-schemas/tabelas/collections**, saídas (mensageria/HTTP/integrações), módulos,
-enums/status e códigos de erro **se o playbook pedir**, testes/CI se revelarem
-contrato.
+Foco: propósito e domínio, kind/topologia (monorepo/apps vs serviço único),
+**namespace K8s**, configs, manifest de deps, docker/infra/Helm/IaC do contexto,
+rotas/handlers, env, **autenticação e autorização** (provedor, fluxo, guards,
+roles/tenant), **bancos/caches e schemas/tabelas/collections**, saídas
+(mensageria/HTTP/integrações), módulos, enums/status e códigos de erro **se o
+playbook pedir**, testes/CI se revelarem contrato.
 
 ## Saída (resposta ao usuário)
 
@@ -222,23 +289,30 @@ contrato.
 ## Aplicação
 <app> — <1 linha> (confiança: 🟢|🟡|🔴)
 contexto: <name> (<context_root>)
+kind: <frontend|bff|api|worker|lib|proxy>  tags: <monorepo, submodules, nextjs, … | n/a>
+deploy: namespace=<deploy_namespace|n/a>  env=<deploy_env|n/a>  runtime=<k8s|…|n/a>
 
 ## Mapa de fluxo (quem chama → para onde envia)
 - Topologia: <serviço único | monorepo (apps/packages)>
-- Entradas: <tópicos/HTTP/cron + publishers>
-- HTTP/front: <METHOD path | n/a | não aplicável neste contexto>
+- Entradas: <tópicos/HTTP/cron + publishers se o playbook existir>
+- HTTP/front: <METHOD path do mesmo deploy | n/a | não aplicável neste contexto>
 - Processamento: <rotas/handlers>
 - Autenticação / autorização: <provedor + fluxo resumido | n/a>
 - Persistência (bancos / tabelas / cache): <produtos + principais entidades | n/a>
-- Saídas: <tópicos/APIs/DB/integrações>
+- Saídas: <tópicos / APIs de produto externas / DB / integrações>
+- Arestas gravadas: <from → rel → to (confidence) | nenhuma>
+- Composição: <contains → filhos | n/a>
 - Lacunas: <faltas / perguntas>
+- Vizinhos fechados: <analysis/ficha citada ou n/a>
 
 ## Relatório
 Path: {knowledge}/analyses/<app>.md
 Lacunas críticas: <lista ou "nenhuma">
 
 ## Knowledge update
-- services/<app>.md: <criado|atualizado|n/a> (incl. deploy_platform + infra_repo se houver)
+- services/<app>.md: <criado|atualizado|n/a> (kind + tags; deploy_namespace + deploy_env + runtime se K8s; deploy_platform + infra_repo se houver)
+- services/ (filhos frontend) / libs/ (filhos lib): <lista ou n/a>
+- contains: <hub → filhos | n/a>
 - topics/: <lista>
 - IaC usado: <repo/path ou "solicitado" ou "playbook ausente">
 - queues/integrations/databases: <resumo>
@@ -252,6 +326,21 @@ No chat: resumo + mapa. Não colar o arquivo inteiro salvo pedido.
 ## Anti-padrões
 
 - Inventar publisher / capítulo de segurança genérico.
+- Inventar `api:<app>` de produto só por health/SSR. BFF-proxy **já** com
+  `api:<app>`: HTTP outbound no `api:`, senão o canvas isola o `svc`.
+- Usar `owns` para submodule/workspace (use `contains`).
+- Chamar motor/package de `kind: frontend`.
+- Omitir `kind` / tag `monorepo` quando o repo tem workspaces ou `.gitmodules`.
+- Omitir `deploy_namespace` quando há `kubernetes/`, Helm ou Ingress — namespace
+  no corpo do relatório **sem** frontmatter não conta.
+- Copiar namespace do README se o manifest divergir (README perde).
+- Inventar namespace / cluster / env sem evidência.
+- Omitir aresta HTTP porque o host vive no Consul/env — cruzar o **path**
+  com `apis/` do corpus (`2d`). Sem match = lacuna crítica, não grafo mudo.
+- Declarar o analyse "completo" se existe client HTTP sem destino no
+  `edges.yaml`.
+- Esperar que o viewer all-nodes seja o mapa do incidente — o analyse
+  fecha o **ego** (`svc:<app>` + saídas). Pedir Focus nesse nó.
 - Preencher seção só porque o template lista o tópico.
 - Hardcodar path de um contexto — sempre profile / registry.
 - Inventar playbook, ferramenta ou passo que o contexto não declara.
@@ -264,3 +353,7 @@ No chat: resumo + mapa. Não colar o arquivo inteiro salvo pedido.
 - Declarar DDD/Hexagonal/… sem evidência de pastas/padrões.
 - Gerar `analyses/<app>-full.md` separado (legado) — usar só `<app>.md`.
 - Copiar análise antiga de outro corpus sem revalidar no código.
+- Assumir GCP/Helm/Pub/Sub/IAM de publisher se o playbook não existir.
+- Deixar lacuna de borda/proxy/HTTP se o retrieve ou o analyse do vizinho
+  já cobre o fato.
+- Sinônimo de `kind` (`edge`, `gateway`, `front`). O canvas só honra o enum.

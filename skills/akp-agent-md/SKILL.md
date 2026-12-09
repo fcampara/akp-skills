@@ -143,7 +143,8 @@ cruzar com código, charts e repositórios relacionados abaixo.
 | Campo | Valor |
 |---|---|
 | **Domínio** | <negócio> |
-| **Deploy** | <platform / projeto / namespace> |
+| **Namespace** | <`deploy_namespace` do analyse — obrigatório se houver K8s; senão n/a> |
+| **Deploy** | <platform / env / cluster se o analyse tiver> |
 | **Este repo** | <url git> |
 
 ## 1) O que este serviço faz
@@ -210,7 +211,4 @@ Próximo passo: akp-analyse em <app>; depois akp-agent-md.
 - Deixar repo citado em qualquer fonte fora da tabela de §3 e fora de §7.
 - Linha de §3 sem `Tipo`, `Relação` ou `Evidência`.
 - Esvaziar §3 e deixar só o próprio repo — o valor é o **mapa de repos**.
-- Apagar linhas de repos ou regras humanas úteis do arquivo anterior sem evidência de que estavam erradas.
-- Copiar comandos/env sem validar no manifesto/CI do repo (deixar instruções stale).
-- Encher §6 com conselhos genéricos ("escreva código limpo") em vez de gotchas reais do repo.
-- Inventar URL de git host (usar `a confirmar`).
+-

@@ -18,7 +18,8 @@
       "enum": [
         "publishes", "consumes", "depends_on", "belongs_to",
         "integrates_with", "uses", "references", "updates", "reads",
-        "produces", "processes", "owns", "supersedes", "documents"
+        "produces", "processes", "owns", "supersedes", "documents",
+        "contains"
       ]
     },
     "confidence": { "type": "string", "enum": ["validated", "inferred"] },
