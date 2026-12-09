@@ -11,6 +11,13 @@ ENGINE_ROOT="$(cd "${SCRIPT_DIR}/../../.." && pwd)"
 REQUIREMENTS="${ENGINE_ROOT}/skills/akp-knowledge/scripts/requirements.txt"
 
 PY="${AKP_PREFLIGHT_PYTHON:-python3}"
+# Windows (instalador python.org, choco): só existe `python`, sem `python3`.
+# Aceitar `python` se for 3.x; o item continua chamado python3.
+if [ -z "${AKP_PREFLIGHT_PYTHON:-}" ] && ! command -v python3 >/dev/null 2>&1 \
+   && command -v python >/dev/null 2>&1 \
+   && python -c 'import sys; sys.exit(0 if sys.version_info[0] == 3 else 1)' >/dev/null 2>&1; then
+  PY=python
+fi
 FNM="${AKP_PREFLIGHT_FNM:-fnm}"
 GIT="${AKP_PREFLIGHT_GIT:-git}"
 NPX="${AKP_PREFLIGHT_NPX:-npx}"

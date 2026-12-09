@@ -9,6 +9,16 @@ WRAPPER_UNDER_TEST="$REPO_ROOT/hooks/run-hook.cmd"
 FAILURES=0
 TEST_ROOT="$(mktemp -d)"
 
+# O asserter usa node. Com fnm sem `fnm env` aplicado (shell não interativo,
+# Windows) node não está no PATH: ativar o default antes de falhar.
+if ! command -v node >/dev/null 2>&1 && command -v fnm >/dev/null 2>&1; then
+    eval "$(fnm env 2>/dev/null)" || true
+fi
+if ! command -v node >/dev/null 2>&1; then
+    echo "node ausente: instale via fnm (fnm install --lts) antes de rodar estes testes" >&2
+    exit 1
+fi
+
 cleanup() {
     rm -rf "$TEST_ROOT"
 }

@@ -11,7 +11,8 @@ from pathlib import Path
 import yaml
 from jsonschema import Draft202012Validator
 
-from engine import EngineError, context_root_module, engine_root, registry_path, schema_path
+from engine import (EngineError, bash_executable, context_root_module, engine_root, expand_user,
+                    registry_path, schema_path)
 from known_keys import unknown_paths
 
 
@@ -47,7 +48,7 @@ def check_registry(path: Path) -> list[Finding]:
     if not raw_engine:
         findings.append(Finding("erro", "engine_root", "engine_root ausente", "rode akp-init"))
     else:
-        p = Path(str(raw_engine)).expanduser()
+        p = expand_user(str(raw_engine))
         if p.is_dir():
             findings.append(Finding("ok", "engine_root", str(p)))
         else:
@@ -67,7 +68,7 @@ def check_registry(path: Path) -> list[Finding]:
             continue
         name = str(ctx.get("name", "?"))
         names.append(name)
-        root = Path(str(ctx.get("context_root", ""))).expanduser()
+        root = expand_user(str(ctx.get("context_root", "")))
         if ctx.get("context_root") and root.is_dir():
             findings.append(Finding("ok", f"context:{name}", str(root)))
         else:
@@ -147,7 +148,7 @@ def check_profile(context_root: Path, root: Path) -> list[Finding]:
     for key, value in paths.items():
         if not value or not isinstance(value, str):
             continue
-        p = Path(value).expanduser()
+        p = expand_user(value)
         if key != "repos_root" and not p.is_absolute():
             p = context_root / p
         item = f"paths.{key}"
@@ -238,11 +239,17 @@ def parse_preflight(stdout: str) -> list[Finding]:
 
 def run_preflight(root: Path | None) -> list[Finding]:
     script = Path(__file__).resolve().parent / "preflight.sh"
+    bash = bash_executable()
     try:
-        proc = subprocess.run(["bash", str(script)], capture_output=True, text=True, timeout=10)
+        proc = subprocess.run([bash, str(script)], capture_output=True, text=True, timeout=10)
     except (OSError, subprocess.TimeoutExpired) as exc:
         return [Finding("aviso", "preflight", f"não executou: {exc}")]
-    return parse_preflight(proc.stdout)
+    findings = parse_preflight(proc.stdout)
+    if not findings:
+        # Sem nenhuma linha o bash não rodou o script (ex.: bash.exe do WSL): não esconder.
+        err = " ".join(proc.stderr.split())[:200]
+        return [Finding("aviso", "preflight", f"sem saída via {bash} (exit {proc.returncode}) {err}".strip())]
+    return findings
 
 
 def _prefixed(name: str, findings: list[Finding]) -> list[Finding]:
@@ -271,7 +278,7 @@ def run_check(cli_context: str | None, all_contexts: bool) -> list[Finding]:
 
     if all_contexts:
         for c in registry.get("contexts") or []:
-            ctx = Path(str(c.get("context_root", ""))).expanduser()
+            ctx = expand_user(str(c.get("context_root", "")))
             if ctx.is_dir():
                 findings += _prefixed(str(c.get("name")), _context_block(ctx.resolve(), root))
         return findings
