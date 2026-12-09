@@ -87,6 +87,12 @@ Ordem de `context_root` (igual `akp-knowledge` / `context_root.py`):
 Frase nomeia um contexto registrado → usar esse. Mais de um e a frase não diz
 qual → perguntar `Qual contexto? (nomes em ~/.akp/config.yml)` — não adivinhar.
 
+**Guarda anti-poluição de contexto:** se a aplicação/repo analisado **não**
+pertencer ao contexto resolvido (ex.: projeto avulso fora do `default_context`),
+**nunca** gravar fichas/análises no corpus de outro produto. Perguntar se o
+usuário quer: (a) rodar em **modo `dry-run`** (auditoria + mapa no chat, sem
+escrever em disco), ou (b) registrar um contexto dedicado via `akp-config`.
+
 Falha de configuração: registry inexistente → **`akp-init`**; qualquer outro erro (contexto não resolvido, profile inválido, path ou pack faltando, runtime como python3/fnm) → **`akp-config check`**.
 
 Ler `{context_root}/.akp/profile.yml`:
@@ -171,12 +177,13 @@ de fechar o STACK.
          se o knowledge já cobre o fluxo — só lacunas. Stale index → build_graph
          + repetir via knowledge. Código amplo só para lacuna/validação.
 - [ ] 2b. Ler docs apontados pelo knowledge (services, topics, domains, analyses)
-- [ ] 3. Inventário estático (manifest, runtime pin, README, charts/, src/, CI)
-- [ ] 4. Detectar tipo da app (playbook flow-mapping se existir; senão pelo código)
-- [ ] 5. MAPA DE FLUXO (obrigatório) — playbook flow-mapping.md e packs ativos se existirem
+- [ ] 3. Inventário estático (manifest, runtime pin, README, AGENTS.md, docker/compose, infra/, charts/, justfile, specs/, src/, CI)
+- [ ] 4. Detectar topologia da app: serviço único vs **monorepo** (`pnpm-workspace.yaml`, `turbo.json`, `nx.json`, `workspaces` / `apps/` + `packages/`). Em monorepo, mapear cada app com runtime como nó próprio (`svc:<subapp>`) ou confirmar recorte com o usuário
+- [ ] 5. MAPA DE FLUXO (obrigatório — de onde para onde) — playbook flow-mapping.md e packs ativos se existirem (HTTP/front, chamadas internas, mensageria/filas, crons, integrações externas)
 - [ ] 5b. Exposição HTTP/front — pack ativo de rotas/proxy ou playbook se existir
-- [ ] 6. IaC — pack ativo de IaC ou playbook `iac.md` se existir: identificar plataforma → repo(s);
-         validar clone(s); cruzar Helm × mensageria; relacionar infra_repo na ficha
+- [ ] 5c. **Autenticação e autorização** (se existir): provedor (Keycloak, OIDC, Auth0, JWT, etc.), fluxo de login/refresh/logout, guards/middlewares, papéis/multi-tenancy
+- [ ] 5d. **Persistência e dados** (se existir): bancos, caches e ORM/ODM; inspecionar schemas/models/migrations para extrair entidades, tabelas/collections, índices e relacionamentos → `databases/`
+- [ ] 6. Infra / IaC — infra local (`docker/`, `infra/`, `charts/`) e/ou pack ativo de IaC / playbook `iac.md` se existir: identificar plataforma → repo(s); validar clone(s); cruzar Helm/compose × mensageria; relacionar `infra_repo` na ficha
 - [ ] 7. IaC/publisher/tópico ausente → solicitar repo/path (não inventar)
 - [ ] 8. Gerar relatório completo no template efetivo
          (`{engine_root}/skills/akp-analyse/scripts/render.py --skill analyse` se houver packs;
@@ -184,14 +191,15 @@ de fechar o STACK.
          — seções com evidência; omitir o sem achado
 - [ ] 8b. Enums — só se playbook enums-mapping.md existir
 - [ ] 8c. Erros — pack ativo de erros ou playbook errors-mapping.md se existir
-- [ ] 9. Knowledge write (akp-knowledge): services/, topics/, databases/;
-         arestas só em edges.yaml; seguir restrições do playbook (stack vs grafo)
+- [ ] 9. Knowledge write (akp-knowledge — pular se modo `dry-run`): `services/` (1 ficha por app com runtime), `topics/`, `databases/` (com tabelas/collections), `integrations/`;
+         arestas só em `edges.yaml` (serviços ↔ serviços, auth, bancos, tópicos, integrações); seguir restrições do playbook (stack vs grafo)
          Se estrutura mudou:
          python3 {engine_root}/skills/akp-knowledge/scripts/validate_knowledge.py \
            --context {context_root} --forbid-related &&
          python3 {engine_root}/skills/akp-knowledge/scripts/build_graph.py \
            --context {context_root}
-- [ ] 10. Resposta no formato "Saída"
+         (gera o grafo pronto para o Viewer: `npm run viewer -- --context {context_root}`)
+- [ ] 10. Resposta no formato "Saída" (incluir diagrama textual enxuto de fluxo quando ajudar a visualizar)
 ```
 
 Frontmatter do relatório: `generated_by: akp-analyse`. Sem `related:`.
@@ -201,9 +209,12 @@ Frontmatter do relatório: `generated_by: akp-analyse`. Sem `related:`.
 Leitura cruzada do necessário para o **entendimento completo** e o mapa de fluxo —
 não varrer pasta só para inventar capítulo vazio.
 
-Foco: configs, manifest de deps, Helm, IaC, rotas/handlers, env, saídas
-(mensageria/HTTP/DB), módulos, enums/status e códigos de erro **se o playbook
-pedir**, auth se existir, testes/CI se revelarem contrato.
+Foco: propósito e domínio, topologia (monorepo/apps vs serviço único), configs,
+manifest de deps, docker/infra/Helm/IaC, rotas/handlers, env, **autenticação e
+autorização** (provedor, fluxo, guards, roles/tenant), **bancos/caches e
+schemas/tabelas/collections**, saídas (mensageria/HTTP/integrações), módulos,
+enums/status e códigos de erro **se o playbook pedir**, testes/CI se revelarem
+contrato.
 
 ## Saída (resposta ao usuário)
 
@@ -213,10 +224,13 @@ pedir**, auth se existir, testes/CI se revelarem contrato.
 contexto: <name> (<context_root>)
 
 ## Mapa de fluxo (quem chama → para onde envia)
+- Topologia: <serviço único | monorepo (apps/packages)>
 - Entradas: <tópicos/HTTP/cron + publishers>
 - HTTP/front: <METHOD path | n/a | não aplicável neste contexto>
 - Processamento: <rotas/handlers>
-- Saídas: <tópicos/APIs/DB>
+- Autenticação / autorização: <provedor + fluxo resumido | n/a>
+- Persistência (bancos / tabelas / cache): <produtos + principais entidades | n/a>
+- Saídas: <tópicos/APIs/DB/integrações>
 - Lacunas: <faltas / perguntas>
 
 ## Relatório

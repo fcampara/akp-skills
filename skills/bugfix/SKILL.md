@@ -1,9 +1,9 @@
 ---
-name: bugfix-tdd
+name: bugfix
 description: >-
   Use when the user reports a bug, production/dev error, regression, broken
   test, inconclusive diagnosis, user stuck on loading/timeout/OAuth, asks for
-  a TDD bugfix, or names bugfix-tdd. Detects workspace overlay (Gate 0); does
+  a TDD bugfix, or names bugfix. Detects workspace overlay (Gate 0); does
   not assume a specific monorepo.
 metadata:
   domain: engineering
@@ -21,7 +21,7 @@ Tratar como sintoma, stack, curl, screenshot ou módulo se não estiver vazio.
 **Primeiro:** ler [detect.md](detect.md) (Gate 0) e o overlay se existir.
 Harness: [adapters.md](adapters.md). Instalação: [INSTALL.md](INSTALL.md).
 
-Canónico: `{engine_root}/skills/bugfix-tdd/` (clone AKP). Não usa corpus
+Canónico: `{engine_root}/skills/bugfix/` (clone AKP). Não usa corpus
 por omissão. **Post-mortem é sob demanda**: ao fechar o ciclo, **perguntar**
 se o usuário quer gerar ([templates/postmortem.md](templates/postmortem.md))
 e, se confirmado, gravar na pasta AKP do projeto (`{context_root}/docs/bugfix-postmortems/`),
@@ -44,8 +44,9 @@ e, se confirmado, gravar na pasta AKP do projeto (`{context_root}/docs/bugfix-po
 13. **tsc/lint/review bots** — seguir Gate 0 / overlay. Default: respeitar restrições do overlay para o operador; testes ficam com o agente.
 
 ```
-Reproduzir → evidências → hipóteses → validar → observabilidade →
-teste RED → correção/mitigação → UX/timeout → testes do cenário
+Reproduzir → rastrear tudo até o erro → evidências → hipóteses → validar →
+observabilidade → diagnóstico + APROVAÇÃO → teste RED → correção/mitigação →
+UX/timeout → testes do cenário
 ```
 
 Skills auxiliares (se disponíveis no agente): depuração sistemática, TDD e verificação antes de concluir.
@@ -61,7 +62,9 @@ Fase 0 — Triagem
 - [ ] Até 5 perguntas se a intenção de produto impedir o fix
 
 Fase 1 — Contexto
-- [ ] AGENT/specs dos módulos tocados
+- [ ] `AGENTS.md`/`AGENT.md`, specs e overlay dos módulos tocados
+- [ ] `CHANGELOG.md` (raiz/módulo, se existir) e post-mortems anteriores semelhantes (`{context_root}/docs/bugfix-postmortems/`, se existir)
+- [ ] `akp-knowledge` consultado (se o projeto tiver contexto AKP registrado) para alinhar a correção ao contexto/fluxo
 - [ ] Reviewers de domínio se o overlay os exigir
 
 Fase 1.5 — Stack + consulta
@@ -72,6 +75,11 @@ Fase 1.6 — Confiança + UX
 - [ ] confirmada | provável | inconclusiva
 - [ ] Inconclusivo / etapa invisível → observabilidade
 - [ ] Usuário não fica preso indefinidamente
+
+Fase 1.7 — Diagnóstico + Seams + Aprovação (PORTÃO OBRIGATÓRIO)
+- [ ] Caminho completo até o ponto de erro avaliado (tudo que está envolvido)
+- [ ] Diagnóstico + seams de teste (interface pública) + plano enviados ao usuário
+- [ ] Confirmação explícita do usuário antes de tocar em código
 
 Fase 2 — TDD
 - [ ] Nível mais baixo que reproduz; RED observado; GREEN mínimo
@@ -94,9 +102,20 @@ Fase 4 — Projeto + post-mortem (sob demanda)
 
 ## Fase 1 — Contexto
 
-Ver [agent-discovery.md](agent-discovery.md). Reproduzir com a condição **mínima** (request, UI, tenant, campo omitido). Logs de prod: procedimento do overlay.
+Ver [agent-discovery.md](agent-discovery.md) e, para bugs difíceis ou regressões
+de performance, ler [references/diagnosing-bugs.md](references/diagnosing-bugs.md)
+(loop de feedback rápido/determinístico, reprodução mínima, 3–5 hipóteses
+falsificáveis e logs marcados `[DEBUG-<id>]`).
 
-Se o sintoma envolver fluxo entre serviços (evento, fila, chamada HTTP entre apps) **e** o projeto tiver contexto AKP registrado, consultar `akp-knowledge` (`flow --id svc:<app>`) antes de varrer outros repos; sem contexto registrado, seguir normalmente sem corpus.
+Antes de fechar hipóteses ou propor correção, cruzar as fontes de contexto
+disponíveis (sempre sem inventar se não existirem):
+
+1. **`AGENTS.md` / `AGENT.md` e specs** do repo/módulos tocados — contratos, invariantes e gotchas.
+2. **`CHANGELOG.md`** (raiz e/ou módulo tocado, se existir) — verificar mudanças recentes que possam ter introduzido a regressão ou explicar o comportamento atual.
+3. **Post-mortems anteriores** (`{context_root}/docs/bugfix-postmortems/`, se existir) — checar ocorrências semelhantes para reaproveitar lições e não reintroduzir bugs já resolvidos.
+4. **`akp-knowledge`** (se o projeto tiver contexto AKP registrado) — consultar `flow`/`search` para garantir que a investigação e a correção façam sentido no contexto e fluxo do sistema; sem contexto registrado, seguir com `AGENTS.md`/código.
+
+Reproduzir com a condição **mínima** (request, UI, tenant, campo omitido). Logs de prod: procedimento do overlay.
 
 Perguntar (máx. 5) só se AGENT/spec/código **não** fecharem o comportamento, o dono do fix ou o tipo de teste.
 
@@ -114,7 +133,23 @@ Perguntar (máx. 5) só se AGENT/spec/código **não** fecharem o comportamento,
 
 ---
 
-## Fase 2 — TDD
+## Fase 1.7 — Diagnóstico + Seams + Aprovação (portão obrigatório)
+
+**Antes de escrever qualquer código ou teste (Fase 2)**, avaliar todo o fluxo
+envolvido até o ponto exato do erro e apresentar ao usuário para **aprovação
+explícita**:
+
+- **Caminho até o erro:** módulos, chamadas, contratos, estado/dados e dependências envolvidos.
+- **Diagnóstico:** classificação (`confirmada` | `provável` | `inconclusiva`), causa raiz (ou hipótese) e evidências.
+- **Seams de teste (interfaces públicas):** quais fronteiras públicas serão testadas, com 1 linha por *seam* dizendo o que captura e o que deixa escapar. Nenhum teste é escrito em *seam* não confirmado.
+- **Plano proposto:** o que será corrigido/mitigado/instrumentado.
+
+**Parar e aguardar confirmação** de que o diagnóstico, os *seams* e o plano
+batem com o esperado. Não editar arquivos diretamente sem esse "ok".
+
+---
+
+## Fase 2 — TDD (vertical slices nos seams confirmados)
 
 ```
 NENHUMA CORREÇÃO DE APP SEM TESTE FALHANDO ANTES
@@ -122,20 +157,13 @@ NENHUMA CORREÇÃO DE APP SEM TESTE FALHANDO ANTES
 
 Se já escreveu o fix: reverter, RED, reaplicar o mínimo.
 
-**Delegação opcional (`role: tdd`):** se uma skill de TDD estiver instalada no
-agente (ver `{engine_root}/skills/recommended.yml`, ex.: `tdd`), delegar a ela
-**somente** a mecânica **RED → GREEN → REFACTOR** desta fase. Fronteira:
-`bugfix-tdd` continua dono de triagem, evidência/confiança, observabilidade,
-UX, E2E e post-mortem. Se não estiver instalada, seguir o protocolo mínimo
-abaixo (não bloquear nem instalar sem pedido).
-
+**Ler agora (progressive disclosure):** [references/tdd.md](references/tdd.md)
+(regras de *seams*, *vertical slices*, anti-padrões e loop RED → GREEN) e
 [testing-matrix.md](testing-matrix.md). Comando = Gate 0.
 
-**RED** — um comportamento, nome de produto. Confirmar que falha pela razão certa.
+**RED** — 1 comportamento no *seam* confirmado (Fase 1.7), nome de produto. Confirmar que falha pela razão certa.
 
-**GREEN** — causa confirmada, ou só observabilidade/mitigação rotulada.
-
-**REFACTOR** — só com verdes; sem mudar comportamento.
+**GREEN** — mínimo para passar (causa confirmada, ou só observabilidade/mitigação rotulada). Refatoração fica para a Fase 3.
 
 ---
 
@@ -200,7 +228,7 @@ e preencher. Um arquivo por ocorrência. Sem PII/secrets.
 <slug>
 
 ## Post-mortem
-`{context_root}/docs/bugfix-postmortems/<ficheiro>` | não solicitado (perguntar ao usuário se deseja gerar)
+`{context_root}/docs/bugfix-postmortems/<arquivo>` | não solicitado (perguntar ao usuário se deseja gerar)
 
 ## Diagnóstico
 - Classificação: confirmada | provável | inconclusiva
@@ -241,6 +269,7 @@ e preencher. Um arquivo por ocorrência. Sem PII/secrets.
 ## Anti-padrões
 
 - Fix sem AGENT/overlay do módulo
+- Editar código ou aplicar solução antes de apresentar o diagnóstico completo e obter aprovação do usuário
 - Teste que já passava; mock que não exercita o caminho
 - Skip TDD em app porque «não é código» (excepto IaC autorizado)
 - Hipótese como fato; encerrar inconclusivo sem observabilidade
@@ -259,7 +288,7 @@ e preencher. Um arquivo por ocorrência. Sem PII/secrets.
 ## Recursos
 
 - [detect.md](detect.md) · [adapters.md](adapters.md) · [INSTALL.md](INSTALL.md)
-- [stack-consult.md](stack-consult.md) · [testing-matrix.md](testing-matrix.md)
+- [stack-consult.md](stack-consult.md) · [testing-matrix.md](testing-matrix.md) · [references/diagnosing-bugs.md](references/diagnosing-bugs.md) · [references/tdd.md](references/tdd.md)
 - [agent-discovery.md](agent-discovery.md) · [evidence-diagnosis.md](evidence-diagnosis.md)
 - [observability-consult.md](observability-consult.md)
 - [changelog-module-template.md](changelog-module-template.md)

@@ -1,17 +1,32 @@
-# Skills externas recomendadas (opcionais) para compor com o AKP
+# Registro de referências externas (vendoring local / progressive disclosure)
 #
-# Regras:
-# - Nenhuma skill abaixo é obrigatória; toda skill do AKP tem fallback embutido.
-# - Nunca instalar automaticamente: mostrar `install_cmd` e aguardar confirmação do humano.
-# - Cada entrada declara um `role` (papel) para delegação desacoplada nos SKILL.md.
+# Arquitetura:
+# - Em vez de instalar skills globais (que inflam o contexto de toda sessão) ou
+#   buscar na internet em runtime, o conteúdo é vendored em `references/` dentro
+#   da skill pai e lido sob demanda apenas na fase correspondente.
+# - Atualizações são sempre manuais e revisadas via `git diff`.
 
 schema_version: 1
 
-skills:
+references:
+  - role: diagnosing-bugs
+    used_by: bugfix
+    phase: "Fase 1 / 1.5–1.6 — Diagnóstico"
+    mode: vendored
+    local_path: skills/bugfix/references/diagnosing-bugs.md
+    source_url: https://github.com/mattpocock/skills/blob/main/skills/engineering/diagnosing-bugs/SKILL.md
+    source_ref: main
   - role: tdd
-    name: tdd
-    used_by:
-      - bugfix-tdd
-    scope: "Mecânica RED → GREEN → REFACTOR na Fase 2 (não substitui triagem, evidência, observabilidade, E2E nem post-mortem)"
-    source_url: https://github.com/mattpocock/skills/tree/1fffdf0c54d934d4cde43044cdf7477ec5284dfd/skills/engineering/tdd
-    install_cmd: "npx skills add mattpocock/skills --skill tdd -g"
+    used_by: bugfix
+    phase: "Fase 2 — TDD"
+    mode: vendored
+    local_path: skills/bugfix/references/tdd.md
+    source_url: https://github.com/mattpocock/skills/tree/1fffdf0c54d934d4cde43044cdf7477ec5284dfd/skills/engineering/tdd/SKILL.md
+    pinned_commit: 1fffdf0c54d934d4cde43044cdf7477ec5284dfd
+  - role: writing-for-agents
+    used_by: akp-agent-md
+    phase: "Pipeline passo 6 — Redação e validação"
+    mode: vendored
+    local_path: skills/akp-agent-md/references/writing-for-agents.md
+    source_url: https://www.skills.sh/mattpocock/skills/writing-for-agents
+    source_ref: main

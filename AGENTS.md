@@ -12,7 +12,7 @@ O AKP é **agnóstico de agente de IA** (Cursor, Claude Code, Codex, Copilot, Wi
 
 ## Arquitetura
 
-- `skills/` — fonte única das skills (`using-akp`, `akp-*`, `bugfix-tdd`, `node-deps-upgrade`) e seus scripts Python/Bash:
+- `skills/` — fonte única das skills (`using-akp`, `akp-*`, `bugfix`, `node-deps-upgrade`) e seus scripts Python/Bash:
   - `skills/akp-config/scripts/` — `preflight.sh`, `akp_config.py` (`check`/`set`)
   - `skills/akp-knowledge/scripts/` — `retrieve_knowledge.py`, `build_graph.py`, `validate_knowledge.py`
   - `skills/akp-analyse/scripts/` — `packs.py`, `render.py`

@@ -1,10 +1,10 @@
 # Overlay mínimo (repo de produto)
 
-Colocar em `.cursor/skills/bugfix-tdd/overlay.md` do **workspace alvo**.
+Colocar em `.cursor/skills/bugfix/overlay.md` do **workspace alvo**.
 Não duplicar o workflow. O núcleo lê só o que o produto tem de diferente.
 
 ```markdown
-# Overlay bugfix-tdd — <nome do projeto>
+# Overlay bugfix — <nome do projeto>
 
 project: <slug>          # obrigatório: nome canónico (ex.: cerc, seagende)
 lingua: pt-BR

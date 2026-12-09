@@ -149,31 +149,40 @@ do repo de produto (`akp-agent-md`).
 - Refine **do zero**: não fundir pasta antiga de outro contexto / SSOT
   legado. Knowledge via `akp-knowledge`; código via clones.
 
-## Checklist
+## Checklist (fluxo Specify → Plan → Tasks)
+
+O refinamento segue **3 fases com portões** (inspirado em Spec Kit, adaptado
+para brownfield multi-repo usando os artefatos do AKP — **não** criar
+`spec.md`/`plan.md` extras):
 
 ```
-- [ ] 0. PORTÃO: identificador informado?
-- [ ] 0c. Tracker: se capability ok, ler o card + cadeia de pai; senão degradar
-- [ ] 1. Pasta {activities}/<ID>/ — criar só o que faltar
-- [ ] 2. Tópicos do refinamento
-- [ ] 3. akp-knowledge (search/flow) + INDEX de atividades se existir
-- [ ] 4. Ler artefatos locais + playbooks refine/
-- [ ] 5. Mapear fluxo ponta a ponta (CHANGE + READ)
-- [ ] 5a. Inventário de repos; clones em {repos_root}; workspace = pasta ID + clones (nunca {context_root}) — clone faltando, PARAR
-- [ ] 5b. Consumidor do sintoma / fluxo opaco sem analyses/<app>.md → akp-analyse
-- [ ] 5c. Knowledge write se houver fato reutilizável
-- [ ] 6. PV.md + DECISIONS.md
-- [ ] 7. DoR no DOR-DOD.md (playbook se existir)
-- [ ] 8. TASKS.md (história + board)
-- [ ] 8b. Skills sugeridas por Task (seção abaixo)
-- [ ] 9. ROADMAP.md fim-a-fim
-- [ ] 10. AGENT.md (prompt de execução, 10 seções — playbook refine/templates)
-- [ ] 11. Resposta no formato "Saída"
+Fase 1 — Specify (O quê / Negócio)
+- [ ] 1.0 PORTÃO: identificador informado?
+- [ ] 1.1 Tracker: se capability ok, ler o card + cadeia de pai; senão degradar
+- [ ] 1.2 Pasta {activities}/<ID>/ — criar só o que faltar; ler artefatos locais + playbooks refine/
+- [ ] 1.3 Consolidar demanda, CAs e tópicos em DOCS.md; registrar ambiguidades explícitas em PV.md (nunca assumir RN/CA)
+- [ ] 1.4 DoR inicial em DOR-DOD.md (playbook se existir)
+  ↳ Portão Specify: não desenhar solução técnica antes de fechar o requisito e explicitar ambiguidades em PV.md.
+
+Fase 2 — Plan (Como / Corpus + Arquitetura + Código)
+- [ ] 2.1 Corpus primeiro: akp-knowledge (search/flow) + INDEX de atividades se existir
+- [ ] 2.2 Mapear fluxo ponta a ponta (CHANGE + READ) validado no código
+- [ ] 2.3 Inventário de repos; clones em {repos_root}; workspace = pasta ID + clones (nunca {context_root}) — clone faltando, PARAR
+- [ ] 2.4 Consumidor do sintoma / fluxo opaco sem analyses/<app>.md → akp-analyse
+- [ ] 2.5 Knowledge write se houver fato reutilizável
+- [ ] 2.6 Fechar STACK.md, DECISIONS.md e ROADMAP.md fim-a-fim (atualizar PV.md/DoR com achados técnicos)
+  ↳ Portão Plan: fluxo validado no código com todos os clones presentes e decisões técnicas registradas.
+
+Fase 3 — Tasks (Execução)
+- [ ] 3.1 TASKS.md (história + board: 1 repo CHANGE = 1 Task N, ordem de dependência e critério de aceite verificável por Task)
+- [ ] 3.2 Skills sugeridas por Task (seção abaixo)
+- [ ] 3.3 AGENT.md (prompt de execução da atividade — playbook refine/templates)
+- [ ] 3.4 Resposta no formato "Saída"
 ```
 
 Encerrar atividade **só** com pedido explícito do usuário (INDEX + knowledge).
 
-## Skills sugeridas (passo 8b)
+## Skills sugeridas (passo 3.2)
 
 Para cada `## Task N` do `TASKS.md`, sugerir as skills que ajudam a executar
 a Task. Objetivo: apoiar a decisão do humano, não instalar coisa.
@@ -279,7 +288,8 @@ Não incluir status do card na saída.
 
 ## Anti-padrões
 
-- Inventar CA de card sem tracker.
+- Inventar CA de card sem tracker ou pular para Plan/Tasks antes de fechar Specify e explicitar ambiguidades em `PV.md`.
+- Criar arquivos extras (`spec.md`, `plan.md`) duplicando os artefatos da pasta da atividade.
 - Usar status do tracker como sinal de progresso do refine.
 - Fechar refine com fluxo pela metade.
 - Fechar STACK sem analyse do consumidor do sintoma quando o fluxo é opaco.

@@ -4,18 +4,18 @@ O fluxo (fases, TDD, diagnóstico) é o mesmo. Só muda **como** invocar ferrame
 
 ## Cursor
 
-- Skill: `{engine_root}/skills/bugfix-tdd/` (plugin) ou symlink em `~/.cursor/skills/bugfix-tdd`
+- Skill: `{engine_root}/skills/bugfix/` (plugin) ou symlink em `~/.cursor/skills/bugfix`
 - Input: `$ARGUMENTS` se o comando passar argumentos
 - Sub-agente: ferramenta `Task` (`explore`, `generalPurpose`, critics/reviewers se existirem no workspace)
 - Perguntas estruturadas: `AskQuestion` quando houver múltipla escolha
-- Overlay: `.cursor/skills/bugfix-tdd/overlay.md` no **workspace alvo**
+- Overlay: `.cursor/skills/bugfix/overlay.md` no **workspace alvo**
 
 ## Claude Code
 
-- Plugin a partir do clone, ou symlink `~/.claude/skills/bugfix-tdd` → engine
+- Plugin a partir do clone, ou symlink `~/.claude/skills/bugfix` → engine
 - Input: `$ARGUMENTS`
 - Sub-agente: `Task` / `Agent` conforme o harness
-- Overlay: o mesmo `overlay.md` do workspace (Cursor ou `.claude/skills/bugfix-tdd/overlay.md`)
+- Overlay: o mesmo `overlay.md` do workspace (Cursor ou `.claude/skills/bugfix/overlay.md`)
 
 ## Outras apps (Codex, Windsurf, Aider, …)
 

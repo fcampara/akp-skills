@@ -5,7 +5,7 @@ description: >-
   produto nem para metodologia de construção de software. Se o pedido for
   análise de app, knowledge, refine, AGENT.md de produto, git de entrega,
   configuração/validação da instalação (akp-config), Postman de API, atualização controlada de dependências Node (ncu /
-  node-deps-upgrade), ou bugfix com TDD (bugfix-tdd), carregar a skill
+  node-deps-upgrade), ou bugfix com TDD (bugfix), carregar a skill
   correspondente.
 ---
 
@@ -17,7 +17,7 @@ Se você foi despachado como subagente para uma tarefa específica, ignore este 
 
 Bootstrap genérico para **qualquer agente de IA**. As skills `akp-*` entendem
 **sistema existente** (corpus + código); elas não substituem fluxos de
-construção de feature. Bug/regressão de produto → `bugfix-tdd` (tabela abaixo).
+construção de feature. Bug/regressão de produto → `bugfix` (tabela abaixo).
 
 ## Gatilho (só então carregar a skill da tabela)
 
@@ -33,9 +33,9 @@ construção de feature. Bug/regressão de produto → `bugfix-tdd` (tabela abai
 | Commit / PR / branch de entrega / cherry-pick | `akp-git` |
 | Collection Postman / CURLS | `akp-postman` |
 | Atualizar dependências Node / ncu / `node-deps-upgrade` | `node-deps-upgrade` |
-| Bug, regressão, erro, stuck/timeout, `/bugfix-tdd` | `bugfix-tdd` |
+| Bug, regressão, erro, stuck/timeout, `/bugfix` | `bugfix` |
 
-Fora dessa tabela: **não** puxar AKP. CSS, componente, teste de UI, “vamos construir X” não são AKP. `node-deps-upgrade` e `bugfix-tdd` não usam corpus por omissão — são skills reutilizáveis que viajam no engine. `bugfix-tdd` pergunta ao final se deve gerar post-mortem na pasta AKP do projeto (`{context_root}/docs/bugfix-postmortems/`), e não no engine.
+Fora dessa tabela: **não** puxar AKP. CSS, componente, teste de UI, “vamos construir X” não são AKP. `node-deps-upgrade` e `bugfix` não usam corpus por omissão — são skills reutilizáveis que viajam no engine. `bugfix` pergunta ao final se deve gerar post-mortem na pasta AKP do projeto (`{context_root}/docs/bugfix-postmortems/`), e não no engine.
 
 ## Como carregar
 

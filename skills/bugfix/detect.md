@@ -11,9 +11,9 @@ Procurar **nesta ordem**; ler o **primeiro** que existir (e só esse, salvo o ov
 
 | Prioridade | Sinal |
 |------------|--------|
-| 1 | `<workspace>/.cursor/skills/bugfix-tdd/overlay.md` |
-| 2 | `<workspace>/.claude/skills/bugfix-tdd/overlay.md` |
-| 3 | `<workspace>/.agents/skills/bugfix-tdd/overlay.md` |
+| 1 | `<workspace>/.cursor/skills/bugfix/overlay.md` |
+| 2 | `<workspace>/.claude/skills/bugfix/overlay.md` |
+| 3 | `<workspace>/.agents/skills/bugfix/overlay.md` |
 | 4 | Docs locais: `CONTRIBUTING`, `ARCHITECTURE`, `AGENT.md` na raiz, rules de bugfix/changelog |
 
 Se **não** houver overlay: seguir só esta skill global. Não importar convenções de outros repos ou projetos.

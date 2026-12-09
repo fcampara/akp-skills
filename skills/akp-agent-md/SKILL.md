@@ -87,8 +87,9 @@ Playbook pode apertar a exceção (ex.: família de libs internas).
 5. URLs: analyse/`repo_url` → `git remote` → `profile.git.url_template`
    (substituir `{org}`, `{project}`, `{repo}`). **Confirmar** project. Não inventar.
    URL não confirmada → coluna `a confirmar`, nunca URL chutada.
-6. Validar o rascunho contra os **Critérios de qualidade** e **Proibições**
-   abaixo antes de gravar.
+6. Ao redigir e validar o rascunho, ler [references/writing-for-agents.md](references/writing-for-agents.md)
+   (ponteiros de contexto, orçamento *always-loaded* e previsibilidade) e
+   conferir os **Critérios de qualidade** e **Proibições** abaixo antes de gravar.
 
 ### Formato obrigatório de §3
 

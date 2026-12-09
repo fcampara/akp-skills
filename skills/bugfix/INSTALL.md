@@ -1,7 +1,7 @@
-# Instalar `bugfix-tdd`
+# Instalar `bugfix`
 
-Canónico: `{engine_root}/skills/bugfix-tdd/` (clone AKP). Fallback global:
-symlink `~/.cursor/skills/bugfix-tdd` → o clone (`scripts/install.sh`).
+Canónico: `{engine_root}/skills/bugfix/` (clone AKP). Fallback global:
+symlink `~/.cursor/skills/bugfix` → o clone (`scripts/install.sh`).
 
 Não criar skills em `~/.cursor/skills-cursor/` (reservado ao Cursor).
 
@@ -18,9 +18,9 @@ Symlink da **mesma pasta do clone** (não copiar conteúdo):
 
 | App | Destino típico |
 |-----|----------------|
-| Cursor | `~/.cursor/skills/bugfix-tdd` |
-| Claude Code | `~/.claude/skills/bugfix-tdd` |
-| Agents | `~/.agents/skills/bugfix-tdd` |
+| Cursor | `~/.cursor/skills/bugfix` |
+| Claude Code | `~/.claude/skills/bugfix` |
+| Agents | `~/.agents/skills/bugfix` |
 
 Uma pasta no engine, vários apontadores — **não** divergir.
 
@@ -29,7 +29,7 @@ Uma pasta no engine, vários apontadores — **não** divergir.
 No **repo de produto**:
 
 ```text
-.cursor/skills/bugfix-tdd/overlay.md
+.cursor/skills/bugfix/overlay.md
 ```
 
 Modelo: [templates/overlay.md](templates/overlay.md). Incluir `project:`.
@@ -44,6 +44,6 @@ Quando solicitado, grava na pasta AKP do projeto apontado:
 
 ## Verificar
 
-1. Nova conversa → a skill `bugfix-tdd` aparece
+1. Nova conversa → a skill `bugfix` aparece
 2. Repo **sem** overlay → Gate 0 diz `Overlay: nenhum` e pergunta o projeto
 3. Repo com overlay → lê `project:` e não inventa paths de outro produto
