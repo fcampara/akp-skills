@@ -101,9 +101,9 @@ Após **qualquer** mudança de código (Modo A ou B aplicado), antes de “pront
 security review (como bots de review do agente ou equivalentes).
 
 No relatório final, **solicitar** que o usuário execute o fluxo de review do
-time (code review, security review, etc.) **antes** de pedir commit. O `akp-git`
-não commita enquanto isso estiver pendente, salvo bypass explícito (`skip review`
-+ motivo registrado em `ROADMAP`/`PV`).
+time (ex.: `akp-review`, code review, security review) **antes** de pedir
+commit. O `akp-git` não commita enquanto isso estiver pendente, salvo bypass
+explícito (`skip review` + motivo registrado em `ROADMAP`/`PV`).
 
 Se o usuário **nesta rodada** pedir explicitamente uma revisão específica (ex.:
 security review), executar **somente** o que ele pediu. Nunca disparar bots

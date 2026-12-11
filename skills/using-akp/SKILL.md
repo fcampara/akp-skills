@@ -30,6 +30,7 @@ construção de feature. Bug/regressão de produto → `bugfix` (tabela abaixo).
 | Refinar atividade, TASKS/STACK/ROADMAP | `akp-refine` |
 | `AGENTS.md` / `AGENT.md` na raiz do repo de produto | `akp-agent-md` |
 | Implementar Task do refine | `akp-git` iniciar atividade, depois `akp-implement` |
+| Code review + simplificação do diff antes do commit | `akp-review` |
 | Commit / PR / branch de entrega / cherry-pick | `akp-git` |
 | Collection Postman / CURLS | `akp-postman` |
 | Atualizar dependências Node / ncu / `node-deps-upgrade` | `node-deps-upgrade` |
