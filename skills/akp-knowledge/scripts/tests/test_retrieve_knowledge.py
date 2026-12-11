@@ -233,6 +233,17 @@ def test_classify_service_edges_by_relation_semantics() -> None:
     assert rk._classify_edge_for_root(
         {"from": root, "to": "db:main", "type": "uses"}, root
     ) == "runtime"
+    assert rk._classify_edge_for_root(
+        {"from": root, "to": "svc:legacy-hotel-search", "type": "contains"}, root
+    ) == "runtime"
+    assert rk._classify_edge_for_root(
+        {
+            "from": "svc:nginx-brands-proxy",
+            "to": root,
+            "type": "integrates_with",
+        },
+        root,
+    ) == "upstream"
 
 
 def test_classify_topic_edges_by_publisher_and_consumer() -> None:
@@ -342,6 +353,58 @@ def test_flow_exposes_semantic_edge_groups(monkeypatch) -> None:
     assert result["references"][0]["type"] == "references"
 
 
+def test_flow_keeps_incoming_integrates_with_when_contains_fill_cap(
+    monkeypatch,
+) -> None:
+    """Monorepo com 80+ contains não pode esconder o proxy de borda no upstream."""
+    root = "svc:hub"
+    child_ids = [f"svc:child-{index:03d}" for index in range(80)]
+    proxy = "svc:nginx-brands-proxy"
+    chunks = [
+        {
+            "id": nid,
+            "chunk_id": f"{nid}#body",
+            "type": "service",
+            "label": nid,
+            "aliases": [],
+            "tags": [],
+            "confidence": "validated",
+            "status": "active",
+            "stub": False,
+            "path": f"docs/{nid}.md",
+            "section": None,
+            "text": "Service.",
+        }
+        for nid in [root, proxy, *child_ids]
+    ]
+    index = {
+        "schema_version": 2,
+        "corpus_fingerprint": "sha256:test",
+        "chunks": chunks,
+    }
+    edges = [
+        {"from": root, "to": child_id, "type": "contains"} for child_id in child_ids
+    ] + [{"from": proxy, "to": root, "type": "integrates_with"}]
+    monkeypatch.setattr(
+        rk,
+        "_load_json",
+        lambda path: index if path == rk.INDEX else edges,
+    )
+    monkeypatch.setattr(rk, "_index_freshness", lambda _: (True, None))
+    args = argparse.Namespace(id=root, hops=1)
+
+    result = rk.mode_flow(args)
+
+    assert any(
+        edge["from"] == proxy and edge["type"] == "integrates_with"
+        for edge in result["upstream"]
+    )
+    assert any(
+        edge["from"] == proxy and edge["to"] == root
+        for edge in result["edges"]
+    )
+
+
 def test_flow_semantic_groups_only_expose_visible_edges(monkeypatch) -> None:
     root = "svc:hub"
     topic_ids = [f"topic:{index:03d}" for index in range(90)]
@@ -440,6 +503,7 @@ def test_flow_preserves_existing_fields_when_index_is_stale(monkeypatch) -> None
         "references",
         "nodes",
         "hint",
+        "deploy",
     } <= result.keys()
     assert result["index_stale"] is True
     assert result["index_stale_reason"] == "corpus fingerprint mismatch"
@@ -479,3 +543,64 @@ def test_main_integrates_freshness_payload_and_stderr_warning(
         "WARN search-index desatualizado: corpus fingerprint mismatch"
         " — execute: python3 skills/akp-knowledge/scripts/build_graph.py --context <context_root>\n"
     )
+
+
+def test_index_graph_nodes_from_list() -> None:
+    raw = [
+        {"id": "svc:a", "attrs": {"deploy_namespace": "ns-a"}},
+        {"id": "svc:b", "attrs": {}},
+    ]
+    mapped = rk.index_graph_nodes(raw)
+    assert mapped["svc:a"]["attrs"]["deploy_namespace"] == "ns-a"
+    assert "svc:b" in mapped
+
+
+def test_deploy_view_extracts_k8s_fields() -> None:
+    node = {
+        "id": "svc:bff",
+        "attrs": {
+            "deploy_namespace": "corp-dig-booking",
+            "deploy_env": "qa",
+            "runtime": "k8s",
+            "stub": True,
+        },
+    }
+    view = rk.deploy_view(node)
+    assert view == {
+        "deploy_namespace": "corp-dig-booking",
+        "deploy_env": "qa",
+        "runtime": "k8s",
+    }
+
+
+def test_deploy_view_empty_when_no_deploy_attrs() -> None:
+    assert rk.deploy_view({"id": "svc:x", "attrs": {"status": "active"}}) is None
+    assert rk.deploy_view(None) is None
+
+
+def test_flow_surfaces_root_deploy_from_nodes_json(monkeypatch) -> None:
+    index = _index()
+    nodes = [
+        {
+            "id": "svc:settlement",
+            "attrs": {
+                "deploy_namespace": "corp-dig-booking",
+                "deploy_env": "qa",
+                "runtime": "k8s",
+            },
+        }
+    ]
+
+    def _load(path):
+        if path == rk.INDEX:
+            return index
+        if str(path).endswith("nodes.json"):
+            return nodes
+        return []
+
+    monkeypatch.setattr(rk, "_load_json", _load)
+    monkeypatch.setattr(rk, "_index_freshness", lambda _: (True, None))
+    result = rk.mode_flow(argparse.Namespace(id="svc:settlement", hops=0))
+    assert result["deploy"]["deploy_namespace"] == "corp-dig-booking"
+    ego = next(n for n in result["nodes"] if n["id"] == "svc:settlement")
+    assert ego["deploy"]["deploy_namespace"] == "corp-dig-booking"

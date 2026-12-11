@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import checks  # noqa: E402
 import edit  # noqa: E402
-from engine import EngineError, engine_root, registry_path, template_dir  # noqa: E402
+from engine import EngineError, engine_root, expand_user, registry_path, template_dir  # noqa: E402
 
 
 def _print_findings(findings: list[checks.Finding], as_json: bool) -> None:
@@ -86,7 +86,7 @@ def cmd_context_add(args: argparse.Namespace) -> int:
     if code == 0 and args.yes and not args.dry_run and args.skeleton and change.copy_skeleton:
         registry, _ = checks.load_registry_safe(registry_path())
         src = template_dir(engine_root(registry))
-        if edit.copy_skeleton(src, Path(args.path).expanduser()):
+        if edit.copy_skeleton(src, expand_user(args.path)):
             print(f"esqueleto copiado de {src}")
     return code
 

@@ -45,6 +45,14 @@ publica mensagem ou chama outro svc, as arestas `publishes` / `integrates_with`
 saem do **`api:`** (fluxo pela superfície), não do `svc` — o `svc` só `owns` a
 API. IAM/SA continua do serviço owner (evidência na aresta).
 
+### Segurança / SAST (`type: document`)
+
+Pasta: `architecture/security/`. Um arquivo por CWE, `id: document:cwe-<n>-<slug>`,
+`domain: platform`, `aliases` com o nome da categoria como sai no relatório do
+scanner. Corpo: o que é (curto), como o engine rastreia, o que fecha, o que
+**não** fecha, mitigação. Histórico por repo fica no playbook do contexto, não
+aqui. `README.md` da pasta é índice humano (não indexado).
+
 ## Atributos operacionais (services / topics / libs)
 
 Além dos campos obrigatórios, preferir:
@@ -55,7 +63,7 @@ Além dos campos obrigatórios, preferir:
 | `infra_repo` / `infra_path` / `infra_git` | Onde o recurso é cadastrado (ex. `environments/{env}/pubsub.yaml`) |
 | `gcp_project_pattern` | Padrão do projeto de cloud, se aplicável — ex. `{product}-{platform}-{env}-01` |
 | `publishers` / `subscriptions` | IAM / subs de mensageria |
-| `runtime` | gke / cloud-run / … |
+| `runtime` | gke / k8s / eks / cloud-run / … |
 | `stack` | Lista exibível no grafo — ex. `[Node 24, TypeScript 4.9, Fastify 3]` |
 | `stack_language` | `typescript` \| `java` \| `javascript` \| … |
 | `stack_runtime` | `node` \| `jvm` \| `browser` \| … |
@@ -63,8 +71,8 @@ Além dos campos obrigatórios, preferir:
 | `deploy_platform` | Label Helm `namespaceLabels.platform` |
 | `deploy_product` | `namespaceLabels.product` |
 | `deploy_project` | Projeto de cloud do ambiente de referência |
-| `deploy_namespace` | Namespace Kubernetes |
-| `deploy_env` | Ambiente de referência do chart (ex. `stg`) |
+| `deploy_namespace` | **Namespace Kubernetes do env de referência.** Obrigatório no analyse novo se houver evidência de K8s (`kubernetes/`, Helm, Ingress). Manifest `metadata.namespace` > Helm `globalValues.namespace` > Jenkins. README só se não conflitar. `kind: lib` omite. |
+| `deploy_env` | Ambiente de referência do chart (ex. `stg`, `qa`) |
 | `charts_path` | Path canônico — `charts/environments/stg/values.yaml` |
 | `family` | Slug da família de código (monorepo multi-deploy) |
 | `deploy_variant` | Identificador do deploy Helm. Hub canônico **omite** este campo |
@@ -101,10 +109,15 @@ Pasta: `architecture/databases/`. Campos úteis além dos obrigatórios:
 Serviços linkam com bancos por aresta `uses` em `architecture/graph/edges.yaml`.
 Matriz de ambientes no corpo (Helm / secrets de conexão).
 
-### Deploy (Helm charts)
+### Deploy (Helm charts / manifests K8s)
 
-Fonte: `{repo}/charts/environments/{env}/values.yaml` → `namespaceLabels` +
-`globalValues.namespace`.
+Fonte **nesta ordem** (não inventar; conflito → YAML ganha, README vai para riscos):
+
+1. `{repo}/kubernetes/*.yaml` → `metadata.namespace` / `namespace:`
+2. `{repo}/charts/environments/{env}/values.yaml` → `globalValues.namespace`
+   + `namespaceLabels`
+3. Jenkinsfile / kubeconfig de deploy
+4. README — só se 1–3 não existirem
 
 ```yaml
 namespaceLabels:
@@ -114,7 +127,8 @@ namespaceLabels:
   env: stg
 ```
 
-No viewer isso vira agrupamento por `platform` / `product`.
+No viewer isso vira agrupamento por `platform` / `product`. `deploy_namespace`
+entra em `graph/nodes.json` (`attrs`) e no retrieve `flow` (`deploy.deploy_namespace`).
 
 ### Como preencher `stack` (ordem sugerida)
 
@@ -146,6 +160,7 @@ sinônimos (`calls`, `invokes`, …).
 | `integrates_with` | Colaboração **runtime** com outro serviço **fora de mensageria** (HTTP/RPC/feeder). **Não** significa “opcional” — pode ser obrigatório no happy path | `svc`/`api` → `svc` | runtime |
 | `uses` | Depende de recurso de infra / dado | `svc` → `db:*` (não usar para lib de plumbing) | runtime |
 | `owns` | Serviço **expõe** a superfície HTTP; o front/cliente consome essa API | `svc` → `api:*` | focus (com o svc) |
+| `contains` | Composição de repo/artefato (hub → workspace/submodule). **Não** é deploy separado | `svc` hub → `svc`/`lib` filho | composition |
 | `belongs_to` | Nó pertence a um domínio | `*` → `domain:*` | (filtrado no canvas) |
 | `documents` | Análise/doc referencia o nó | `analysis:*` → `svc`/`api`/… | references |
 | `references` | Citação fraca / doc | genérico | references |
@@ -164,7 +179,7 @@ sinônimos (`calls`, `invokes`, …).
   `concept → topic|svc` (`processes`). `queues.md` (código→tópico) **não** gera
   `layout publishes topic`.
 
-Lista canônica: `publishes` · `consumes` · `depends_on` · `belongs_to` · `integrates_with` · `uses` · `references` · `updates` · `reads` · `produces` · `processes` · `owns` · `supersedes` · `documents`
+Lista canônica: `publishes` · `consumes` · `depends_on` · `belongs_to` · `integrates_with` · `uses` · `references` · `updates` · `reads` · `produces` · `processes` · `owns` · `contains` · `supersedes` · `documents`
 
 ## Exemplo (conceito)
 

@@ -9,7 +9,9 @@ AKP_ROOT = Path(__file__).resolve().parents[4]
 SCHEMA_PATH = (
     Path(__file__).resolve().parents[2] / "contracts" / "profile.schema.json"
 )
-TEMPLATE_PATH = AKP_ROOT / "templates" / "context" / "profile.yml"
+# Fonte real: `{engine_root}/templates/context` é só um symlink para ela e, no
+# Windows sem symlink, o git materializa esse link como arquivo de texto.
+TEMPLATE_PATH = AKP_ROOT / "skills" / "akp-init" / "templates" / "context" / "profile.yml"
 SAMPLE_PROFILE = Path(__file__).parent / "fixtures" / "sample_profile.yml"
 
 

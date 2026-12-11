@@ -53,8 +53,7 @@ Fora dessa tabela: **não** puxar AKP. CSS, componente, teste de UI, “vamos co
 
 ## Portões das skills (não pular)
 
-- Analyse: contexto resolvido + **nome da aplicação**. Sem app → perguntar. Sem tracker.
-- Refine: tracker só se o profile declarar capability **e** estiver disponível.
+-- Refine: tracker só se o profile declarar capability **e** estiver disponível.
 - Knowledge: retrieve antes de grep amplo no código.
 
 ## Prioridade de workflows

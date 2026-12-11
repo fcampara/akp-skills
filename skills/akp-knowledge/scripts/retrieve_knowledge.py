@@ -40,7 +40,67 @@ SUPPORTED_SCHEMA_VERSION = 2
 EXACT_LABEL_BOOST = 1.0
 CONTAINED_LABEL_BOOST = 0.6
 
-RUNTIME_RELATIONS = {"uses", "depends_on", "integrates_with", "reads", "updates"}
+RUNTIME_RELATIONS = {
+    "uses",
+    "depends_on",
+    "integrates_with",
+    "reads",
+    "updates",
+    "contains",
+}
+
+DEPLOY_ATTR_KEYS = (
+    "deploy_namespace",
+    "deploy_env",
+    "deploy_platform",
+    "deploy_product",
+    "deploy_project",
+    "runtime",
+    "charts_path",
+)
+
+
+def index_graph_nodes(raw) -> dict[str, dict]:
+    """Indexa `graph/nodes.json` (lista ou mapa) por id."""
+    if isinstance(raw, list):
+        return {
+            str(node["id"]): node
+            for node in raw
+            if isinstance(node, dict) and node.get("id")
+        }
+    if isinstance(raw, dict):
+        inner = raw.get("nodes")
+        if isinstance(inner, list):
+            return index_graph_nodes(inner)
+        return {
+            str(key): value
+            for key, value in raw.items()
+            if isinstance(value, dict)
+        }
+    return {}
+
+
+def deploy_view(node: dict | None) -> dict | None:
+    """Subset operacional para Datadog/kubectl. None se o nó não tiver deploy."""
+    if not node:
+        return None
+    attrs = node.get("attrs") if isinstance(node.get("attrs"), dict) else {}
+    out = {
+        key: attrs[key]
+        for key in DEPLOY_ATTR_KEYS
+        if attrs.get(key) not in (None, "", [])
+    }
+    return out or None
+
+
+def _load_graph_nodes_raw():
+    if EDGES is None:
+        return []
+    path = Path(EDGES).parent / "nodes.json"
+    try:
+        return _load_json(path)
+    except SystemExit:
+        return []
 
 
 def _owned_apis(edges: list, root: str) -> set[str]:
@@ -63,6 +123,8 @@ def _classify_edge_for_root(
 
     if root.startswith("svc:"):
         if source == root and relation == "consumes":
+            return "upstream"
+        if target == root and relation == "integrates_with":
             return "upstream"
         if source == root and relation == "owns" and target.startswith("api:"):
             return "runtime"
@@ -344,8 +406,21 @@ def mode_flow(args: argparse.Namespace) -> dict:
     ]
     # Prefer publishes/consumes/uses first in listing
     def edge_key(e: dict) -> tuple:
-        order = {"publishes": 0, "consumes": 1, "uses": 2, "produces": 3, "documents": 4, "owns": 5}
-        return (order.get(str(e.get("type")), 9), e.get("from") or "", e.get("to") or "")
+        order = {
+            "publishes": 0,
+            "consumes": 1,
+            "uses": 2,
+            "produces": 3,
+            "integrates_with": 4,
+            "documents": 5,
+            "owns": 6,
+            "contains": 7,
+        }
+        rel = str(e.get("type") or "")
+        src = e.get("from") or ""
+        tgt = e.get("to") or ""
+        incident = 0 if src == root or tgt == root or src in owned_apis else 1
+        return (order.get(rel, 9), incident, src, tgt)
 
     edge_hits.sort(key=edge_key)
 
@@ -365,11 +440,20 @@ def mode_flow(args: argparse.Namespace) -> dict:
         if ch.get("id") in nodes:
             by_id[ch["id"]].append(ch)
 
+    node_map = index_graph_nodes(_load_graph_nodes_raw())
     node_docs = []
     for nid in sorted(nodes):
         chs = by_id.get(nid) or []
+        deploy = deploy_view(node_map.get(nid))
         if not chs:
-            node_docs.append({"id": nid, "path": None, "note": "nó no grafo sem chunk MD"})
+            missing = {
+                "id": nid,
+                "path": None,
+                "note": "nó no grafo sem chunk MD",
+            }
+            if deploy:
+                missing["deploy"] = deploy
+            node_docs.append(missing)
             continue
         # Pick best chunk: map section > body
         def pick_key(c: dict) -> tuple:
@@ -379,19 +463,20 @@ def mode_flow(args: argparse.Namespace) -> dict:
 
         chs_sorted = sorted(chs, key=pick_key)
         chosen = chs_sorted[0]
-        node_docs.append(
-            {
-                "id": nid,
-                "type": chosen.get("type"),
-                "domain": chosen.get("domain"),
-                "label": chosen.get("label"),
-                "confidence": chosen.get("confidence"),
-                "status": chosen.get("status"),
-                "path": chosen.get("path"),
-                "section": chosen.get("section"),
-                "excerpt": (chosen.get("text") or "")[:600],
-            }
-        )
+        doc = {
+            "id": nid,
+            "type": chosen.get("type"),
+            "domain": chosen.get("domain"),
+            "label": chosen.get("label"),
+            "confidence": chosen.get("confidence"),
+            "status": chosen.get("status"),
+            "path": chosen.get("path"),
+            "section": chosen.get("section"),
+            "excerpt": (chosen.get("text") or "")[:600],
+        }
+        if deploy:
+            doc["deploy"] = deploy
+        node_docs.append(doc)
 
     return {
         "mode": "flow",
@@ -402,7 +487,8 @@ def mode_flow(args: argparse.Namespace) -> dict:
         "edges": visible_edges,
         **grouped_edges,
         "nodes": node_docs,
-        "hint": "Ler paths ranqueados; validar evidência no código/IaC se confidence!=validated",
+        "deploy": deploy_view(node_map.get(root)),
+        "hint": "Ler paths ranqueados; validar evidência no código/IaC se confidence!=validated. `deploy.deploy_namespace` é o namespace K8s do ego.",
         "index_stale": not index_fresh,
         "index_stale_reason": stale_reason,
     }

@@ -83,6 +83,8 @@ def _iter_targets() -> list[tuple[Path, bool]]:
         (ARCH / "activities", False),
         (ARCH / "glossary", True),
         (ARCH / "decisions", False),
+        # security/: um documento por CWE (o que é, o que fecha, o que não fecha)
+        (ARCH / "security", False),
     ]
     return [(p, r) for p, r in out if p.is_dir()]
 

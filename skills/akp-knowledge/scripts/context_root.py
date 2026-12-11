@@ -3,7 +3,8 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-REGISTRY_PATH = Path.home() / ".akp" / "config.yml"
+# None = resolver na chamada (testes fazem monkeypatch deste atributo).
+REGISTRY_PATH: Path | None = None
 
 _bound_root: Path | None = None
 
@@ -12,8 +13,14 @@ class ContextRootError(RuntimeError):
     pass
 
 
+def default_registry_path() -> Path:
+    # HOME explícito primeiro: no Windows Path.home() lê USERPROFILE e ignora HOME.
+    raw = os.environ.get("HOME")
+    return (Path(raw) if raw else Path.home()) / ".akp" / "config.yml"
+
+
 def load_registry(path: Path | None = None) -> dict:
-    p = path or REGISTRY_PATH
+    p = path or REGISTRY_PATH or default_registry_path()
     if not p.is_file():
         return {}
     import yaml

@@ -11,6 +11,7 @@ from pathlib import Path
 import yaml
 
 import checks
+from engine import expand_user
 from known_keys import schema_type_at, unknown_paths
 
 FLAG_UNKNOWN = "allow_unknown"
@@ -182,7 +183,7 @@ def _names(data: dict) -> list[str]:
 
 
 def plan_context_add(registry_path: Path, name: str, context_root: str) -> Change:
-    root = Path(context_root).expanduser()
+    root = expand_user(context_root)
 
     def mutate(data: dict, change: Change) -> None:
         if name in _names(data):
@@ -231,10 +232,10 @@ def plan_default(registry_path: Path, name: str) -> Change:
 
 def plan_engine_root(registry_path: Path, path: str) -> Change:
     def mutate(data: dict, change: Change) -> None:
-        if not (Path(path).expanduser() / "skills").is_dir():
+        if not (expand_user(path) / "skills").is_dir():
             change.blockers.append(f"{path} não parece um clone do engine (sem skills/)")
             return
-        data["engine_root"] = str(Path(path).expanduser().resolve())
+        data["engine_root"] = str(expand_user(path).resolve())
 
     return _registry_change(registry_path, mutate)
 
