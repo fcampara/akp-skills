@@ -72,8 +72,8 @@ nem libera o trabalho.
 ### B) Esta skill não implementa
 
 Handoff: `akp-implement` (Task N) → `akp-git` iniciar atividade (branch-base
-no STACK + branch de trabalho) → código. Sem branch-base confirmada → parar.
-Não assumir `main`/`develop`.
+no STACK + branch de trabalho a partir de `origin/<base>` atualizado) →
+código. Sem branch-base confirmada → parar. Não assumir `main`/`develop`.
 
 ### C) Cadeia de pai (tracker)
 
@@ -133,7 +133,16 @@ do repo de produto (`akp-agent-md`).
 - `{repos_root}/` só para inspecionar código. Não guardar atividade lá.
 - 1 repositório **alterado** no `STACK.md` = 1 `## Task N` no board.
 - `STACK.md`: só repos que receberão código; URLs via `git remote` (HTTPS),
-  **sem** path local; coluna **Branch-base** (`valor` ou `a confirmar`).
+  **sem** path local; coluna **Branch-base** obrigatória em **todo** repo
+  (`valor` ou `a confirmar`; nunca vazia).
+- Branch-base — fonte, nesta ordem: ficha do repo no knowledge
+  (`services/<app>.md`: `branch_base` no frontmatter ou seção Gitflow) →
+  gitflow do repo (`{standards}/gitflow/<repo>.md` / playbook `git/gitflow.md`)
+  → nenhuma = **perguntar** e gravar `a confirmar` até a resposta. Nunca
+  adivinhar (`main`/`develop`/`origin/HEAD` não são prova).
+- Branch-base **descoberta** (resposta do humano ou evidência nova) → gravar
+  no `STACK.md` **e** na ficha do repo via `akp-knowledge` (frontmatter
+  `branch_base`), para a próxima atividade não perguntar de novo.
 - PVs: fonte em `PV.md`; outros arquivos citam o ID. Classificar bloqueio
   (`nenhum` / `dev` / `homologação` / `deploy`).
 - Decisões: fonte em `DECISIONS.md`; citar só o ID.
@@ -372,6 +381,7 @@ Não incluir status do card na saída.
 - Fechar STACK sem analyse do consumidor do sintoma quando o fluxo é opaco.
 - Seguir sem clone que o fluxo exige.
 - Path local no STACK (path local só no `.code-workspace`).
+- Repo no STACK sem Branch-base, ou base descoberta e não gravada na ficha do repo.
 - Incluir `{context_root}` / corpus / `docs/` / `atividades/` pai / outras atividades no `.code-workspace`. Só a pasta ID + clones.
 - Implementar código nesta skill.
 - Instalar skill sugerida sem confirmação explícita do humano.

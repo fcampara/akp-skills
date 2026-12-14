@@ -430,3 +430,47 @@ def test_cli_resolve_from_subdirectory_is_git(tmp_path: Path, capsys):
     assert code2 == 0
     assert "status=reuse" in out2
     assert "branch=feat/DEP-1-foo" in out2
+
+
+def test_assert_has_diff_pure():
+    assert gg.assert_has_diff([]) == ("empty-diff", gg.EXIT_EMPTY_DIFF)
+    assert gg.assert_has_diff(["", "  "]) == ("empty-diff", gg.EXIT_EMPTY_DIFF)
+    assert gg.assert_has_diff(["a.py"]) == ("ok", gg.EXIT_OK)
+
+
+def test_cli_assert_has_diff_empty_then_ok(tmp_path: Path, capsys):
+    _init_work_repo(tmp_path)
+    argv = ["assert-has-diff", "--base", "dev", "--repo", str(tmp_path)]
+
+    code = gg.main(argv)
+    out = capsys.readouterr().out
+    assert code == gg.EXIT_EMPTY_DIFF
+    assert "status=empty-diff" in out
+    assert "changed=0" in out
+
+    env = _git_env()
+    (tmp_path / "novo.txt").write_text("y\n", encoding="utf-8")
+    subprocess.run(["git", "-C", str(tmp_path), "add", "novo.txt"], check=True, capture_output=True, env=env)
+    subprocess.run(["git", "-C", str(tmp_path), "commit", "-m", "novo"], check=True, capture_output=True, env=env)
+
+    code2 = gg.main(argv)
+    out2 = capsys.readouterr().out
+    assert code2 == gg.EXIT_OK
+    assert "status=ok" in out2
+    assert "changed=1" in out2
+
+
+def test_cli_assert_has_diff_bad_base(tmp_path: Path, capsys):
+    _init_work_repo(tmp_path)
+    code = gg.main(["assert-has-diff", "--base", "origin/nao-existe", "--repo", str(tmp_path)])
+    out = capsys.readouterr().out
+    assert code == gg.EXIT_USAGE
+    assert "status=bad-base" in out
+
+
+def test_cli_assert_has_diff_not_git(tmp_path: Path, capsys, monkeypatch):
+    monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path.parent))
+    code = gg.main(["assert-has-diff", "--base", "main", "--repo", str(tmp_path)])
+    out = capsys.readouterr().out
+    assert code == gg.EXIT_NOT_GIT
+    assert "status=not-git" in out

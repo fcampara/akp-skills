@@ -81,8 +81,13 @@ Antes de `checkout` / criar branch / commit / PR:
    - `{standards}/gitflow/<repo>.md` se existir
    - playbook `git/gitflow.md`
    - analyse / `services/<app>.md` (seção Gitflow)
-   - `STACK.md` da atividade (Branch-base)
    - Se **ausente** → perguntar e **gravar** em `{standards}/gitflow/<repo>.md`
+3b. **Branch-base** da mudança — fonte, **nesta ordem**:
+   1. `STACK.md` da atividade (coluna Branch-base, gravada pelo `akp-refine`)
+   2. Ficha do repo no knowledge (`services/<app>.md`: `branch_base` no
+      frontmatter ou seção Gitflow)
+   3. Gitflow do repo (item 3)
+   4. Nenhuma → **perguntar**. Nunca adivinhar.
 4. **Branch atual** (`git branch --show-current`) — não “memória da sessão”.
 5. **Reviews do usuário antes de qualquer commit** (portão duro). Não disparar review automático por conta própria.
 
@@ -94,11 +99,17 @@ Não assumir `main` / `develop` / `origin/HEAD`.
 **antes** de escrever arquivo. Auditoria Modo B (só listar violações) não
 chama. Sem branch de trabalho resolvida → a implementação **não começa**.
 
-1. Contexto + repo + gitflow + **branch-base** (`STACK.md` confirmada ou
-   pergunta). Sem base → parar. Não assumir `main` / `develop`.
+1. Contexto + repo + gitflow + **branch-base** (ordem do item 3b do portão).
+   Sem base → parar. Não assumir `main` / `develop`.
 2. `git status`. Se a working tree estiver suja **e** o próximo passo for
    checkout ou criar branch → **parar e perguntar**. Sem stash.
-3. `git fetch`.
+3. `git fetch origin`. A referência é **`origin/<base>`** atualizado, nunca a
+   base local (pode estar atrasada).
+3b. **A mudança já existe na base remota?** Antes de escrever código, olhar
+   `origin/<base>` nos arquivos alvo (`git log origin/<base> -- <arquivos>`,
+   `git diff HEAD origin/<base> -- <arquivos>`, busca pelo trecho). Já
+   resolvido → **parar**, não codar, reportar o commit (SHA + subject) que já
+   resolve.
 4. Rodar:
 
     python3 {engine_root}/skills/akp-git/scripts/git_guard.py resolve-work-branch \
@@ -123,8 +134,8 @@ atual já contém a key e não é base → `reuse` nela mesmo com outras
 candidatas.
 
 Criar branch **somente** depois do usuário confirmar o nome (pattern).
-Aí: checkout da base, pull, `git checkout -b <nome>`. Trabalho da
-atividade nunca na base. `assert-not-base` no commit **não some**.
+Aí: `git fetch origin` e `git checkout -b <nome> origin/<base>` (nunca a
+partir da base local). Trabalho da atividade nunca na base. `assert-not-base` no commit **não some**.
 
 ### Portão de branch (antes de `git add`/`git commit`)
 
@@ -231,6 +242,28 @@ python3 {engine_root}/skills/akp-git/scripts/git_guard.py find-pr-template
 
 Título: `git.pr_title_template`. Target = branch-base do gitflow.
 
+### Portão de base atualizada (antes de abrir PR)
+
+1. `git fetch origin` + `git rebase origin/<base>` na branch de trabalho.
+   Branch já pushada → o rebase exige `push --force-with-lease`: só na branch
+   de trabalho e com confirmação do usuário.
+2. **Conflito** → `git rebase --abort`, **parar** e devolver ao
+   `akp-implement` (com os arquivos em conflito). Não resolver conflito de
+   regra por conta própria.
+3. Rodar:
+
+```bash
+python3 {engine_root}/skills/akp-git/scripts/git_guard.py assert-has-diff \
+  --base "origin/<base>"
+```
+
+| `status` | Exit | Ação |
+|---|---|---|
+| `ok` | 0 | seguir para template + PR |
+| `empty-diff` | 9 | **não abrir PR**. A mudança já está na base: reportar e parar |
+| `bad-base` | 1 | `origin/<base>` não existe: rever a base (item 3b do portão) |
+| `not-git` | 5 | parar; repo inválido |
+
 Depois de redigir: **mostrar só o modelo copiável** (cerca do título + cerca do
 corpo). Não entregar a descrição em prosa solta no chat. Voz: produto.
 
@@ -254,10 +287,11 @@ A sonda MCP é por **nome de tool**, não namespace (`namespace_hint` desempata)
 ## Fluxo — iniciar atividade
 
 ```
-- [ ] 0. Contexto + repo + gitflow + branch-base (STACK ou pergunta)
+- [ ] 0. Contexto + repo + gitflow + branch-base (STACK → ficha → gitflow → pergunta)
 - [ ] 1. git status — WT suja + checkout necessário → perguntar
-- [ ] 2. git fetch
-- [ ] 3. git_guard resolve-work-branch
+- [ ] 2. git fetch origin (referência = origin/<base>)
+- [ ] 2b. Mudança já existe em origin/<base>? → parar e reportar o commit
+- [ ] 3. git_guard resolve-work-branch (branch nova sai de origin/<base>)
 - [ ] 4. reuse → checkout | ambiguous/none/no-key → perguntar | not-git → parar
 - [ ] 5. Só então devolver o controle ao akp-implement
 ```
@@ -274,7 +308,9 @@ A sonda MCP é por **nome de tool**, não namespace (`namespace_hint` desempata)
 - [ ] 6. git_guard assert-message no HEAD; sanitize+amend se trailer de IA; body obrigatório
 - [ ] 7. git status
 - [ ] 8. Comentário de entrega — só se delivery_comment.enabled
-- [ ] 9. Se usuário pediu push/PR → template (find-pr-template) → PR → atualizar o mesmo comentário
+- [ ] 9. Se usuário pediu push/PR → fetch + rebase origin/<base> (conflito → parar, volta ao implement)
+- [ ] 10. git_guard assert-has-diff --base origin/<base> — empty-diff → não abrir PR, reportar
+- [ ] 11. template (find-pr-template) → PR → atualizar o mesmo comentário
 ```
 
 ## Fluxo — PR
@@ -284,6 +320,9 @@ A sonda MCP é por **nome de tool**, não namespace (`namespace_hint` desempata)
 - `azure-devops`: REST/PAT ou link create; **não** `gh pr create`.
 - `github`: `gh pr create` se disponível.
 - outro / omitido: perguntar como o time abre PR. Não inventar host.
+
+Antes de abrir: **portão de base atualizada** (fetch + rebase em
+`origin/<base>` + `assert-has-diff`). Diff vazio → sem PR.
 
 Corpo: saída de `find-pr-template` (ver acima), voz de produto, modelo
 copiável. Sem menção a IA no título/corpo.
@@ -305,7 +344,7 @@ O bloco abaixo é apêndice operacional.
 
 ```
 ## Git
-Repo: <repo> | Atividade: <key ou n/a> | Base: <branch> → env <…>
+Repo: <repo> | Atividade: <key ou n/a> | Base: <branch> → env <…> | origin/<base> @ <sha curto>
 contexto: <name>
 
 ## Review
@@ -350,6 +389,9 @@ template: <path | none>
 - “já estou numa feat, segue” e o nome **não** contém a key desta atividade
 - criar `feat/…` em `none` sem o usuário confirmar
 - stash silencioso para trocar de branch
+- branch de trabalho criada a partir da base **local** sem `git fetch origin`
+- código escrito sem checar se `origin/<base>` já resolve
+- PR aberto sem rebase em `origin/<base>` ou com `assert-has-diff` = `empty-diff`
 
 ## Racionalizações
 
@@ -367,6 +409,8 @@ template: <path | none>
 | “Já estou numa feat, segue” | Só se o nome contém a key desta atividade. |
 | “Crio a branch no commit” | Tarde. Checkout antes de escrever. |
 | “WT suja, stash e checkout” | Parar e perguntar. |
+| “A base local serve, fetch é detalhe” | Base local atrasada gera PR redundante. Sempre `origin/<base>` após fetch. |
+| “Rebase depois, abro o PR já” | Rebase antes. Diff vazio = já resolvido na base: sem PR. |
 
 ## Anti-padrões
 
