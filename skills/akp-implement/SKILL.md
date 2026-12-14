@@ -59,10 +59,13 @@ Fonte: `{context_root}/{paths.activities}/<ID>/`.
    linha (refinada antes) → seguir sem sugestão; não refazer o refine.
 3. Conflito: `DOCS.md` > `TASKS.md` Parte História > código legado.
    **Não** expandir outra Task.
-4. Branch-base: se `a confirmar` → **parar**.
-5. **Portão 0 — `akp-git` iniciar atividade** (fetch, `resolve-work-branch`,
-   checkout). Sem `reuse` (ou confirmação do usuário em ambiguous/none/no-key)
-   → **parar**. Não escrever arquivo.
+4. Branch-base: fonte `STACK.md` → ficha do repo no knowledge → gitflow do
+   repo. Nenhuma ou `a confirmar` → **parar e perguntar**. Nunca adivinhar.
+5. **Portão 0 — `akp-git` iniciar atividade** (`git fetch origin`, mudança já
+   existe em `origin/<base>`?, `resolve-work-branch`, checkout; branch nova
+   sai de `origin/<base>`, nunca da base local). Já resolvido na base remota →
+   **parar** e reportar o commit que resolve. Sem `reuse` (ou confirmação do
+   usuário em ambiguous/none/no-key) → **parar**. Não escrever arquivo.
 6. Implementar só o escopo da Task no repo do `STACK.md`.
 7. Testes do repo. Node: pin (`.nvmrc` → `engines` → Dockerfile) + **fnm** se
    `capabilities.node_toolchain` existir; senão o runtime da máquina, sem inventar.
@@ -83,7 +86,9 @@ Mensagem se faltar Task:
    relatório, sugerir skills **instaladas** do domínio do padrão (sem busca
    pública: Modo B não tem `TASKS.md` onde gravar a decisão).
 4. **Aplicar** só após o usuário confirmar o escopo **e** após o mesmo
-   portão 0 `akp-git` iniciar atividade. Sem branch resolvida → não aplica.
+   portão 0 `akp-git` iniciar atividade (fetch, checagem em `origin/<base>`,
+   branch a partir de `origin/<base>`). Sem branch resolvida → não aplica.
+   Já aplicado na base remota → parar e reportar o commit.
 5. Diff mínimo + testes do contrato.
 6. Aprendizado novo → atualizar o `.md` em `{standards}/`.
 7. Portão pós-impl.
@@ -125,6 +130,7 @@ Lacuna opaca → PV ou `akp-analyse`, não inventar.
 | 1 | Modo A sem ID + Task N → parar |
 | 2 | Branch-base não confirmada → parar |
 | 2b | Task ou aplicar padrão: sem `akp-git` iniciar atividade resolvido → parar. Auditoria Modo B dispensa |
+| 2c | Mudança já existe em `origin/<base>` (após `git fetch origin`) → parar, reportar o commit. Branch nunca da base local |
 | 3 | PV `dev` aberto que cobre a mudança → parar ou PV explícito |
 | 4 | Modo B: auditar antes de reescrever em massa |
 | 5 | Pós-impl: impacto; **pedir** reviews ao usuário. Não disparar review automático |
@@ -137,7 +143,7 @@ Lacuna opaca → PV ou `akp-analyse`, não inventar.
 - [ ] 0. Modo A ou B?
 - [ ] 1. Fontes lidas
 - [ ] 2. Portões OK
-- [ ] 2b. akp-git iniciar atividade (exceto auditoria Modo B)
+- [ ] 2b. akp-git iniciar atividade (exceto auditoria Modo B): fetch origin, já existe em origin/<base>?, branch de origin/<base>
 - [ ] 3. Mapa de arquivos (evidência)
 - [ ] 4. Implementar / aplicar
 - [ ] 5. Testes
@@ -158,7 +164,8 @@ contexto: <name>
 <1-3 bullets>
 
 ## Branch
-<nome> | iniciar: reuse|criada-após-confirmação|bloqueado
+<nome> | iniciar: reuse|criada-após-confirmação|bloqueado|já-na-base (<sha>)
+base: origin/<base> @ <sha curto>
 
 ## Violações / mudanças
 - path:linha — antes → depois (ou “ok”)
@@ -182,6 +189,7 @@ ROADMAP / AGENT / standards / nenhum
 
 - Colar o `AGENT.md` inteiro no chat em vez de executar.
 - Escrever código na branch-base ou numa feat de outra key.
+- Criar a branch a partir da base local sem `git fetch origin`, ou codar o que `origin/<base>` já resolve.
 - “Não opera Git” como desculpa para pular o portão 0.
 - “Corrigir tudo” sem auditoria (Modo B).
 - Instalar skill sugerida (ou candidata) sem confirmação explícita do humano.

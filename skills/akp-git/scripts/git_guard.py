@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Portões mecânicos do akp-git: branch-base, template de PR, trailers de IA."""
+"""Portões mecânicos do akp-git: branch-base, diff vs base, template de PR, trailers de IA."""
 from __future__ import annotations
 
 import argparse
@@ -17,6 +17,7 @@ EXIT_NOT_GIT = 5
 EXIT_AMBIGUOUS = 6
 EXIT_NONE = 7
 EXIT_NO_KEY = 8
+EXIT_EMPTY_DIFF = 9
 
 AI_NAME_RE = re.compile(
     r"(?i)(?:cursoragent|github\s*copilot|\bcopilot\b|\bcursor\b|"
@@ -199,6 +200,42 @@ def assert_message(message: str) -> tuple[str, int]:
     return "ok", EXIT_OK
 
 
+def assert_has_diff(changed: list[str]) -> tuple[str, int]:
+    if not [c for c in changed if c.strip()]:
+        return "empty-diff", EXIT_EMPTY_DIFF
+    return "ok", EXIT_OK
+
+
+def _changed_vs_base(repo: Path, base: str) -> list[str]:
+    import subprocess
+
+    r = subprocess.run(
+        ["git", "-C", str(repo), "rev-parse", "--git-dir"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if r.returncode != 0:
+        raise FileNotFoundError("not a git repo")
+    r = subprocess.run(
+        ["git", "-C", str(repo), "rev-parse", "--verify", "--quiet", f"{base}^{{commit}}"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if r.returncode != 0:
+        raise ValueError(base)
+    r = subprocess.run(
+        ["git", "-C", str(repo), "diff", "--name-only", base, "HEAD"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if r.returncode != 0:
+        raise FileNotFoundError("not a git repo")
+    return [ln.strip() for ln in r.stdout.splitlines() if ln.strip()]
+
+
 def _git_rev_parse_abbrev_head(repo: Path) -> str:
     import subprocess
 
@@ -331,6 +368,22 @@ def cmd_resolve_work_branch(args: argparse.Namespace) -> int:
     return code
 
 
+def cmd_assert_has_diff(args: argparse.Namespace) -> int:
+    repo = Path(args.repo or os.getcwd())
+    base = args.base.strip()
+    try:
+        changed = _changed_vs_base(repo, base)
+    except ValueError:
+        _emit({"base": base, "status": "bad-base"})
+        return EXIT_USAGE
+    except FileNotFoundError:
+        _emit({"base": base, "status": "not-git"})
+        return EXIT_NOT_GIT
+    status, code = assert_has_diff(changed)
+    _emit({"base": base, "changed": str(len(changed)), "status": status})
+    return code
+
+
 def cmd_find_pr_template(args: argparse.Namespace) -> int:
     repo = Path(args.repo or os.getcwd()).resolve()
     profile = Path(args.profile_template) if args.profile_template else None
@@ -386,6 +439,11 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--repo")
     r.add_argument("--branches")
     r.set_defaults(func=cmd_resolve_work_branch)
+
+    d = sub.add_parser("assert-has-diff")
+    d.add_argument("--base", required=True)
+    d.add_argument("--repo")
+    d.set_defaults(func=cmd_assert_has_diff)
 
     t = sub.add_parser("find-pr-template")
     t.add_argument("--repo")
