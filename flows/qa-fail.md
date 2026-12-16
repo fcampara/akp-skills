@@ -1,0 +1,8 @@
+# Fluxo: FAIL do QA
+
+1. **QA** move para o status de reprovado (o fluxo do tracker (`.akp/tools/<tracker>/workflow.yml`)), documenta no card o caso que falhou (passos, esperado, obtido, evidência) e avisa o orquestrador.
+2. **Bug hunter**: causa-raiz da falha (código, dado, ambiente ou teste errado) a partir da pasta de evidência do QA (`{paths.shared}/qa/<KEY>/<data>/`: vídeo, prints, relatório), com logs e métricas; manda ao tech lead com a evidência e avisa o refinamento se o critério do card estiver errado. O bug hunter não faz verificação pós-deploy de rotina: entra no FAIL do QA ou quando o QA pede leitura de logs e métricas.
+3. **Tech lead** (avisado pelo QA junto com o envio ao bug hunter): corrige pelo fluxo normal (dev → reviewer → release); o card reabre.
+4. **Impedido de testar** (ambiente fora ou quebrado, sem massa, sem login ou acesso, deploy não confirmado, dependência de outro time): status de impedimento na hora, movido por quem descobriu. No quadro (`team.board_table`): etapa bloqueado e, no bloqueio, o que impede e quem destrava. O QA documenta o motivo na task (teste que não rodou) e segue pedindo a massa ao bug hunter e testando o que der. Destravou → volta para o status de antes (aguardando QA ou em validação) e o QA é acionado. Quem resolve o ambiente aciona o QA de novo.
+5. Todo card movido para impedimento, por qualquer motivo (inclusive falta de acesso a repo), leva na hora, sem pedir ok, um comentário curto no card: o que impede, desde quando e o que destrava (quem ou que ação), sem nomes de pessoas, agentes ou caminhos locais.
+6. **PASS**: segue o fluxo (release, fim).

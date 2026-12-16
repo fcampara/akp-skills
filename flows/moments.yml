@@ -1,0 +1,18 @@
+# Momentos do fluxo AKP: vocabulário fixo do produto.
+# Cada ferramenta de tracker (tools/jira, ...) traduz estes ids para os status
+# reais do local no arquivo de fluxo do contexto ({context_root}/.akp/tools/<id>/workflow.yml).
+schema_version: 1
+moments:
+  refinement_started:  "refinamento começou a detalhar o card"
+  ready_for_dev:       "card pronto para implementar"
+  dev_started:         "dev abriu a branch e começou"
+  awaiting_review:     "dev terminou; esperando review"
+  in_review:           "reviewer começou"
+  review_rejected:     "review pediu mudança; volta ao dev"
+  awaiting_qa:         "no ar no ambiente de teste; esperando QA"
+  in_validation:       "QA testando"
+  qa_failed:           "QA reprovou; vai para causa-raiz"
+  ready_for_prod:      "QA aprovou; esperando a produção"
+  in_production:       "publicado em produção"
+  done:                "validado após a produção"
+  blocked:             "impedido; precisa de alguém ou algo para seguir"

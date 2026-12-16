@@ -1,0 +1,23 @@
+id: veracode
+name: Veracode
+used_by: [revisor-seguranca, release]
+access:
+  mcp: null
+  cli: [git, python]
+  secrets: [VERACODE_API_KEY_ID, VERACODE_API_KEY_SECRET]
+context_fields:
+  - api_host          # opcional; padrão api.veracode.com (EU: api.veracode.eu)
+  - policy            # nome da policy do local e a severidade que bloqueia
+  - min_severity      # 0-5; padrão 3 (Medium). Vai para VERACODE_MIN_SEVERITY
+  - apps              # repo -> nome do application profile no Veracode
+  - pipeline_job      # nome do job de SAST na pipeline e quando ele bloqueia o deploy (opcional)
+  - mitigation_owner  # quem submete mitigação no portal (papel humano)
+  - knowledge         # onde ficam o playbook e os arquivos por CWE no contexto (opcional)
+check: "python -I {engine_root}/tools/veracode/scripts/veracode_api.py get {secret:VERACODE_API_KEY_ID} {secret:VERACODE_API_KEY_SECRET} '/appsec/v1/applications?size=1'"
+guards:
+  - "agente não submete mitigação, não pede waiver, não reprocessa o scan oficial nem força pipeline"
+  - "mitigação: o agente escreve o texto; um humano (mitigation_owner) submete e o AppSec aprova"
+  - "só propor correção para achado do card em andamento; achado de código de outra branch é só sinalizado"
+  - "credenciais HMAC só por arquivo do cofre; nunca em chat, arquivo, mensagem ou comando impresso"
+  - "rescan é a única prova de que um achado fechou"
+  - "o script é só leitura mais Pipeline Scan; não acrescentar escrita no portal"

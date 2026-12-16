@@ -1,11 +1,13 @@
 ---
 name: akp-init
 description: >-
-  Bootstrap do engine AKP na máquina: registry ~/.akp/config.yml, engine_root
-  (clone do plugin), e registro opcional de um contexto. Use quando o usuário
-  pedir akp-init, instalar o AKP, registrar contexto, ou quando outras skills
-  akp-* pararem por registry ausente. Funciona com nada instalado. Não gera
-  AGENT.md, não analisa apps, não faz retrieve.
+  Bootstrap do AKP: valida se a máquina pode usar o AKP, cria as pastas
+  (~/.akp, engine, contexto), faz as configurações (registry, skills, check)
+  e, se detectar o OpenBot, oferece montar o time de agentes. Use quando o
+  usuário pedir akp-init, instalar o AKP, registrar ou reaproveitar um
+  contexto, "configure os agents no OpenBot", ou quando outras skills akp-*
+  pararem por registry ausente. Funciona com nada instalado. Não analisa
+  apps, não faz retrieve.
 ---
 
 # AKP — Init (bootstrap)
@@ -13,142 +15,135 @@ description: >-
 Única skill que precisa funcionar **com nada instalado**. Não depende de
 registry, tools Python nem de um contexto já registrado — é ela que cria isso.
 
-Não preenche `profile.yml`. No init nenhum repositório foi olhado; qualquer
-valor seria chute. Não sugere metodologia de desenvolvimento de software de
-terceiros.
-
 ## Persona
 
-Você instala o engine na máquina e registra (opcionalmente) um contexto vazio.
-Não inventa política, capability, rastreador nem path de empresa.
+Você prepara a máquina e o contexto. Não inventa política, capability,
+rastreador, ambiente nem path de empresa: o que não sabe, pergunta.
 
 ## PORTÃO
 
-Nada além da intenção de bootstrap. Se o pedido for retrieve, analyse, refine,
-AGENT.md, git de produto ou Postman → redirecionar para a skill correspondente
-(depois do install).
+Só bootstrap (fases abaixo). Retrieve, analyse, refine, AGENT.md, git de
+produto ou Postman → redirecionar para a skill correspondente (depois do init).
+"Configure os agents no OpenBot" = init completo com a fase 4 já aceita.
 
-## Processo (checklist)
+## Fases
+
+| Fase | O que faz | Para? |
+|---|---|---|
+| 1. Validar a máquina | preflight do runtime | sim, se faltar item obrigatório |
+| 2. Pastas e contexto | `~/.akp/`, engine, contexto existente ou novo | não sobrescreve nada |
+| 3. Configurar | registry, skills por link, `akp-config check` | não; exibe avisos |
+| 4. Harness | detecta o OpenBot e oferece montar o time | só segue com o sim |
+
+### Fase 1 — Validar a máquina
+
+```bash
+bash {engine_root}/skills/akp-config/scripts/preflight.sh   # bash puro; roda sem Python
+```
+
+Sem clone ainda: rodar o `preflight.sh` do akp-config pelo caminho em que esta
+skill foi lida (`../akp-config/scripts/preflight.sh`).
+Obrigatórios: `git`, `python3` (+ PyYAML, jsonschema), escrita no HOME. Recomendados:
+`fnm`/`node`, `npx`. Faltou obrigatório → mostrar só o comando de correção que o
+preflight imprime e parar. Não instalar sozinho.
+
+### Fase 2 — Pastas e contexto
 
 ```
-- [ ] 1. Ler ~/.akp/config.yml se existir (criar o diretório ~/.akp se faltar)
-- [ ] 2. engine_root: se a chave estiver ausente, gravar engine_root: ~/projects/akp
-         Sem apagar outras chaves. Expandir ~ ao validar o path.
-- [ ] 3. Se ~/projects/akp (ou o engine_root gravado) não existir:
-         parar e pedir ao usuário o path do clone do engine. Não adivinhar.
-- [ ] 4. Registrar as skills a partir **deste clone** (sem marketplace):
-         - Cursor: Plugins → Install from folder → `{engine_root}`
-         - Claude Code: `claude plugin link {engine_root}` (ou settings de plugin local)
-         - Outros agentes (Codex, Copilot, Windsurf, Cline, etc.): `{engine_root}/scripts/install.sh` (symlink para `~/.agents/skills/` etc.) ou leitura direta de `{engine_root}/skills/*/SKILL.md`
-         Não apagar skills de terceiros.
-- [ ] 5. Se o registry não existir, criá-lo com engine_root (passo 2).
-- [ ] 6. Perguntar se deve registrar um contexto agora.
-         Não. → pular para o relatório de dependências.
-         Sim. → pedir name, context_root e repos_root (placeholders; o usuário nomeia).
-- [ ] 7. Registrar no YAML (lista contexts[]; default_context só se o usuário pedir
-         ou se este for o único). Não hardcodar um contexto único.
-- [ ] 8. Esqueleto .akp/: se {context_root}/.akp/ NÃO existir, copiar
-         `templates/context/` **desta skill** (profile.yml + gaps.md; viaja no
-         npx skills). Fallback: `{engine_root}/templates/context/` (symlink no clone).
-         Se já existir, NÃO sobrescrever.
-- [ ] 9. NÃO preencher profile (context, label, repos_root ficam como no template).
-         git.delivery_comment.enabled permanece false. Não criar playbooks/ nem packs/.
-- [ ] 10. Relatório de dependências via akp-config (seção abaixo). Nada aqui
-          bloqueia o init. NÃO sugerir skills de metodologia de terceiros.
-- [ ] 11. Se registrou contexto: oferecer "preencher o profile agora? → akp-config set".
-          O init continua sem preencher nada.
+- [ ] 1. ~/.akp/ (criar se faltar); ler ~/.akp/config.yml se existir
+- [ ] 2. engine_root: chave ausente → propor ~/projects/akp; o usuário confirma o path
+- [ ] 3. Clone ausente no engine_root → pedir o path ou a URL do clone; não adivinhar
+- [ ] 4. Contexto: procurar um existente ANTES de criar (abaixo)
 ```
+
+**Contexto existente.** Procurar, sem varrer o disco inteiro:
+
+1. `contexts[]` do `~/.akp/config.yml`.
+2. `.akp/profile.yml` no diretório atual e nos pais.
+3. Pastas de contexto conhecidas: `~/projects/context/*` e paths que o usuário já informou.
+
+Achou → **uma pergunta só**, mostrando o que achou (nome, path, profile preenchido
+ou esqueleto, data do último `akp-analyse` se houver):
+
+- **Usar o existente** (padrão se houver só um): registra se faltar, não toca em nada, segue.
+- **Criar novo**: pede `name` e `context_root` (nunca dentro de um contexto existente)
+  e copia o esqueleto `templates/context/` desta skill (fallback
+  `{engine_root}/templates/context/`). Não preencher o profile.
+- **Não registrar agora**.
+
+`schema_version` antigo → oferecer migração com diff e ok; nunca migrar sozinho.
+
+### Fase 3 — Configurar
+
+```
+- [ ] 1. Registry: gravar engine_root e contexts[] sem apagar outras chaves;
+         default_context só se o usuário pedir ou se for o único
+- [ ] 2. Skills num lugar só (hub ~/.akp/skills, cada entrada é link para a fonte:
+         clone do engine, {context_root}/.akp/skills ou ~/.akp/vendor) e cada
+         ferramenta com link para o hub: ~/.claude/skills, ~/.cursor/skills,
+         ~/.agents/skills (Codex, Copilot) e, na fase 4, a pasta de cada agente OpenBot.
+         python3 {engine_root}/scripts/link_skills.py --engine {engine_root} --context {context_root}
+         → mostrar o plano (dry-run); com ok: --apply. Cópia antiga no lugar de um link:
+         só com --replace-copies e ok (vai para ~/.akp/backup/<data>/).
+         Externas do catálogo: baixar repo@ref em ~/.akp/vendor/<org__repo>/ com ok;
+         verify: true → confirmar o path do SKILL.md antes. Não apagar skills de terceiros
+         que não estão no catálogo.
+- [ ] 3. python3 {engine_root}/skills/akp-config/scripts/akp_config.py check
+         exit 1 → exibir, não bloquear
+- [ ] 4. Profile esqueleto → oferecer "preencher agora? → akp-config set"
+```
+
+### Fase 4 — Harness
+
+**Detecção do OpenBot**, em ordem; o primeiro sinal decide:
+
+1. Ferramentas `openbot.*` na sessão (ex.: `openbot.create_agent`). Único sinal
+   suficiente para configurar.
+2. `OPENBOT_AGENT_PROCESS=1` no ambiente (complemento no Claude:
+   `CLAUDE_CODE_ENTRYPOINT=openbot`).
+3. Diretório de trabalho em `~/OpenBot/Agents/<id>/`.
+
+| Resultado | Ação |
+|---|---|
+| 1 presente | perguntar "Quer que eu configure os agentes do AKP no OpenBot?" (pedido explícito já vale como sim) → sim: seguir `references/harness-openbot.md` |
+| só 2 ou 3 | "estou no OpenBot, mas sem as ferramentas de configuração" → relatar e parar |
+| nenhum | informar que, por enquanto, só o OpenBot tem configuração de time; terminar |
+
+Pré-requisito do time: profile com `tools`, `environments` e `policies`. Faltou →
+questionário único (só o que falta; contexto existente pergunta menos) e gravar
+via `akp-config set` com confirmação. Nunca chutar.
 
 ## Registry (`~/.akp/config.yml`)
 
-Formato:
-
 ```yaml
 engine_root: ~/projects/akp
-# default_context: <nome>    # só se houver mais de um e o usuário escolher
+# default_context: <nome>
 contexts:
   - name: <nome>
     context_root: <path-do-corpus>
 ```
 
-`repos_root` **não** entra no registry — mora no `profile.yml` do contexto, e o
-init **não** o preenche.
-
-### Contexto existente (opcional)
-
-Se o usuário **confirmar** e **informar** o nome e os paths, registrar só a
-entrada `name` + `context_root` na lista `contexts[]` (formato acima). Não
-assumir que existe um único contexto no mundo.
-
-O `repos_root` que o usuário informar fica para o `akp-analyse` / preenchimento
-humano do profile — **não** escrever no esqueleto neste passo.
-
-## Template de `.akp/`
-
-Fonte: `templates/context/` ao lado deste SKILL.md (viaja no `npx skills add`).
-No clone do engine, `{engine_root}/templates/context/` é symlink para o mesmo.
-
-| Arquivo | Estado após o init |
-|---|---|
-| `profile.yml` | `schema_version`, `context: ""`, `label: ""`, `paths.repos_root: ""`, `git.delivery_comment.enabled: false` |
-| `gaps.md` | só o heading `# Lacunas` |
-
-Proibido no init: preencher `context`/`label`/`repos_root`, ligar
-`delivery_comment`, criar `playbooks/` ou `packs/`, inventar capabilities.
-
-## `install.sh`
-
-```bash
-{engine_root}/scripts/install.sh
-```
-
-Efeito: registra o clone como plugin (Cursor/Claude) via `npx skills` + symlink
-ao engine (`akp-*` e skills reutilizáveis como `node-deps-upgrade` e
-`bugfix`). Sem `npx`,
-fallback symlink só Cursor. Não apaga skills de terceiros. `using-akp` fica
-no hook, não no glob de symlink.
-
-## Relatório de dependências (obrigatório ao fim)
-
-Fonte única: **`akp-config`**. O init não mantém tabela própria.
-
-```bash
-S={engine_root}/skills/akp-config/scripts
-bash $S/preflight.sh                  # sempre; bash puro (python3, fnm, git, npx, PyYAML/jsonschema)
-python3 $S/akp_config.py check        # só se o preflight saiu 0
-```
-
-- `preflight.sh` com erro (ex.: `python3` ou `fnm` ausente) → colar só o preflight, com as correções que ele imprime.
-- `check` com exit 1 → **exibir, não bloquear**. Logo após o init é normal: sem contexto, ou 2+ sem default (aviso), ou profile esqueleto (aviso "não preenchido").
-- Capability `optional` ausente não bloqueia. `required` ausente: registrar no relatório.
-
-**Proibido** neste relatório: sugerir Superpowers, brainstorming, writing-plans
-ou qualquer plugin de metodologia. Isso é dependência de **dev do monorepo
-akp**, não runtime.
+`repos_root` mora no `profile.yml` do contexto, não no registry.
 
 ## Saída
 
 ```
 ## AKP init
+- máquina: <ok | faltando: ... + correção>
 - engine_root: <path>
-- install: <ok | falhou>
+- contexto: <existente reaproveitado | novo criado | não registrado> (<name> em <path>)
 - registry: <criado | atualizado | inalterado>
-- contexto: <não registrado | name=<nome> context_root=<path>>
-- profile: <esqueleto copiado | já existia (não tocado) | n/a>
-
-## Dependências (akp-config)
-- runtime: <ok | itens com erro + correção>   (python3, pyyaml, jsonschema, fnm, node, git, npx)
-- check: <ok | N avisos | N erros — exibido, não bloqueia>
-- bloqueio: nenhum no init
-- próximo passo: <akp-config set para preencher o profile | n/a>
+- skills: <ligadas por link | falhou>
+- check: <ok | N avisos | N erros — exibido>
+- harness: <OpenBot: time configurado (ver relatório) | OpenBot sem ferramentas | sem harness de time>
+- próximo passo: <...>
 ```
 
 ## Anti-padrões
 
-- Preencher profile no init.
-- Ligar `git.delivery_comment`.
-- Assumir um contexto único ou hardcodar nome/path de empresa.
-- Apagar skills de terceiros (só substituir skills que o engine publica).
-- Sugerir Superpowers ou equivalente.
-- Clonar o engine sem o usuário confirmar o path.
-- Inventar capability, pack ou playbook.
+- Preencher o profile sem perguntar, ligar `git.delivery_comment`, inventar capability, pack, ambiente ou política.
+- Criar contexto novo sem procurar um existente; sobrescrever `.akp/` existente.
+- Assumir contexto único ou hardcodar nome/path de empresa.
+- Copiar skills em vez de ligar por link; apagar skills de terceiros.
+- Configurar o OpenBot sem o sim do usuário ou sem as ferramentas `openbot.*`.
+- Sugerir plugins de metodologia de terceiros.

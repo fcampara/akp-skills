@@ -1,0 +1,67 @@
+# Manifesto do time AKP. O akp-init (fase 4) lê este arquivo + o profile do contexto
+# (team.roles, tools, environments, policies) e monta os agentes no harness.
+schema_version: 1
+
+model_tiers:
+  # Nível → escolha do harness. O adapter traduz para os modelos disponíveis (list_models).
+  reasoning: "o mais forte em raciocínio"   # o raciocínio é o produto
+  strong: "forte em código"                  # escreve ou revisa código
+  standard: "equilibrado"                    # o resto
+  subagent_read: "rápido e barato"           # sub-agente de leitura ou busca
+
+roles:
+  - id: orquestrador
+    entrypoint: true            # o usuário fala com ele; recebe as rotinas do time
+    routines: [resumo-diario, varredura-tracker]
+  - id: refinamento
+    routines: [entrada-tracker]
+  - id: tech-lead
+    group: tech
+  - id: dev-backend
+    group: tech
+  - id: dev-frontend
+    group: tech
+  - id: reviewer
+  - id: revisor-mudancas
+  - id: revisor-seguranca
+    requires_tools_any: [veracode, sonar]
+  - id: release
+  - id: qa
+  - id: bug-hunter
+  - id: devops
+
+# Pastas que todo agente do time precisa enxergar (o dono aprova no harness).
+folders: ["{paths.repos_root}", "{context_root}", "{paths.shared}"]
+
+tables:
+  board:
+    key: team.board_table
+    default: akp_cards
+    columns: [card, titulo, etapa, dono, proximo_passo, bloqueio, pergunta_usuario, atualizado_em]
+  improvements:
+    key: team.improvements_table
+    default: akp_melhorias
+    columns: [agente, tipo, descricao, sugestao, ocorrencias, status, criado_em]
+
+routines:
+  # Modelo em roles/<owner>/routines/<id>.md, renderizado por scripts/render_routine.py
+  # com o profile, o fluxo do tracker (.akp/tools/<tracker>/workflow.yml) e os ids dos agentes.
+  # O akp-init (harness-openbot, passo j) compara com a rotina que já existe e só cria/atualiza com ok.
+  resumo-diario:
+    owner: orquestrador
+    template: roles/orquestrador/routines/resumo-diario.md
+    schedule: "dias úteis 09:30"
+    limitPolicy: wait
+    goal: "andamento do quadro + perguntas que esperam o usuário + melhorias dos agentes"
+  varredura-tracker:
+    owner: orquestrador
+    template: roles/orquestrador/routines/varredura-tracker.md
+    schedule: "dias úteis, de hora em hora, 09:00-19:00 (workflow.yml board.sweep.cron)"
+    limitPolicy: skip
+    goal: "card parado ou incoerente numa coluna → uma mensagem ao dono; pai segue a subtarefa mais atrasada; bloqueio revalidado; sem nada → sem notificação"
+  entrada-tracker:
+    owner: refinamento
+    template: roles/refinamento/routines/entrada-tracker.md
+    schedule: "dias úteis, de hora em hora, 09:00-18:00"
+    limitPolicy: wait
+    goal: "card novo na coluna de entrada → avisa e espera ok; refina só liberado; entrega ao Tech lead"

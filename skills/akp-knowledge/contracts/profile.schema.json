@@ -3,52 +3,265 @@
   "$id": "https://akp.local/schema/profile.schema.json",
   "title": "AKP context profile",
   "type": "object",
-  "required": ["schema_version", "context", "label", "paths"],
+  "required": [
+    "schema_version",
+    "context",
+    "label",
+    "paths"
+  ],
   "additionalProperties": true,
   "properties": {
-    "schema_version": { "type": "integer", "const": 1 },
-    "context": { "type": "string" },
-    "label": { "type": "string" },
-    "language": { "type": "string" },
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "context": {
+      "type": "string"
+    },
+    "label": {
+      "type": "string"
+    },
+    "language": {
+      "type": "string"
+    },
     "paths": {
       "type": "object",
-      "required": ["repos_root"],
+      "required": [
+        "repos_root"
+      ],
       "additionalProperties": true,
       "properties": {
-        "repos_root": { "type": "string" },
-        "knowledge": { "type": "string" },
-        "domains": { "type": "string" },
-        "graph": { "type": "string" },
-        "activities": { "type": "string" },
-        "standards": { "type": "string" },
-        "api_smoke": { "type": "string" }
+        "repos_root": {
+          "type": "string"
+        },
+        "knowledge": {
+          "type": "string"
+        },
+        "domains": {
+          "type": "string"
+        },
+        "graph": {
+          "type": "string"
+        },
+        "activities": {
+          "type": "string"
+        },
+        "standards": {
+          "type": "string"
+        },
+        "api_smoke": {
+          "type": "string"
+        },
+        "security": {
+          "type": "string",
+          "description": "Playbook e fichas de segurança do contexto."
+        },
+        "shared": {
+          "type": "string",
+          "description": "Pasta compartilhada do time (resumo por card, modelos, notas)."
+        }
       }
     },
     "tracker": {
       "type": "object",
       "additionalProperties": true,
       "properties": {
-        "type": { "type": "string" },
-        "key_pattern": { "type": "string" }
+        "type": {
+          "type": "string"
+        },
+        "key_pattern": {
+          "type": "string"
+        },
+        "site": {
+          "type": "string"
+        }
+      },
+      "description": "Tracker do contexto. Status, quadro e quem move ficam no arquivo de fluxo da ferramenta: {context_root}/.akp/tools/<tracker.type>/workflow.yml."
+    },
+    "tools": {
+      "type": "array",
+      "description": "Pacotes de ferramenta ativos neste contexto ({engine_root}/tools/<id>).",
+      "items": {
+        "type": "string"
+      }
+    },
+    "tools_config": {
+      "type": "object",
+      "description": "Campos de cada ferramenta (context_fields do tool.yml). Nunca segredos: só nomes de chaves do cofre.",
+      "additionalProperties": {
+        "type": "object"
+      }
+    },
+    "skills": {
+      "type": "object",
+      "description": "Skills deste contexto além das que os papéis trazem do catálogo ({engine_root}/skills/catalog.yml).",
+      "additionalProperties": false,
+      "properties": {
+        "extra": {
+          "type": "object",
+          "description": "<papel ou '*'>: [ids do catálogo ou de skills do contexto]",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "disabled": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "context_dir": {
+          "type": "string",
+          "description": "Skills próprias do contexto (processos internos), relativo ao context_root. Padrão .akp/skills"
+        },
+        "human": {
+          "type": "array",
+          "description": "Skills de processo instaladas também no harness do humano (Claude Code, Cursor).",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "environments": {
+      "type": "object",
+      "description": "Ambientes do local. Chave = nome do ambiente.",
+      "additionalProperties": {
+        "$ref": "#/$defs/environment"
+      }
+    },
+    "gitflow": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "default_base": {
+          "type": "string"
+        },
+        "default_secondary": {
+          "type": "string"
+        },
+        "release_branch_pattern": {
+          "type": "string"
+        },
+        "per_repo": {
+          "type": "string",
+          "description": "Pasta com uma regra por repo (padrão .akp/standards/gitflow)."
+        },
+        "integration_branch": {
+          "type": "string",
+          "description": "Branch onde um fix conta como corrigido (ex.: develop)."
+        }
+      }
+    },
+    "policies": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "human_approval": {
+          "type": "array",
+          "description": "Ações que só seguem com ok humano explícito.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "forbidden": {
+          "type": "array",
+          "description": "Ações que agente nunca faz.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "autonomous": {
+          "type": "array",
+          "description": "Ações liberadas sem pedir ok.",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "team": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "harness": {
+          "type": "string",
+          "enum": [
+            "openbot"
+          ]
+        },
+        "section": {
+          "type": "string"
+        },
+        "roles": {
+          "type": "array",
+          "description": "Subconjunto de {engine_root}/roles/team.yml.",
+          "items": {
+            "type": "string"
+          }
+        },
+        "agent_names": {
+          "type": "object",
+          "description": "Nome local de cada agente por papel (ex.: orquestrador: Maestro). Sem entrada: usa o name do ROLE.md.",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "board_table": {
+          "type": "string",
+          "description": "Tabela do quadro de cards (uma linha por card)."
+        },
+        "improvements_table": {
+          "type": "string",
+          "description": "Tabela de melhorias (atritos registrados pelos agentes)."
+        },
+        "approver": {
+          "type": "string",
+          "description": "Como os agentes chamam quem aprova (papel, não nome de pessoa)."
+        },
+        "routing": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/route"
+          },
+          "description": "Qual papel recebe cada tipo de pedido neste contexto. Sobrepõe receives_from/hands_off_to de roles/team.yml."
+        }
       }
     },
     "capabilities": {
       "type": "object",
-      "additionalProperties": { "$ref": "#/$defs/capability" }
+      "additionalProperties": {
+        "$ref": "#/$defs/capability"
+      }
     },
     "git": {
       "type": "object",
       "additionalProperties": true,
       "properties": {
-        "host": { "type": "string" },
-        "org": { "type": "string" },
+        "host": {
+          "type": "string"
+        },
+        "org": {
+          "type": "string"
+        },
         "projects": {
           "type": "array",
-          "items": { "type": "string" }
+          "items": {
+            "type": "string"
+          }
         },
-        "url_template": { "type": "string" },
-        "branch_pattern": { "type": "string" },
-        "pr_title_template": { "type": "string" },
+        "url_template": {
+          "type": "string"
+        },
+        "branch_pattern": {
+          "type": "string"
+        },
+        "pr_title_template": {
+          "type": "string"
+        },
         "pr_body_template": {
           "type": "string",
           "description": "Path opcional de template de corpo de PR (repo ou contexto). Se omitido, akp-git descobre o template no repositório."
@@ -57,34 +270,137 @@
           "type": "object",
           "additionalProperties": true,
           "properties": {
-            "enabled": { "type": "boolean", "default": false },
-            "via": { "type": "string" },
+            "enabled": {
+              "type": "boolean",
+              "default": false
+            },
+            "via": {
+              "type": "string"
+            },
             "mcp_tools": {
               "type": "array",
-              "items": { "type": "string" }
+              "items": {
+                "type": "string"
+              }
             }
           }
+        }
+      }
+    },
+    "testing": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Como testar cada produto: guias com massa base, entrada, variações e erros conhecidos.",
+      "properties": {
+        "guides_dir": {
+          "type": "string",
+          "description": "Pasta dos guias (um .md por produto, modelo em akp-init/templates/context/testing-guide.md)."
+        },
+        "products": {
+          "type": "object",
+          "description": "Repo -> arquivo do guia dentro de guides_dir.",
+          "additionalProperties": { "type": "string" }
+        }
+      }
+    },
+    "refine": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "layers": {
+          "type": "string",
+          "description": "Como separar o TASKS.md por camada (texto: camada: repos)."
         }
       }
     }
   },
   "$defs": {
+    "environment": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "integration",
+            "staging",
+            "production",
+            "other"
+          ]
+        },
+        "branch": {
+          "type": "string",
+          "description": "Branch que publica neste ambiente."
+        },
+        "repos": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "shared": {
+          "type": "boolean",
+          "description": "true = um card por vez (o deploy troca o ambiente inteiro)."
+        },
+        "agents_may_deploy": {
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
     "capability": {
       "type": "object",
       "additionalProperties": true,
       "properties": {
         "level": {
           "type": "string",
-          "enum": ["required", "optional"]
+          "enum": [
+            "required",
+            "optional"
+          ]
         },
         "mcp_tools": {
           "type": "array",
-          "items": { "type": "string" }
+          "items": {
+            "type": "string"
+          }
         },
-        "namespace_hint": { "type": "string" },
+        "namespace_hint": {
+          "type": "string"
+        },
         "cli": {
           "type": "array",
-          "items": { "type": "string" }
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "route": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "when",
+        "to"
+      ],
+      "properties": {
+        "when": {
+          "type": "string",
+          "description": "Tipo de pedido ou evento (ex.: card novo, erro em produção, QA reprovou)."
+        },
+        "to": {
+          "type": "string",
+          "description": "Papel que recebe."
+        },
+        "then": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Papéis seguintes, em ordem, quando o contexto muda o fluxo padrão."
+        },
+        "note": {
+          "type": "string"
         }
       }
     }

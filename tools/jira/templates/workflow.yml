@@ -1,0 +1,29 @@
+# Fluxo do Jira DESTE contexto. O akp-init copia este modelo para
+# {context_root}/.akp/tools/jira/workflow.yml só quando o arquivo não existe;
+# depois o contexto evolui sozinho (o produto nunca sobrescreve).
+# Esquema: {engine_root}/tools/jira/workflow.schema.json
+schema_version: 1
+
+# momento AKP (flows/moments.yml) -> status real, papel que move, regra de comentário
+moments:
+  dev_started:     { status: "", by: dev-backend }
+  awaiting_review: { status: "", by: dev-backend }
+  in_review:       { status: "", by: reviewer }
+  awaiting_qa:     { status: "", by: release }
+  in_validation:   { status: "", by: qa }
+  qa_failed:       { status: "", by: qa }
+  ready_for_prod:  { status: "", by: qa }
+  blocked:         { status: "", by: "*", comment: required }
+
+# colunas do quadro: quem a varredura aciona quando o card para
+board:
+  columns: []          # - { status: "", owner: <papel>, stale_after_h: 2 }
+  parent_follows: slowest_subtask
+  sweep: { hours: "", repeat_after_h: 4, blocked_recheck_h: 4 }
+
+# tipos de card e quando usar
+issue_types: {}        # ex.: { bug_found_in_card: Sub-task }
+
+# comentários no tracker
+comments:
+  allowed_without_approval: []   # ex.: motivo de bloqueio, comentário final do release

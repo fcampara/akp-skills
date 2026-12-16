@@ -1,0 +1,25 @@
+id: gitlab
+name: GitLab
+used_by: [release, devops, tech-lead]
+access:
+  mcp: null
+  cli: [git, python]
+  secrets: [GITLAB_TOKEN]
+context_fields:
+  - host              # host da instância (ex.: gitlab.example.com)
+  - groups            # grupos/namespaces dos repos do local
+  - check_project     # grupo/repo legível pelo token, usado no teste de acesso
+  - check_ref         # branch desse repo para o teste (ex.: main)
+  - protected_mrs     # MRs fixos que ninguém fecha nem tira label (lista, pode ser vazia)
+  - deploy_labels     # labels que disparam deploy e quem pode pô-las (pode ser vazio)
+# Exit 0/1/4 = acesso ok (status da pipeline); 3 = erro de API/rede/token.
+check: "python -I {engine_root}/tools/gitlab/scripts/gitlab_ci.py --host {tools_config.gitlab.host} --token-file {secret:GITLAB_TOKEN} status --project {tools_config.gitlab.check_project} --ref {tools_config.gitlab.check_ref} --log-lines 0"
+guards:
+  - "nunca merge na branch de produção sem aprovação humana para aquela entrega"
+  - "nunca commit direto em branch-base (develop, staging, main) nem force push em branch de ambiente"
+  - "nunca fechar nem tirar label dos MRs listados em protected_mrs"
+  - "label de deploy só conforme deploy_labels e o gitflow do repo"
+  - "MR segue o template do repo e o gitflow do contexto; host GitLab = MR, nunca gh pr create"
+  - "sem acesso a um repo (403/404): registrar bloqueio; nunca contornar com fork, cópia ou outra conta"
+  - "token só por cofre ou variável de ambiente; nunca em comando impresso, mensagem ou arquivo"
+  - "o script do pacote é só leitura; não acrescentar POST/PUT/DELETE nele"

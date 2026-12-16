@@ -1,0 +1,22 @@
+id: consul
+name: Consul KV
+used_by: [devops, release, bug-hunter, qa]
+access:
+  mcp: null
+  cli: [curl, python]
+  secrets: []         # leitura anônima é o caso comum; token de escrita fica no CI (ex.: Jenkins), não com o agente
+context_fields:
+  - hosts             # ambiente -> host/URL do Consul (nomes de ambiente = environments do profile)
+  - datacenter        # opcional; dc usado na escrita (ex.: dc1)
+  - direct_write_envs # ambientes em que a escrita direta (anônima) é permitida; pode ser vazio
+  - write_via         # como se escreve nos demais: ferramenta + job (ex.: jenkins / <job>)
+  - key_layout        # padrão do caminho da chave por tipo de app (ex.: <app>/<KEY> ou <grupo>/<app>/<camada>/<KEY>)
+  - reload            # como o app lê a mudança: watch (tempo) ou só no boot (restart)
+check: "curl -fsS {tools_config.consul.hosts.<env>}/v1/status/leader"
+guards:
+  - "escrita só em direct_write_envs ou pelo write_via; nunca contornar a ACL"
+  - "escrita em qualquer ambiente só com ok humano, salvo autorização permanente escrita em policies"
+  - "produção: só com aprovação humana explícita para aquela chave"
+  - "nunca exibir valor de segredo; plano e verificação mostram só se bate"
+  - "restart de app para recarregar a chave segue as mesmas regras de ambiente"
+  - "sempre plan antes e verify depois; verify divergente = relatar, não repetir sozinho"
