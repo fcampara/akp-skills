@@ -53,3 +53,25 @@ def test_sonar_summary():
     issues = {"total": 1, "issues": [{"severity": "MAJOR", "rule": "r:1", "component": "k:a.py", "line": 3, "message": "m"}]}
     code, lines = sp.summarize(gate, issues, 30)
     assert code == 1 and any("new_coverage" in l for l in lines)
+
+
+def test_vpn_parse_and_gcp_guard():
+    vp = load("tools/vpn/scripts/providers/pritunl.py")
+    out = "ID  NAME  STATE  CLIENT ADDRESS\nabc123  OpenVPN  Active  10.11.40.7\nzzz  Other  Inactive  -"
+    assert vp.parse_list(out, "abc123") == ("Active", "10.11.40.7")
+    assert vp.parse_list(out, "zzz")[0] == "Inactive"
+    assert vp.parse_list(out, "nao")[0] is None
+    g = load("tools/gcp/scripts/gcp_ro.py")
+    assert g.selftest() == 0
+
+
+def test_vpn_dispatcher():
+    v = load("tools/vpn/scripts/vpn.py")
+    assert v.parse_cfg(["a=1", "b=x=y"]) == {"a": "1", "b": "x=y"}
+    assert v.load_provider("pritunl").status
+    for bad in ("../x", "nao_existe"):
+        try:
+            v.load_provider(bad)
+        except ValueError:
+            continue
+        raise AssertionError(bad)

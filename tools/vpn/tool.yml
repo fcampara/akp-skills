@@ -1,0 +1,19 @@
+id: vpn
+name: VPN (por adaptador; hoje Pritunl)
+used_by: [release]
+access:
+  mcp: null
+  cli: [python]          # mais o cliente do provedor (ex.: pritunl-client)
+  secrets: [VPN_PIN]     # nome do segredo no cofre; no Pritunl é o PIN (na CERC: PRITUNL_PIN)
+context_fields:
+  - provider         # adaptador em scripts/providers (ex.: pritunl)
+  - owner            # papel que conecta (ex.: release); os outros pedem a ele
+  - settings         # campos do provedor; Pritunl: client, profile_id, address_prefix
+# Só leitura: mostra o estado. Exit 0 = ativo, 1 = inativo, 3 = erro.
+check: "python -I {engine_root}/tools/vpn/scripts/vpn.py --provider {tools_config.vpn.provider} --set client={tools_config.vpn.pritunl.client} --set profile_id={tools_config.vpn.pritunl.profile_id} --set address_prefix={tools_config.vpn.pritunl.address_prefix} status"
+guards:
+  - "PIN só por arquivo do cofre lido na hora; nunca impresso, logado, gravado ou em argumento de comando"
+  - "só o papel owner conecta; outros agentes pedem a ele"
+  - "usar apenas o perfil do contexto; nunca outro (ex.: perfil SSO)"
+  - "ao terminar o trabalho, desligar a VPN e conferir que ficou inativa"
+  - "VPN caiu ou AUTH_FAILED: reportar; nunca contornar com outra conta, perfil ou rede"

@@ -1,0 +1,20 @@
+id: gcp
+name: GCP (gcloud e kubectl, somente leitura)
+used_by: [release]
+access:
+  mcp: null
+  cli: [gcloud, kubectl, python]
+  secrets: []
+context_fields:
+  - account          # conta gcloud usada (já autenticada)
+  - projects         # mapa ambiente -> projeto (ex.: stg, int, prd)
+  - gke              # por ambiente: context do kubectl e namespace
+  - vpn_required     # true se o cluster só responde com a VPN (ferramenta vpn)
+  - owner            # papel que acessa (ex.: release)
+check: "python -I {engine_root}/tools/gcp/scripts/gcp_ro.py --selftest"
+guards:
+  - "leitura livre; qualquer mudança de recurso precisa do OK do Felipe por ambiente"
+  - "permissão (IAM) nunca direto na nuvem: só por IaC"
+  - "sempre --project explícito; nunca usar o projeto padrão do gcloud"
+  - "nunca ler valor de segredo (Secret Manager access, kubectl get secret)"
+  - "se vpn_required, ligar a VPN antes (ferramenta vpn) e desligar ao terminar"
