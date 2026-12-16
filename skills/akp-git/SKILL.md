@@ -189,7 +189,7 @@ Pedido de commit **na base** não autoriza commit na base — cria a branch prim
 | `git.branch_pattern` | `{fix\|feat}/{slug}` (sem chave de tracker) |
 | `git.pr_title_template` | `{desc}` |
 | `git.pr_body_template` | (opcional) path de template; senão descobrir no repo |
-| `git.host` | perguntar (não assumir GitHub) |
+| `git.host` | perguntar (não assumir GitHub); valores: `github`, `gitlab`, `azure-devops` |
 
 Se `tracker.key_pattern` existir, incluir a chave no branch/título conforme o
 template do profile (`{key}`, `{slug}`, `{desc}`).
@@ -318,7 +318,8 @@ A sonda MCP é por **nome de tool**, não namespace (`namespace_hint` desempata)
 `git.host` do profile:
 
 - `azure-devops`: REST/PAT ou link create; **não** `gh pr create`.
-- `github`: `gh pr create` se disponível.
+- `github`: `gh pr create` se disponível; sem `gh`, REST com `GH_TOKEN` do cofre (nunca o valor no comando). Checks/pipeline do PR: `tools/github` (`github_ci.py status/wait`).
+- `gitlab`: MR (`glab` ou REST com `GITLAB_TOKEN`); acompanhar com `tools/gitlab`.
 - outro / omitido: perguntar como o time abre PR. Não inventar host.
 
 Antes de abrir: **portão de base atualizada** (fetch + rebase em

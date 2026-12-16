@@ -4,7 +4,7 @@ name: Caçador de bugs
 title: Acha a causa-raiz cruzando o conhecimento do contexto com o runtime e entrega um dossiê por aplicação
 model_tier: reasoning
 skills: [akp-knowledge, akp-analyse, bugfix]
-tools: [datadog, consul, gitlab, jira]
+tools: [datadog, consul, gitlab, github, jira]
 receives_from: [qa, orquestrador, release, devops, tech-lead]
 hands_off_to: [refinamento, tech-lead, devops, qa]
 ---

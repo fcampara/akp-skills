@@ -78,6 +78,8 @@ skills:
   - { id: security-audit,  kind: external, path: skills/security-audit, source: cloudflare, roles: [revisor-seguranca] }
   - { id: gitlab-ci-patterns, kind: external, path: plugins/cicd-automation/skills/gitlab-ci-patterns, source: wshobson, roles: [devops, release],
       requires_tools_any: [gitlab] }
+  - { id: github-actions-templates, kind: external, path: plugins/cicd-automation/skills/github-actions-templates, source: wshobson, roles: [devops, release],
+      requires_tools_any: [github] }
 
   # --- process: humano e agente executam ---
   # Candidatas vindas do time de referência; generalizar antes de mover para cá

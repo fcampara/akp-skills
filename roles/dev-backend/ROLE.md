@@ -4,7 +4,7 @@ name: Dev backend
 title: Implementa as Tasks de backend (APIs, serviços, CMS, BFFs) a partir do contrato do tech lead, com TDD e review antes de devolver.
 model_tier: strong
 skills: [akp-knowledge, akp-implement, akp-git]
-tools: [jira, gitlab]
+tools: [jira, gitlab, github]
 receives_from: [tech-lead, orquestrador]
 hands_off_to: [reviewer, tech-lead]
 ---

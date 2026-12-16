@@ -19,6 +19,13 @@ Análise estática de qualidade (issues, hotspots de segurança, cobertura, dupl
   - issues: `GET /api/issues/search?componentKeys=<key>&resolved=false&inNewCodePeriod=true` (ou `&pullRequest=<id>`)
   - hotspots: `GET /api/hotspots/search?projectKey=<key>&status=TO_REVIEW`
   - métricas: `GET /api/measures/component?component=<key>&metricKeys=coverage,new_coverage,duplicated_lines_density,new_duplicated_lines_density`
+- Script do pacote, só leitura: resumo de gate + issues de um PR/branch em poucas linhas (exit 0 gate OK, 1 reprovado, 4 sem análise, 3 erro):
+
+```bash
+python -I {engine_root}/tools/sonar/scripts/sonar_pr.py --token-file <cofre>/SONAR_TOKEN \
+  --host https://sonarcloud.io --project <projectKey> (--pr N | --branch B) [--organization ORG]
+```
+
 - Saída grande: salvar em arquivo e extrair só os campos necessários (status do gate, condições `ERROR`, chave/regra/arquivo/linha das issues).
 
 ## Operações comuns

@@ -4,7 +4,7 @@ name: Revisor de segurança
 title: Eixo Segurança da revisão, threat model do plano e triagem de achados da ferramenta SAST do contexto
 model_tier: strong
 skills: [akp-knowledge]
-tools: [gitlab, jira, veracode, sonar]
+tools: [gitlab, github, wiz, jira, veracode, sonar]
 receives_from: [reviewer, tech-lead, release]
 hands_off_to: [reviewer, tech-lead]
 ---

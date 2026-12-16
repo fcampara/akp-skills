@@ -1,0 +1,25 @@
+id: github
+name: GitHub
+used_by: [release, devops, tech-lead, reviewer, revisor-seguranca]
+access:
+  mcp: null            # em contextos que proíbem o app/MCP do GitHub: só token + API/gh
+  cli: [git, gh, python]
+  secrets: [GH_TOKEN]
+context_fields:
+  - org               # organização dos repos
+  - check_repo        # org/repo legível pelo token, usado no teste de acesso
+  - default_branch    # branch desse repo para o teste (ex.: main)
+  - protected_prs     # PRs fixos que ninguém fecha (lista, pode ser vazia)
+  - deploy_labels     # labels que disparam deploy e quem pode pô-las (pode ser vazio)
+  - robots            # checks/robôs que o vigia de PR espera (ex.: sonar, wiz, shift)
+# Exit 0 = token válido e repo legível (status da pipeline); 1/4 também são acesso ok; 3 = erro de API/rede/token.
+check: "python -I {engine_root}/tools/github/scripts/github_ci.py --token-file {secret:GH_TOKEN} status --repo {tools_config.github.check_repo} --ref {tools_config.github.default_branch}"
+guards:
+  - "nunca merge em branch de produção/INT/PRD sem aprovação humana para aquela entrega"
+  - "nunca commit direto em branch-base nem force push em branch de ambiente"
+  - "nunca fechar PRs listados em protected_prs"
+  - "PR segue o template do repo e o gitflow do contexto; host GitHub = PR, nunca MR"
+  - "sem acesso a um repo (403/404): registrar bloqueio; nunca contornar com fork, cópia ou outra conta"
+  - "token só por cofre ou variável de ambiente; nunca em comando impresso, mensagem ou arquivo"
+  - "os scripts do pacote são só leitura; não acrescentar POST/PUT/PATCH/DELETE neles"
+  - "comentário de pessoa no PR só vira tarefa com ok do humano responsável"

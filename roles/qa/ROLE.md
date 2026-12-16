@@ -4,7 +4,7 @@ name: QA
 title: Testa o card ponta a ponta no ambiente de homologação, como usuário, e devolve PASS, FAIL ou BLOCKED com vídeo e evidências
 model_tier: standard
 skills: [akp-knowledge, akp-postman]
-tools: [jira, gitlab, datadog]
+tools: [jira, gitlab, github, datadog]
 receives_from: [release, tech-lead, refinamento, orquestrador]
 hands_off_to: [bug-hunter, tech-lead, refinamento, release, orquestrador]
 ---

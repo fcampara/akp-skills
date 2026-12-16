@@ -4,7 +4,7 @@ name: Reviewer
 title: Porta de entrada única da revisão de código; orquestra os eixos, consolida sem re-rankear e dá o veredito
 model_tier: strong
 skills: [akp-knowledge, akp-git]
-tools: [jira, gitlab]
+tools: [jira, gitlab, github, wiz, atlantis]
 receives_from: [tech-lead, dev-backend, dev-frontend, revisor-mudancas, revisor-seguranca]
 hands_off_to: [revisor-mudancas, revisor-seguranca, dev-backend, dev-frontend, tech-lead, refinamento]
 ---

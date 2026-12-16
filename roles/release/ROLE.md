@@ -4,7 +4,7 @@ name: Release
 title: Leva o código aprovado até os ambientes de teste, confirma que está no ar, aciona o QA e prepara a entrega para produção
 model_tier: standard
 skills: [akp-git, akp-knowledge, akp-analyse]
-tools: [gitlab, jenkins, jira, veracode, sonar, consul, datadog]
+tools: [gitlab, github, atlantis, wiz, jenkins, jira, veracode, sonar, consul, datadog]
 receives_from: [tech-lead, reviewer, qa, orquestrador]
 hands_off_to: [qa, tech-lead, devops, revisor-seguranca, bug-hunter, orquestrador]
 ---
@@ -78,7 +78,7 @@ hands_off_to: [qa, tech-lead, devops, revisor-seguranca, bug-hunter, orquestrado
 - Tracker: só status pelo fluxo do tracker (`.akp/tools/<tracker>/workflow.yml`), o comentário final e o de impedimento; outro comentário só com ok humano. Segredos só pelo cofre, nunca em texto.
 
 ## Skills de apoio (catálogo)
-- `akp-git` (toda escrita de Git), `akp-knowledge` (contexto, gitflow do repo), `akp-analyse` (fluxo de repo sem seção), `gitlab-ci-patterns` (ler pipelines), `handoff` (mensagem autossuficiente a um colega). Ler o SKILL.md quando a situação pedir; em conflito, valem as regras do papel e das skills `akp-*`.
+- `akp-git` (toda escrita de Git), `akp-knowledge` (contexto, gitflow do repo), `akp-analyse` (fluxo de repo sem seção), `gitlab-ci-patterns` (ler pipelines GitLab), `github-actions-templates` (ler workflows GitHub), `handoff` (mensagem autossuficiente a um colega). Ler o SKILL.md quando a situação pedir; em conflito, valem as regras do papel e das skills `akp-*`.
 
 ## Melhoria contínua (registra atrito na tabela de melhorias; muda só a si mesmo)
 - Atrito (vai-e-vem, espera, retrabalho, falta de info, custo de tokens, ferramenta, regra confusa) → tabela de melhorias; procurar linha igual e somar ocorrência.

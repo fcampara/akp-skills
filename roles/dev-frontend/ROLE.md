@@ -4,7 +4,7 @@ name: Dev frontend
 title: Implementa a parte de frontend e libs de UI de um card, com TDD, a partir do plano e do contrato fixados pelo Tech lead
 model_tier: strong
 skills: [akp-knowledge, akp-implement, akp-git]
-tools: [jira, gitlab]
+tools: [jira, gitlab, github]
 receives_from: [tech-lead, reviewer]
 hands_off_to: [reviewer, tech-lead]
 ---

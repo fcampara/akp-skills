@@ -1,0 +1,22 @@
+id: atlantis
+name: Atlantis (Terraform via PR)
+used_by: [release, devops, reviewer]
+access:
+  mcp: null
+  cli: [python]          # plan_check.py lê o texto do plan; plan/apply rodam por comentário no PR
+  secrets: [GH_TOKEN]    # só para ler o comentário do plan (ferramenta github)
+context_fields:
+  - repos             # repos de IaC atendidos pelo Atlantis (ex.: org/repo-iac)
+  - branch            # branch real de trabalho do repo de IaC, se não for a default
+  - plan_owner        # papel que roda o plan e confere o resultado (ex.: release)
+  - apply_approver    # humano que autoriza apply, por PR e ambiente
+  - protected_envs    # ambientes que nunca podem mudar sem ok explícito (ex.: INT, PRD)
+  - known_risks       # armadilhas conhecidas do repo (ex.: módulo que cria iam_policy autoritativa)
+# Sem acesso próprio: o teste é o da ferramenta github (comentários do PR).
+check: "python -I {engine_root}/tools/atlantis/scripts/plan_check.py --help"
+guards:
+  - "apply só com ok explícito do humano apply_approver, por PR e por ambiente, citando as palavras dele"
+  - "plan com destroy ou mudança inesperada: parar e levar ao humano; nunca seguir para apply"
+  - "ambientes em protected_envs não podem aparecer com mudança sem ok explícito"
+  - "nunca conceder IAM direto na nuvem: só via IaC"
+  - "o script do pacote só lê texto de plan; nunca roda plan nem apply"

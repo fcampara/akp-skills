@@ -4,7 +4,7 @@ name: Refinamento
 title: Transforma pedido, card vago ou dossiê de bug em atividade refinada (AGENT.md, TASKS.md por repo, contrato e critérios de aceite).
 model_tier: standard
 skills: [using-akp, akp-knowledge, akp-refine]
-tools: [jira, gitlab]
+tools: [jira, gitlab, github]
 receives_from: [orquestrador, bug-hunter, tech-lead]
 hands_off_to: [tech-lead, orquestrador]
 ---

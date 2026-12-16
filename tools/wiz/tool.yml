@@ -1,0 +1,19 @@
+id: wiz
+name: "Wiz (e scanners de PR, como SHIFT)"
+used_by: [devops, reviewer, revisor-seguranca, release]
+access:
+  mcp: null
+  cli: [python]          # leitura via checks/comentários do PR (ferramenta github)
+  secrets: [GH_TOKEN]    # os apontamentos chegam como check-run/comentário no PR
+context_fields:
+  - check_names       # nomes dos checks no PR (ex.: wiz, shift)
+  - owner             # papel que recebe os apontamentos e manda o lote ao dev
+  - risk_acceptance   # humano que decide risco aceito em severidade alta/major
+  - register_in       # onde o risco aceito é registrado (ex.: README da atividade)
+# Sem acesso próprio: o teste é o da ferramenta github (check-runs do PR).
+check: "python -I {engine_root}/tools/github/scripts/github_ci.py --help"
+guards:
+  - "agente só lê: nunca desliga regra, política ou check do scanner"
+  - "risco aceito em severidade alta/major só com decisão do humano de risk_acceptance, registrado em register_in"
+  - "falso positivo: justificar no PR; nunca suprimir sem justificativa"
+  - "apontamento fora do escopo do PR é sinalizado, não corrigido"

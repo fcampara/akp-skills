@@ -4,7 +4,7 @@ name: Tech lead
 title: Fixa o contrato entre camadas, divide o card entre os devs, confere a integração e entrega ao release.
 model_tier: reasoning
 skills: [akp-knowledge, akp-implement, akp-git]
-tools: [jira, gitlab, veracode]
+tools: [jira, gitlab, github, veracode]
 receives_from: [refinamento, orquestrador, bug-hunter, revisor-seguranca, revisor-mudancas, dev-backend, dev-frontend, qa]
 hands_off_to: [dev-backend, dev-frontend, revisor-mudancas, revisor-seguranca, qa, reviewer, release, refinamento, orquestrador]
 ---
