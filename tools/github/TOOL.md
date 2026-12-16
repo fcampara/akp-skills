@@ -24,7 +24,7 @@ python -I {engine_root}/tools/github/scripts/github_ci.py --token-file <cofre>/G
   comments --repo <org/repo> --pr N [--grep TEXTO] [--user LOGIN]  # comentários (ex.: saída do Atlantis)
 
 python -I {engine_root}/tools/github/scripts/pr_watch.py --token-file <cofre>/GH_TOKEN \
-  --repo <org/repo> --state <arquivo.json> [--robots sonar,wiz,shift] [--keys DIR-,DEP-]
+  --repo <org/repo> --state <arquivo.json> [--robots sonar,wiz] [--review-bots 'login=regex'] [--keys DIR-,DEP-]
 ```
 
 - `status`/`wait`: exit 0 tudo verde, 1 algum check falhou, 4 pendente/outro, 2 tempo esgotado (`wait`), 3 erro.
@@ -53,7 +53,7 @@ python -I {engine_root}/tools/github/scripts/pr_watch.py --token-file <cofre>/GH
 | `check_repo`, `default_branch` | repo e branch legíveis, usados no teste de acesso |
 | `protected_prs` | PRs fixos que não se fecham |
 | `deploy_labels` | labels que disparam deploy e quem as põe |
-| `robots` | checks/robôs que o vigia espera (ex.: sonar, wiz, shift) |
+| `robots` | checks/robôs que o vigia espera (ex.: sonar, wiz; revisores de IA ficam em ai-tools, categoria review) |
 
 Gitflow por repo e ambientes ficam em `gitflow`/`environments` do profile.
 

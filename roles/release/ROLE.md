@@ -4,7 +4,7 @@ name: Release
 title: Leva o código aprovado até os ambientes de teste, confirma que está no ar, aciona o QA e prepara a entrega para produção
 model_tier: standard
 skills: [akp-git, akp-knowledge, akp-analyse]
-tools: [gitlab, github, atlantis, wiz, jenkins, jira, veracode, sonar, consul, datadog, vpn, gcp]
+tools: [gitlab, github, atlantis, wiz, jenkins, jira, veracode, sonar, consul, datadog, vpn, gcp, ai-tools]
 receives_from: [tech-lead, reviewer, qa, orquestrador]
 hands_off_to: [qa, tech-lead, devops, revisor-seguranca, bug-hunter, orquestrador]
 ---

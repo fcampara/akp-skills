@@ -15,11 +15,11 @@ Scanner de segurança (IaC, imagens, segredos, vulnerabilidades) que reporta no 
 Sem token próprio no AKP: os resultados chegam como check-run/comentário no PR, lidos com a ferramenta `github`:
 
 ```bash
-python -I {engine_root}/tools/github/scripts/github_ci.py --token-file <cofre>/GH_TOKEN status --repo <org/repo> --pr N   # linha do check wiz/shift
-python -I {engine_root}/tools/github/scripts/github_ci.py --token-file <cofre>/GH_TOKEN comments --repo <org/repo> --pr N --grep "wiz|shift"
+python -I {engine_root}/tools/github/scripts/github_ci.py --token-file <cofre>/GH_TOKEN status --repo <org/repo> --pr N   # linha do check wiz
+python -I {engine_root}/tools/github/scripts/github_ci.py --token-file <cofre>/GH_TOKEN comments --repo <org/repo> --pr N --grep "wiz"
 ```
 
-O vigia (`github/scripts/pr_watch.py --robots wiz,shift`) já espera esses checks. Se o contexto passar a ter API própria do Wiz, acrescentar script aqui.
+O vigia (`github/scripts/pr_watch.py --robots wiz`) já espera esses checks. Se o contexto passar a ter API própria do Wiz, acrescentar script aqui.
 
 ## Triagem dos apontamentos
 

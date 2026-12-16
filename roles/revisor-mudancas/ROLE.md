@@ -4,7 +4,7 @@ name: Revisor de mudanças
 title: Acha o que vai quebrar — no diff antes do merge (eixo Correção) e no plano técnico antes do código
 model_tier: reasoning
 skills: [akp-knowledge]
-tools: [gitlab, github]
+tools: [gitlab, github, ai-tools]
 receives_from: [reviewer, tech-lead]
 hands_off_to: [reviewer, tech-lead]
 ---

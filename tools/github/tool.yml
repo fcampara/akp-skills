@@ -11,7 +11,7 @@ context_fields:
   - default_branch    # branch desse repo para o teste (ex.: main)
   - protected_prs     # PRs fixos que ninguém fecha (lista, pode ser vazia)
   - deploy_labels     # labels que disparam deploy e quem pode pô-las (pode ser vazio)
-  - robots            # checks/robôs que o vigia de PR espera (ex.: sonar, wiz, shift)
+  - robots            # checks/robôs que o vigia de PR espera (ex.: sonar, wiz; revisores de IA ficam em ai-tools, categoria review)
 # Exit 0 = token válido e repo legível (status da pipeline); 1/4 também são acesso ok; 3 = erro de API/rede/token.
 check: "python -I {engine_root}/tools/github/scripts/github_ci.py --token-file {secret:GH_TOKEN} status --repo {tools_config.github.check_repo} --ref {tools_config.github.default_branch}"
 guards:

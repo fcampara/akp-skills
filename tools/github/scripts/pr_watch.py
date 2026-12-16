@@ -6,7 +6,13 @@ imprime UM lote por PR com o que falhou (para mandar de uma vez ao dev). Anti-re
 guarda em --state a última impressão de cada PR; sem mudança → nada.
 
   pr_watch.py --repo O/R --state arq.json [--token-file F] [--keys DIR-,DEP-]
-              [--robots sonar,wiz,shift] [--base develop]
+              [--robots sonar,wiz] [--review-bots 'login[=regex],...'] [--base develop]
+
+--robots     robôs que aparecem como CHECK do PR (esperados pelo nome).
+--review-bots revisores de IA que aparecem como REVISOR do PR (ex.: SHIFT, Copilot).
+              Formato `login` ou `login=regex`. O veredito vem da última revisão do
+              commit atual: CHANGES_REQUESTED, ou texto que casa com a regex = falhou;
+              sem revisão ainda = esperando.
 
 Saída (stdout):
   NADA                          nada novo (rotina não notifica)
@@ -30,12 +36,35 @@ gci = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(gci)
 
 
-def classify(snap: dict, robots: list[str]) -> tuple[str, list[dict]]:
-    """Devolve (estado, checks_relevantes): 'falhou' | 'pronto' | 'esperando'."""
-    if snap["failed"]:
-        return "falhou", snap["failed"]
+def review_results(reviews: list[dict], bots: list[str], sha: str) -> tuple[list[str], list[dict]]:
+    """(revisores sem revisão do commit atual, revisões com pedido de mudança).
+    Cada item de `bots` é `login` ou `login=regex` (texto que significa "pedir mudança")."""
+    waiting, bad = [], []
+    for spec in bots:
+        bot, _, block = spec.partition("=")
+        mine = [r for r in reviews if ((r.get("user") or {}).get("login") or "").lower() == bot.lower()]
+        if not mine:
+            waiting.append(bot)
+            continue
+        last = mine[-1]
+        if last.get("commit_id") and last["commit_id"] != sha:
+            waiting.append(bot)  # revisão de commit antigo: espera a nova
+            continue
+        body = last.get("body") or ""
+        if last.get("state") == "CHANGES_REQUESTED" or (block and re.search(block, body, re.I)):
+            bad.append({"name": f"{bot} review", "state": "failure",
+                        "summary": " ".join(body.split())[:200], "url": last.get("html_url")})
+    return waiting, bad
+
+
+def classify(snap: dict, robots: list[str], reviews: list[dict] | None = None,
+             review_bots: list[str] | None = None, sha: str = "") -> tuple[str, list[dict]]:
+    """Devolve (estado, itens_relevantes): 'falhou' | 'pronto' | 'esperando'."""
+    waiting, bad = review_results(reviews or [], review_bots or [], sha)
+    if snap["failed"] or bad:
+        return "falhou", snap["failed"] + bad
     missing = [r for r in robots if not any(r.lower() in c["name"].lower() for c in snap["checks"])]
-    if snap["pending"] or not snap["checks"] or missing:
+    if snap["pending"] or not snap["checks"] or missing or waiting:
         return "esperando", snap["pending"]
     return "pronto", []
 
@@ -52,7 +81,8 @@ def in_flow(pr: dict, keys: list[str]) -> bool:
     return any(re.search(re.escape(k), txt, re.I) for k in keys)
 
 
-def run(gh, repo: str, state_path: str, keys: list[str], robots: list[str], base: str | None) -> list[str]:
+def run(gh, repo: str, state_path: str, keys: list[str], robots: list[str], base: str | None,
+        review_bots: list[str] | None = None) -> list[str]:
     state: dict = {}
     if os.path.exists(state_path):
         with open(state_path, encoding="utf-8") as fh:
@@ -67,7 +97,8 @@ def run(gh, repo: str, state_path: str, keys: list[str], robots: list[str], base
         n = str(pr["number"])
         seen.add(n)
         snap = gci.snapshot(gh, repo, pr["head"]["sha"])
-        estado, rel = classify(snap, robots)
+        reviews = gh.paged(f"/repos/{repo}/pulls/{n}/reviews") if review_bots else []
+        estado, rel = classify(snap, robots, reviews, review_bots, pr["head"]["sha"])
         if estado == "esperando":
             continue
         fp = fingerprint(estado, pr["head"]["sha"], rel)
@@ -94,11 +125,12 @@ def main() -> int:
     p.add_argument("--state", required=True)
     p.add_argument("--keys", default="")
     p.add_argument("--robots", default="")
+    p.add_argument("--review-bots", default="")
     p.add_argument("--base")
     a = p.parse_args()
     gh = gci.GH(gci.token(a), a.api)
     split = lambda s: [x.strip() for x in s.split(",") if x.strip()]
-    lines = run(gh, a.repo, a.state, split(a.keys), split(a.robots), a.base)
+    lines = run(gh, a.repo, a.state, split(a.keys), split(a.robots), a.base, split(a.review_bots))
     print("\n".join(lines) if lines else "NADA")
     return 0
 

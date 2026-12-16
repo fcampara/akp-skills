@@ -75,3 +75,29 @@ def test_vpn_dispatcher():
         except ValueError:
             continue
         raise AssertionError(bad)
+
+
+def test_review_bot_shift():
+    pw = load("tools/github/scripts/pr_watch.py")
+    snap = {"checks": [{"name": "build", "state": "success"}], "failed": [], "pending": []}
+    bot = "shift-cerc[bot]"
+    spec = bot + "=WAITING FOR AUTHOR"
+    rv = lambda state, body="", sha="abc": [{"user": {"login": bot}, "state": state, "body": body, "commit_id": sha, "html_url": "u"}]
+    assert pw.classify(snap, [], [], [spec], "abc")[0] == "esperando"            # sem revisão ainda
+    assert pw.classify(snap, [], rv("COMMENTED", sha="old"), [spec], "abc")[0] == "esperando"  # commit antigo
+    assert pw.classify(snap, [], rv("APPROVED"), [spec], "abc")[0] == "pronto"
+    assert pw.classify(snap, [], rv("COMMENTED", "Verdict: WAITING FOR AUTHOR"), [spec], "abc")[0] == "falhou"
+    assert pw.classify(snap, [], rv("CHANGES_REQUESTED"), [spec], "abc")[0] == "falhou"
+    assert pw.classify(snap, ["wiz"])[0] == "esperando"  # compatível com a chamada antiga
+
+
+def test_ai_reviews_verdict():
+    ar = load("tools/ai-tools/scripts/ai_reviews.py")
+    bot = "shift-cerc[bot]"
+    spec = bot + "=WAITING FOR AUTHOR"
+    rv = lambda state, body="", sha="abc": [{"user": {"login": bot}, "state": state, "body": body, "commit_id": sha}]
+    assert ar.verdict([], spec, "abc")[0] == "ESPERANDO"
+    assert ar.verdict(rv("COMMENTED", sha="old"), spec, "abc")[0] == "DESATUALIZADA"
+    assert ar.verdict(rv("APPROVED"), spec, "abc")[0] == "OK"
+    assert ar.verdict(rv("COMMENTED", "WAITING FOR AUTHOR"), spec, "abc")[0] == "BLOQUEIA"
+    assert ar.verdict(rv("CHANGES_REQUESTED"), spec, "abc")[0] == "BLOQUEIA"
