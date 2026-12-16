@@ -1,0 +1,21 @@
+id: sonar
+name: SonarQube / SonarCloud
+used_by: [devops, reviewer, tech-lead]
+access:
+  mcp: null
+  cli: [curl]
+  secrets: [SONAR_TOKEN]
+context_fields:
+  - host              # URL do SonarQube (ou https://sonarcloud.io)
+  - organization      # só SonarCloud
+  - projects          # repo -> projectKey
+  - owner             # papel que recebe quality gate reprovado (ex.: devops)
+  - rule_changes      # quem aprova mudança de regra/quality gate (papel humano)
+# Só leitura: valida o token. Resposta esperada {"valid":true}.
+check: "curl -fsS -u \"$SONAR_TOKEN:\" {tools_config.sonar.host}/api/authentication/validate"
+guards:
+  - "agente só lê: nunca muda quality gate, quality profile, regra ou configuração do projeto"
+  - "marcar issue como falso positivo/aceito ou revisar hotspot só com ok humano"
+  - "mudança de regra vai ao humano de rule_changes com a justificativa"
+  - "corrigir só o que é do card; condição de fora do card é sinalizada, não corrigida"
+  - "token só por cofre/variável de ambiente; nunca no comando impresso"

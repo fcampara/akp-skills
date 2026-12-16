@@ -1,0 +1,220 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Fluxo do Jira de um contexto",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "moments"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "moments": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z_]+$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/workflow_step"
+      }
+    },
+    "board": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "columns": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/board_column"
+          }
+        },
+        "parent_follows": {
+          "type": "string",
+          "enum": [
+            "slowest_subtask",
+            "manual"
+          ]
+        },
+        "sweep": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "hours": {
+              "type": "string"
+            },
+            "repeat_after_h": {
+              "type": "number"
+            },
+            "blocked_recheck_h": {
+              "type": "number"
+            },
+            "overrides": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "number"
+              },
+              "description": "status: horas até repetir"
+            },
+            "cron": {
+              "type": "string",
+              "description": "Agenda da varredura (cron)."
+            },
+            "stale_after_h": {
+              "type": "number",
+              "description": "Padrão de horas paradas para todas as colunas."
+            },
+            "blocked_external_max_per_day": {
+              "type": "number",
+              "description": "Máximo de revalidações por dia útil quando o bloqueio depende de fora."
+            }
+          }
+        },
+        "blocked_fallback": {
+          "type": "string",
+          "description": "Quem revalida um bloqueio sem dono registrado (texto: papel ou regra, ex.: devops para ambiente, senão tech-lead)."
+        },
+        "in_progress": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Status que contam como 'em andamento' e exigem sinal real de trabalho."
+        }
+      }
+    },
+    "issue_types": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "comments": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "allowed_without_approval": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "tracker": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Como as rotinas acessam o tracker.",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "board_name": {
+          "type": "string"
+        },
+        "access": {
+          "type": "string",
+          "description": "Como acessar (MCP, site, cloudId)."
+        },
+        "load_hint": {
+          "type": "string"
+        },
+        "issue_url": {
+          "type": "string",
+          "description": "Modelo de link, com <ID>."
+        },
+        "mcp": {
+          "type": "string",
+          "description": "Nome do servidor MCP para testar em falha."
+        },
+        "queries": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Buscas das rotinas: sweep, intake, intake_note."
+        },
+        "intake_column": {
+          "type": "string",
+          "description": "Coluna de entrada que a rotina do refinamento acompanha."
+        }
+      }
+    },
+    "routines": {
+      "type": "object",
+      "description": "Valores por rotina (ex.: time, cron).",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": {
+          "type": [
+            "string",
+            "number"
+          ]
+        }
+      }
+    }
+  },
+  "$defs": {
+    "workflow_step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "description": "Nome exato do status no tracker deste contexto."
+        },
+        "by": {
+          "type": "string",
+          "description": "Papel (roles/team.yml) que move; '*' = quem descobriu."
+        },
+        "when": {
+          "type": "string",
+          "description": "Gatilho em texto curto (ex.: dev abriu a branch)."
+        },
+        "comment": {
+          "type": "string",
+          "enum": [
+            "none",
+            "required",
+            "with_approval"
+          ],
+          "default": "none",
+          "description": "Comentário no tracker ao mover: nenhum, obrigatório (ex.: motivo do bloqueio) ou só com ok humano."
+        }
+      }
+    },
+    "board_column": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "owner"
+      ],
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "owner": {
+          "type": "string",
+          "description": "Papel dono da coluna: é quem a varredura aciona quando o card para."
+        },
+        "stale_after_h": {
+          "type": "number",
+          "description": "Horas paradas até a varredura acionar o dono."
+        },
+        "sweep": {
+          "type": "boolean",
+          "default": true
+        },
+        "action": {
+          "type": "string",
+          "description": "Ação esperada do dono quando o card para nesta coluna."
+        }
+      }
+    }
+  }
+}

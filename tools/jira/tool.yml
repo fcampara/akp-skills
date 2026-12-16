@@ -1,0 +1,27 @@
+id: jira
+name: Jira
+used_by: [orquestrador, refinamento, tech-lead, dev-backend, dev-frontend, reviewer, release, qa, bug-hunter, devops]
+access:
+  mcp: atlassian      # servidor MCP do Atlassian (getJiraIssue, transitionJiraIssue, searchJiraIssuesUsingJql, ...)
+  cli: []
+  secrets: []         # autenticação OAuth do próprio MCP (sign-in do usuário)
+context_fields:
+  - site              # host do site Atlassian (ex.: empresa.atlassian.net)
+  - cloud_id          # cloudId do site (getAccessibleAtlassianResources)
+  - projects          # chaves de projeto do local
+# Fluxo do local (status por momento, quem move, colunas do quadro e dono, varredura, comentários):
+context_files:
+  - template: templates/workflow.yml          # copiado uma vez; o contexto evolui sozinho
+    to: tools/jira/workflow.yml               # relativo a {context_root}/.akp
+    schema: workflow.schema.json
+check: null           # sem CLI; teste pelo MCP
+check_mcp: "atlassian.atlassianUserInfo + getAccessibleAtlassianResources (confirmar cloud_id)"
+guards:
+  - "comentário no tracker só nos casos que policies permitem; qualquer outro, só com ok humano"
+  - "status muda na hora da ação, por quem a executou, com o status exato de .akp/tools/jira/workflow.yml"
+  - "confirmar que o status existe no workflow antes de transicionar; ler o card depois"
+  - "sub-agente nunca transiciona, comenta, cria ou anexa"
+  - "criar card só com autorização do escopo; bug achado num card = Sub-task do pai, nunca Bug avulso"
+  - "nunca fechar card de outra pessoa sem ok humano"
+  - "o MCP não apaga anexo: conferir a lista antes de anexar; anexo errado = pedir remoção ao humano"
+  - "sem token, credencial, dado pessoal, dado de cliente nem caminho local em comentário ou anexo"

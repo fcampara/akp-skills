@@ -208,6 +208,19 @@ de fechar o STACK.
          Fonte: manifest (`metadata.namespace`) > Helm values > Jenkins.
          README só se não conflitar com o manifest. Sem namespace → lacuna
          explícita, **não inventar**. Sem evidência de K8s → omitir o campo.
+- [ ] 4d. GITFLOW (obrigatório): se `{context_root}/.akp/standards/gitflow/<app>.md`
+         existe, validar contra o repo; senão, montar pelo modelo
+         `{engine_root}/skills/akp-init/templates/context/gitflow.md`.
+         Branch default: `git symbolic-ref refs/remotes/origin/HEAD`.
+         Branches de ambiente e promoção: branches remotas, histórico de merge
+         (`git log --merges --first-parent` nas de ambiente: MR inteiro vs
+         cherry-pick `-x`), CI (`.gitlab-ci.yml`/Jenkinsfile: qual branch publica
+         em qual ambiente), `profile.environments`.
+         **Só leitura** (fetch/log; nunca checkout/commit).
+         O que o código não prova (sobretudo **quem decide promover**: automático
+         ou humano) → perguntar ao humano; nunca inventar. Divergência entre o
+         gitflow gravado e o repo → mostrar e perguntar antes de reescrever.
+         Gravar o arquivo só com a resposta (modo `dry-run`: só mostrar).
 - [ ] 5. MAPA DE FLUXO (obrigatório — de onde para onde) — playbook flow-mapping.md e packs ativos se existirem (HTTP/front, chamadas internas, mensageria/filas, crons, integrações externas)
 - [ ] 5b. Exposição HTTP/front — pack ativo de rotas/proxy ou playbook se existir
 - [ ] 5c. **Autenticação e autorização** (se existir): provedor (Keycloak, OIDC, Auth0, JWT, etc.), fluxo de login/refresh/logout, guards/middlewares, papéis/multi-tenancy

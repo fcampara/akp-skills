@@ -1,0 +1,90 @@
+# Catálogo de skills do AKP: o que o akp-init instala e para quem.
+#
+# kind:
+#   core     skill deste repo (skills/<id>)
+#   external skill de terceiro, pinada em sources (commit); atualizar só com diff revisado
+#   process  processo que humano E agente executam (ver "Skills de processo" no README).
+#            Vai para os agentes (fase 4) e para o harness do humano (fase 3).
+#
+# roles: papéis de roles/team.yml que recebem a skill; '*' = todos.
+# Skills próprias de um contexto (ex.: publicar uma lib interna) NÃO entram aqui:
+# ficam em {context_root}/.akp/skills/ e são ligadas por profile.skills.extra.
+#
+# Origem do mapa papel → skill: uso real do time de referência em 2026-12-16
+# (AGENTS.md de cada agente). repo + path de cada externa conferidos no GitHub
+# em 2026-12-16 (path = pasta do SKILL.md dentro do repo).
+#
+# Customizar skill de mercado (3 níveis, do mais leve ao mais pesado):
+#   1. ajuste  → regra no ROLE.md, no standards do contexto ou em overlays/<id>.md
+#                (lido junto da skill). A skill original fica intocada e atualizável.
+#   2. vendor  → trecho copiado para references/ de uma skill core (ver recommended.yml).
+#   3. fork    → vira core: skills/<id> com forked_from: <repo>@<ref>; só quando
+#                o ajuste muda o processo inteiro. Atualizar = comparar com o upstream.
+# Atualizar uma externa = trocar o ref em sources, ver o diff, rodar a paridade.
+
+schema_version: 1
+
+sources:
+  addyosmani:  { repo: addyosmani/agent-skills, ref: main }
+  superpowers: { repo: obra/superpowers, ref: 522986d }
+  mattpocock:  { repo: mattpocock/skills, ref: 665a2d0 }
+  vercel:      { repo: vercel-labs/agent-skills, ref: 18e8440 }
+  playwright:  { repo: microsoft/playwright-cli, ref: 08f3db1 }
+  cloudflare:  { repo: cloudflare/security-audit-skill, ref: 15939b9 }
+  wshobson:    { repo: wshobson/agents, ref: ec7a90c }
+  cypress:     { repo: cypress-io/ai-toolkit, ref: main }
+
+skills:
+  # --- core ---
+  - { id: using-akp,       kind: core, roles: [orquestrador, refinamento] }
+  - { id: akp-init,        kind: core, roles: [orquestrador] }
+  - { id: akp-config,      kind: core, roles: [orquestrador] }
+  - { id: akp-agent-md,    kind: core, roles: [orquestrador] }
+  - { id: akp-knowledge,   kind: core, roles: ['*'] }
+  - { id: akp-analyse,     kind: core, roles: [orquestrador, reviewer, bug-hunter, release, devops] }
+  - { id: akp-git,         kind: core, roles: ['*'] }
+  - { id: akp-refine,      kind: core, roles: [refinamento] }
+  - { id: akp-implement,   kind: core, roles: [tech-lead, dev-backend, dev-frontend] }
+  - { id: akp-postman,     kind: core, roles: [qa, tech-lead] }
+  - { id: bugfix,          kind: core, roles: [tech-lead, bug-hunter] }
+  - { id: node-deps-upgrade, kind: core, roles: [tech-lead, dev-frontend, dev-backend] }
+
+  # --- external: comuns ---
+  - { id: handoff, kind: external, path: skills/productivity/handoff, source: mattpocock, roles: ['*'] }
+  - { id: verification-before-completion, kind: external, path: skills/verification-before-completion, source: superpowers,
+      roles: [tech-lead, dev-backend, dev-frontend, qa] }
+
+  # --- external: por papel ---
+  - { id: writing-plans,               kind: external, path: skills/writing-plans, source: superpowers, roles: [tech-lead] }
+  - { id: dispatching-parallel-agents, kind: external, path: skills/dispatching-parallel-agents, source: superpowers, roles: [tech-lead] }
+  - { id: subagent-driven-development, kind: external, path: skills/subagent-driven-development, source: superpowers, roles: [tech-lead] }
+  - { id: systematic-debugging,        kind: external, path: skills/systematic-debugging, source: superpowers, roles: [bug-hunter] }
+  - { id: grill-with-docs,  kind: external, path: skills/engineering/grill-with-docs, source: mattpocock, roles: [refinamento] }
+  - { id: to-tickets,       kind: external, path: skills/engineering/to-tickets, source: mattpocock, roles: [refinamento] }
+  - { id: grilling,         kind: external, path: skills/productivity/grilling, source: mattpocock, roles: [qa] }
+  - { id: to-questionnaire, kind: external, path: skills/productivity/to-questionnaire, source: mattpocock, roles: [qa] }
+  - { id: diagnosing-bugs,  kind: external, path: skills/engineering/diagnosing-bugs, source: mattpocock, roles: [qa] }
+  - { id: api-and-interface-design,          kind: external, path: skills/api-and-interface-design, source: addyosmani, roles: [dev-backend] }
+  - { id: frontend-ui-engineering,           kind: external, path: skills/frontend-ui-engineering, source: addyosmani, roles: [dev-frontend] }
+  - { id: code-review-and-quality,           kind: external, path: skills/code-review-and-quality, source: addyosmani, roles: [reviewer, revisor-mudancas] }
+  - { id: code-simplification,               kind: external, path: skills/code-simplification, source: addyosmani, roles: [reviewer] }
+  - { id: performance-optimization,          kind: external, path: skills/performance-optimization, source: addyosmani, roles: [reviewer] }
+  - { id: observability-and-instrumentation, kind: external, path: skills/observability-and-instrumentation, source: addyosmani, roles: [reviewer, bug-hunter] }
+  - { id: security-and-hardening,            kind: external, path: skills/security-and-hardening, source: addyosmani, roles: [reviewer, revisor-seguranca] }
+  - { id: ci-cd-and-automation,              kind: external, path: skills/ci-cd-and-automation, source: addyosmani, roles: [devops] }
+  - { id: react-best-practices,  kind: external, path: skills/react-best-practices, source: vercel, roles: [dev-frontend] }
+  - { id: web-design-guidelines, kind: external, path: skills/web-design-guidelines, source: vercel, roles: [dev-frontend] }
+  - { id: playwright-cli,  kind: external, path: skills/playwright-cli, source: playwright, roles: [bug-hunter] }
+  - { id: security-audit,  kind: external, path: skills/security-audit, source: cloudflare, roles: [revisor-seguranca] }
+  - { id: gitlab-ci-patterns, kind: external, path: plugins/cicd-automation/skills/gitlab-ci-patterns, source: wshobson, roles: [devops, release],
+      requires_tools_any: [gitlab] }
+
+  # --- process: humano e agente executam ---
+  # Candidatas vindas do time de referência; generalizar antes de mover para cá
+  # (status: planned). O akp-init ignora status planned.
+  - { id: akp-tracker-status, kind: process, status: planned, roles: [orquestrador, tech-lead, release, qa],
+      from: "status-e-comentario-final-no-jira (contexto)",
+      note: "status por momento em .akp/tools/<tracker>/workflow.yml; comentário final único" }
+  - { id: akp-bug-report, kind: process, status: planned, roles: [bug-hunter, qa, orquestrador],
+      from: "skill de escrita de relatório de bug do contexto",
+      note: "seções fixas do relatório; nomes e seções extras pelo standards do contexto" }

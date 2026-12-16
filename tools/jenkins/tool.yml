@@ -1,0 +1,21 @@
+id: jenkins
+name: Jenkins
+used_by: [devops]
+access:
+  mcp: browser        # automação de navegador na sessão já logada do usuário (Playwright em modo extensão ou o navegador do harness)
+  cli: [python]
+  secrets: []         # login é do humano no navegador; opcional JENKINS_USER/JENKINS_API_TOKEN se o local der token de API
+context_fields:
+  - url               # URL base do Jenkins
+  - jobs              # propósito -> nome do job (ex.: kv_write: <job que grava no KV>)
+  - job_inputs        # opcional: formato dos inputs de cada job (campo -> valor), visto na última execução
+# Só conectividade (a página de login responde). Sessão e permissão se conferem no navegador (/me/api/json).
+check: "curl -fsS -o /dev/null -w '%{http_code}\\n' {tools_config.jenkins.url}/login"
+guards:
+  - "agente nunca pede nem digita senha; sem sessão = pedir ao usuário que faça login no navegador"
+  - "build em ambiente de produção só com aprovação humana explícita"
+  - "um build por vez por job e usuário; nunca disparar em paralelo para o mesmo job"
+  - "não tocar em build iniciado por outra pessoa (conferir userId do build)"
+  - "campo de input que não casa com nenhuma regra: parar sem clicar e relatar"
+  - "build FAILURE: ler a cauda do console; nunca reexecutar às cegas"
+  - "console e saída sem linhas com token ou segredo"

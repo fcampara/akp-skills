@@ -6,3 +6,25 @@ paths:
 git:
   delivery_comment:
     enabled: false
+
+# --- Time de agentes (preenchido pelo questionário da fase 4 do akp-init ou por akp-config set) ---
+# tools: []                 # ids de {engine_root}/tools/ (ex.: gitlab, jira, veracode)
+# tools_config: {}          # campos de cada ferramenta (context_fields do tool.yml); nunca segredos
+# environments: {}          # <nome>: {kind, branch, repos, shared, agents_may_deploy}
+# gitflow: {}               # default_base, default_secondary, integration_branch, release_branch_pattern, per_repo
+# refine: { layers: "" }   # como separar o TASKS.md por camada
+# testing:                  # como testar cada produto (modelo: testing-guide.md)
+#   guides_dir: ""          # pasta dos guias, um .md por produto
+#   products: {}            # repo: arquivo.md
+# (status do board, donos de coluna e buscas das rotinas: .akp/tools/<tracker>/workflow.yml)
+# policies:
+#   human_approval: []      # só com ok humano
+#   forbidden: []           # agente nunca faz
+#   autonomous: []          # liberado sem pedir ok
+# team:
+#   harness: openbot
+#   section: ""
+#   roles: []               # vazio = todos de roles/team.yml
+#   agent_names: {}         # nome local por papel, ex.: {orquestrador: Maestro}; vazio = name do ROLE.md
+#   board_table: akp_cards
+#   improvements_table: akp_melhorias

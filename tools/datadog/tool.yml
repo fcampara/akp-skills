@@ -1,0 +1,19 @@
+id: datadog
+name: Datadog
+used_by: [bug-hunter, devops, qa, release]
+access:
+  mcp: datadog        # servidor MCP do Datadog (execute_code, search_datadog_logs, get_datadog_trace, ...)
+  cli: []
+  secrets: []         # o MCP autentica pelo sign-in do usuário; API direta pediria DD_API_KEY e DD_APP_KEY
+context_fields:
+  - site              # site do Datadog (ex.: datadoghq.com, datadoghq.eu, us5.datadoghq.com)
+  - services          # app/repo -> nome do service no Datadog
+  - env_tags          # ambiente do profile -> valor da tag env no Datadog
+  - environments_covered  # quais ambientes têm dados no Datadog (ex.: só produção)
+check: null           # sem CLI; teste pelo MCP
+check_mcp: "datadog.search_datadog_monitors (consulta mínima, só leitura)"
+guards:
+  - "só leitura: nunca criar, editar, mutar ou apagar monitor, dashboard, notebook, SLO ou incidente sem ok humano"
+  - "nunca usar execute_code_write nem ferramentas de escrita sem ok humano"
+  - "nunca copiar dado pessoal, de cliente, token ou segredo de log para relatório, tracker ou mensagem"
+  - "consultas com janela de tempo e filtro de service/env; devolver só os campos necessários"
