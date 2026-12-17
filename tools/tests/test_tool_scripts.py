@@ -80,7 +80,7 @@ def test_vpn_dispatcher():
 def test_review_bot_shift():
     pw = load("tools/github/scripts/pr_watch.py")
     snap = {"checks": [{"name": "build", "state": "success"}], "failed": [], "pending": []}
-    bot = "shift-cerc[bot]"
+    bot = "review-bot[bot]"
     spec = bot + "=WAITING FOR AUTHOR"
     rv = lambda state, body="", sha="abc": [{"user": {"login": bot}, "state": state, "body": body, "commit_id": sha, "html_url": "u"}]
     assert pw.classify(snap, [], [], [spec], "abc")[0] == "esperando"            # sem revisão ainda
@@ -93,7 +93,7 @@ def test_review_bot_shift():
 
 def test_ai_reviews_verdict():
     ar = load("tools/ai-tools/scripts/ai_reviews.py")
-    bot = "shift-cerc[bot]"
+    bot = "review-bot[bot]"
     spec = bot + "=WAITING FOR AUTHOR"
     rv = lambda state, body="", sha="abc": [{"user": {"login": bot}, "state": state, "body": body, "commit_id": sha}]
     assert ar.verdict([], spec, "abc")[0] == "ESPERANDO"

@@ -3,7 +3,7 @@
 Nunca assumir monorepo, package, runner de testes, hosting nem reviewers de outro projeto.
 
 O overlay **pode** declarar `project: <slug>` (nome canónico do produto).
-Sem esse campo, a Fase 4 pergunta. Não assumir CERC nem outro contexto.
+Sem esse campo, a Fase 4 pergunta. Não assumir um contexto.
 
 ## 1. Overlay do workspace
 

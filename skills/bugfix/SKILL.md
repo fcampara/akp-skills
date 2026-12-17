@@ -196,8 +196,7 @@ Nome canónico (slug). Resolver nesta ordem; **parar e perguntar** se vazio:
 3. Basename do repo git (só se for um slug reconhecível, não `backend`/`api`)
 4. Perguntar ao operador
 
-Não inventar `cerc` nem outro produto. Um ticket (`DEP-1234`) **não** é o
-projeto.
+Não inventar um slug. Um ticket (`ABC-1234`) **não** é o projeto.
 
 ### Post-mortem (somente se solicitado)
 

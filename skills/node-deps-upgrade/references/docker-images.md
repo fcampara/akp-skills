@@ -48,7 +48,7 @@ Não assumir que o projeto tem todos. Só os que aparecerem no inventário:
 | Postgres | `postgres:18` | major; extensão/compat |
 | Redis | `redis:8.6.3` | patch de segurança |
 | Build tools | `TURBO_VERSION`, Maven/JDK no stage | alinhar com `package.json` / docs |
-| Imagens locais | `seagende-keycloak:local` | Dockerfile de origem + rebuild após bump de base |
+| Imagens locais | `<produto>-keycloak:local` | Dockerfile de origem + rebuild após bump de base |
 
 ## 4. Descobrir versão disponível
 

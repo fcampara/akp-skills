@@ -6,7 +6,7 @@ Não duplicar o workflow. O núcleo lê só o que o produto tem de diferente.
 ```markdown
 # Overlay bugfix — <nome do projeto>
 
-project: <slug>          # obrigatório: nome canónico (ex.: cerc, seagende)
+project: <slug>          # obrigatório: nome canónico do produto (ex.: acme)
 lingua: pt-BR
 
 ## Apps / packages
