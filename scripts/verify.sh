@@ -81,25 +81,25 @@ fail() {
   failed=1
 }
 
-VIEWER_DIR="$(cd "$SCRIPT_DIR/../packages/viewer" && pwd)"
-if [[ -d "$VIEWER_DIR" ]]; then
-  if command -v rg >/dev/null 2>&1; then
-    rg_paths=("$VIEWER_DIR/src" "$VIEWER_DIR/index.html" "$VIEWER_DIR/vite.config.ts")
-    if [[ -d "$VIEWER_DIR/scripts" ]]; then
-      rg_paths+=("$VIEWER_DIR/scripts")
-    fi
-    hits="$(rg -i 'cerc|depositaria|cerc2-' \
-      --glob '!node_modules/**' --glob '!dist/**' --glob '!package-lock.json' \
-      "${rg_paths[@]}" 2>/dev/null || true)"
-    if [[ -n "$hits" ]]; then
-      fail "viewer-no-company"
-      echo "$hits" >&2
-    else
-      pass "viewer-no-company"
-    fi
+ENGINE_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+if command -v rg >/dev/null 2>&1; then
+  # Caminho concreto de contexto. Placeholder (~/projects/context/<nome>) passa.
+  # docs/superpowers guarda o histórico e fica de fora.
+  hits="$(rg -n '~/projects/context/[A-Za-z0-9_-]' \
+    --glob '!docs/superpowers/**' \
+    --glob '!node_modules/**' \
+    --glob '!dist/**' \
+    --glob '!package-lock.json' \
+    --glob '!.git/**' \
+    "$ENGINE_ROOT" 2>/dev/null || true)"
+  if [[ -n "$hits" ]]; then
+    fail "no-hardcoded-context"
+    echo "$hits" >&2
   else
-    fail "viewer-no-company (rg ausente)"
+    pass "no-hardcoded-context"
   fi
+else
+  fail "no-hardcoded-context (rg ausente)"
 fi
 
 canonicalize_graph() {

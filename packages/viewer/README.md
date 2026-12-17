@@ -8,9 +8,9 @@ Canvas read-only (React Flow + Elk). Um contexto por processo.
 cd ~/projects/akp
 eval "$(fnm env)" && fnm use --install-if-missing 24
 # a partir da raiz, workspace:
-npm run viewer -- --context ~/projects/context/cerc
+npm run viewer -- --context ~/projects/context/<nome>
 # ou:
-export AKP_CONTEXT=~/projects/context/cerc
+export AKP_CONTEXT=~/projects/context/<nome>
 npm run viewer
 ```
 

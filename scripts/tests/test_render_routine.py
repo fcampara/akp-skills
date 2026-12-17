@@ -74,8 +74,9 @@ def test_missing_value_fails(tmp_path, capsys):
 
 
 def test_templates_have_no_context_values():
-    bad = ["CVC", "DIGITAL", "DIGSUST", "cvccorp", "Felipe", "Chefinho", "cvc_cards"]
+    """Rotina não aponta para um contexto concreto. Placeholder ~/projects/context/<nome> passa."""
     for p in (ROOT / "roles").glob("*/routines/*.md"):
-        t = p.read_text(encoding="utf-8")
-        for b in bad:
-            assert b not in t, f"{p.name}: {b}"
+        for line in p.read_text(encoding="utf-8").splitlines():
+            if "~/projects/context/" not in line:
+                continue
+            assert "~/projects/context/<" in line, f"{p.name}: {line.strip()}"

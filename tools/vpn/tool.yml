@@ -4,7 +4,7 @@ used_by: [release]
 access:
   mcp: null
   cli: [python]          # mais o cliente do provedor (ex.: pritunl-client)
-  secrets: [VPN_PIN]     # nome do segredo no cofre; no Pritunl é o PIN (na CERC: PRITUNL_PIN)
+  secrets: [VPN_PIN]     # nome do segredo no cofre; no Pritunl é o PIN do perfil
 context_fields:
   - provider         # adaptador em scripts/providers (ex.: pritunl)
   - owner            # papel que conecta (ex.: release); os outros pedem a ele
