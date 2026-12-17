@@ -5,6 +5,7 @@
 #   buscar na internet em runtime, o conteúdo é vendored em `references/` dentro
 #   da skill pai e lido sob demanda apenas na fase correspondente.
 # - Atualizações são sempre manuais e revisadas via `git diff`.
+# - Revisão mensal: skills/UPSTREAM.md (scripts/upstream_check.py). Pin = commit.
 
 schema_version: 1
 
@@ -15,18 +16,18 @@ references:
     mode: vendored
     local_path: skills/bugfix/references/diagnosing-bugs.md
     source_url: https://github.com/mattpocock/skills/blob/main/skills/engineering/diagnosing-bugs/SKILL.md
-    source_ref: main
+    pinned_commit: 61703f8   # linha de base em 2026-12-17: cópia adaptada, origem exata não determinável
   - role: tdd
     used_by: bugfix
     phase: "Fase 2 — TDD"
     mode: vendored
     local_path: skills/bugfix/references/tdd.md
-    source_url: https://github.com/mattpocock/skills/tree/1fffdf0c54d934d4cde43044cdf7477ec5284dfd/skills/engineering/tdd/SKILL.md
-    pinned_commit: 1fffdf0c54d934d4cde43044cdf7477ec5284dfd
+    source_url: https://github.com/mattpocock/skills/tree/61703f8/skills/engineering/tdd/SKILL.md
+    pinned_commit: 61703f8   # 2026-12-17: adotado o anti-padrão mock drift
   - role: writing-for-agents
     used_by: akp-agent-md
     phase: "Pipeline passo 6 — Redação e validação"
     mode: vendored
     local_path: skills/akp-agent-md/references/writing-for-agents.md
-    source_url: https://www.skills.sh/mattpocock/skills/writing-for-agents
-    source_ref: main
+    source_url: https://github.com/mattpocock/skills/tree/61703f8/skills/productivity/writing-for-agents/SKILL.md
+    pinned_commit: 61703f8   # 2026-12-17: skills.sh espelha este repo; cópia destilada, seção 4 portada

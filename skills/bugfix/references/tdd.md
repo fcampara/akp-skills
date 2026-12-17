@@ -1,7 +1,7 @@
 <!--
   Vendored reference (Progressive Disclosure — não é um SKILL.md global).
-  Source: https://github.com/mattpocock/skills/tree/1fffdf0c54d934d4cde43044cdf7477ec5284dfd/skills/engineering/tdd/SKILL.md
-  Pinned commit: 1fffdf0c54d934d4cde43044cdf7477ec5284dfd
+  Source: https://github.com/mattpocock/skills/tree/61703f8/skills/engineering/tdd/SKILL.md
+  Pinned commit: 61703f8 (2026-12-17: + anti-padrão mock drift)
   Carregado sob demanda na Fase 2 do bugfix.
 -->
 
@@ -43,6 +43,11 @@ escapar. Nenhum teste é escrito em *seam* não confirmado.
   forma que o código (`expect(add(a, b)).toBe(a + b)`, constante comparada a ela
   mesma), passando por construção. Valores esperados devem vir de uma fonte
   independente (literal conhecido, exemplo calculado, especificação).
+- **Mock que diverge do real (*mock drift*):** o mock de fronteira devolve,
+  lança ou grava algo que a dependência real nunca faria, e o teste passa
+  contra um comportamento que não existe. O comportamento do mock também vem de
+  fonte independente: resposta gravada, docs ou tipos da dependência, teste de
+  contrato.
 - **Fatiamento horizontal (*horizontal slicing*):** escrever todos os testes em
   lote antes de implementar. Testes em massa verificam comportamento *imaginado*
   e prendem a estrutura antes de entender a implementação. Trabalhar em

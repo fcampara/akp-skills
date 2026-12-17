@@ -1,6 +1,7 @@
 <!--
   Vendored & distilled reference (Progressive Disclosure — não é um SKILL.md global).
-  Source: https://www.skills.sh/mattpocock/skills/writing-for-agents
+  Source: https://github.com/mattpocock/skills/tree/61703f8/skills/productivity/writing-for-agents/SKILL.md
+  Pinned commit: 61703f8 (2026-12-17: + seção 4, critério de pronto, positivo, cópia velha)
   Carregado sob demanda na redação/validação de AGENTS.md pelo akp-agent-md.
 -->
 
@@ -42,3 +43,16 @@ Cada linha precisa justificar seu custo contínuo:
 - Separe claramente **invariantes** (nunca violar) de **preferências** (default).
 - Se uma seção não tem evidência no repo, **omita a seção** — capítulos vazios
   ou genéricos diluem a atenção do modelo.
+
+## 4. Passos que terminam e regras que não envelhecem
+
+- **Todo passo termina num critério de pronto** que o agente consegue checar
+  ("cada model alterado listado", não "entender o impacto"). Critério vago faz o
+  agente encerrar cedo; afie o critério antes de dividir o passo.
+- **Escreva o comportamento esperado** ("comentário de uma linha"). Proibição
+  põe o comportamento proibido em foco; use "nunca" só como trava que não tem
+  forma positiva, e junto com o que fazer no lugar.
+- **Repetir o ambiente é cópia que envelhece:** script do `package.json`,
+  config, árvore de pastas e `--help` o agente lê na fonte. Registre só o que
+  não se acha olhando: convenção não escrita, o porquê de uma escolha, a
+  pegadinha que nenhuma config mostra.

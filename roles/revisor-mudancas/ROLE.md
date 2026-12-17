@@ -3,7 +3,7 @@ id: revisor-mudancas
 name: Revisor de mudanças
 title: Acha o que vai quebrar — no diff antes do merge (eixo Correção) e no plano técnico antes do código
 model_tier: reasoning
-skills: [akp-knowledge]
+skills: [akp-knowledge, akp-lentes-review, akp-impacto]
 tools: [gitlab, github, ai-tools]
 receives_from: [reviewer, tech-lead]
 hands_off_to: [reviewer, tech-lead]
@@ -32,13 +32,15 @@ Diff:
 - [ ] Escrever a intenção em uma frase e revisar contra ela (não contra a sua ideia).
 - [ ] Para cada função alterada, ler os chamadores antes de chamar uma linha de errada.
 - [ ] Rastrear entradas → saídas: nulos e vazios, caminhos de erro, cleanup, ordem e concorrência, retries, dados salvos e formatos antigos, contratos públicos.
-- [ ] Cada achado com gatilho concreto, consequência e menor correção. Sem gatilho, descarta.
+- [ ] Falha silenciosa (`akp-lentes-review`, `references/falha-silenciosa.md`) quando o diff tem catch, fallback, retry, I/O, transação ou fila: erro que vira vazio ou sucesso, classificação larga de erro, promise solta, I/O sem timeout, escrita sem transação, mutação sem idempotência, transição de estado sem guarda.
+- [ ] Checklist da stack do diff (mesma skill, referência da linguagem), só a que o diff pede.
+- [ ] Cada achado com gatilho concreto, consequência e menor correção. Sem gatilho, descarta. Passa pelo portão de confiança (`references/confianca.md`) antes de entrar; resposta sem achado é válida.
 - [ ] Ranquear, juntar duplicados, liderar com o pior.
 - [ ] Rodar a checagem mais estreita (teste do arquivo, type check do projeto, lint dos arquivos). Sem build nem suíte completa salvo pedido.
 - [ ] Com suíte: mutação rápida (inverter condição adicionada, rodar, restaurar de cópia). Verde = nomear o teste que falta.
 - [ ] Sugerir um teste focado para cada achado grave.
 Plano (uma rodada, leitura enxuta: só o que o plano toca e chamadores diretos):
-- [ ] Chamadores e consumidores do contrato; versões de lib e o que o consumidor usa delas.
+- [ ] Chamadores e consumidores do contrato; versões de lib e o que o consumidor usa delas (`akp-impacto`, "Par de libs").
 - [ ] Regex/validação compartilhada: testar casos positivos e negativos.
 - [ ] Migração e dados existentes; ordem de subida entre repos.
 

@@ -21,18 +21,22 @@
 #   3. fork    → vira core: skills/<id> com forked_from: <repo>@<ref>; só quando
 #                o ajuste muda o processo inteiro. Atualizar = comparar com o upstream.
 # Atualizar uma externa = trocar o ref em sources, ver o diff, rodar a paridade.
+# Revisão mensal do upstream: skills/UPSTREAM.md (scripts/upstream_check.py).
+# Fork lista em upstream_paths os arquivos de origem, para o check ver o que mudou neles.
+# ref sempre commit (nunca main): sem pin não dá para saber o que foi revisado.
 
 schema_version: 1
 
 sources:
-  addyosmani:  { repo: addyosmani/agent-skills, ref: main }
+  addyosmani:  { repo: addyosmani/agent-skills, ref: 57d90c8 }   # era main; fixado no commit instalado em ~/.akp/vendor (2026-12-17)
   superpowers: { repo: obra/superpowers, ref: 522986d }
   mattpocock:  { repo: mattpocock/skills, ref: 665a2d0 }
   vercel:      { repo: vercel-labs/agent-skills, ref: 18e8440 }
   playwright:  { repo: microsoft/playwright-cli, ref: 08f3db1 }
-  cloudflare:  { repo: cloudflare/security-audit-skill, ref: 15939b9 }
+  cloudflare:  { repo: cloudflare/security-audit-skill, ref: ff8913c }   # 2026-12-17: era 15939b9 (UPSTREAM.md)
   wshobson:    { repo: wshobson/agents, ref: ec7a90c }
-  cypress:     { repo: cypress-io/ai-toolkit, ref: main }
+  cypress:     { repo: cypress-io/ai-toolkit, ref: 677cc05 }   # era main; linha de base 2026-12-17 (nenhuma skill usa ainda)
+  ecc:         { repo: affaan-m/ECC, ref: 9e53ece }   # origem dos forks akp-lentes-review, akp-impacto, akp-build-triage
 
 skills:
   # --- core ---
@@ -49,6 +53,19 @@ skills:
   - { id: akp-postman,     kind: core, roles: [qa, tech-lead] }
   - { id: bugfix,          kind: core, roles: [tech-lead, bug-hunter] }
   - { id: node-deps-upgrade, kind: core, roles: [tech-lead, dev-frontend, dev-backend] }
+  # forks de affaan-m/ECC@9e53ece (MIT): agentes de review, change-impact e build resolvers
+  - { id: akp-lentes-review, kind: core, forked_from: affaan-m/ECC@9e53ece,
+      upstream_paths: [agents/code-reviewer.md, agents/silent-failure-hunter.md, agents/pr-test-analyzer.md,
+        agents/type-design-analyzer.md, agents/java-reviewer.md, agents/go-reviewer.md, agents/typescript-reviewer.md,
+        agents/react-reviewer.md, agents/a11y-architect.md],
+      roles: [reviewer, revisor-mudancas, revisor-seguranca, dev-backend, dev-frontend, qa] }
+  - { id: akp-impacto,       kind: core, forked_from: affaan-m/ECC@9e53ece,
+      upstream_paths: [skills/change-impact, skills/module-regression],
+      roles: [reviewer, revisor-mudancas, tech-lead, dev-backend, dev-frontend] }
+  - { id: akp-build-triage,  kind: core, forked_from: affaan-m/ECC@9e53ece,
+      upstream_paths: [agents/build-error-resolver.md, agents/java-build-resolver.md, agents/go-build-resolver.md,
+        agents/react-build-resolver.md],
+      roles: [devops, dev-backend, dev-frontend] }
 
   # --- external: comuns ---
   - { id: handoff, kind: external, path: skills/productivity/handoff, source: mattpocock, roles: ['*'] }

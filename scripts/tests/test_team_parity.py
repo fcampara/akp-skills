@@ -84,3 +84,25 @@ def test_invalid_destination_is_reported(tmp_path):
     ledger.write_text(yaml.safe_dump(data, allow_unicode=True), encoding="utf-8")
     args = ["check", "--ledger", str(ledger), "--engine", str(engine), "--context", str(ctx)]
     assert tp.main(args) == 1
+
+
+def test_rerender_accepts_extension_and_flags_loss(tmp_path: Path):
+    old = tmp_path / "old.md"
+    new = tmp_path / "new.md"
+    old.write_text(MD, encoding="utf-8")
+    ext = MD.replace("- Faço o merge só com review aprovado.",
+                     "- Faço o merge só com review aprovado. Pipeline verde também.")
+    new.write_text(ext, encoding="utf-8")
+    assert tp.main(["rerender", "--pair", f"{old}={new}"]) == 0
+    new.write_text(ext.replace("Texto solto vira regra.\n", ""), encoding="utf-8")
+    assert tp.lost_rules(MD, new.read_text(encoding="utf-8")) == ["Texto solto vira regra."]
+    assert tp.main(["rerender", "--pair", f"{old}={new}"]) == 1
+
+
+def test_rerender_moved_and_expected(tmp_path: Path):
+    moved = MD.replace("- Faço o merge só com review aprovado.\n", "").replace(
+        "Texto solto vira regra.", "Antes: checar. Faço o merge só com review aprovado. Texto solto vira regra.")
+    assert tp.lost_rules(MD, moved) == []
+    changed = MD.replace("| deploy | release |", "| deploy | devops |")
+    assert tp.lost_rules(MD, changed) == ["| deploy | release |"]
+    assert tp.lost_rules(MD, changed, ("| deploy",)) == []

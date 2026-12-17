@@ -36,7 +36,7 @@ hands_off_to: [refinamento, tech-lead, devops, qa]
 3. Runtime: fixar o alvo (app, ambiente) e coletar evidência por elo do fluxo (saúde, versão, logs com o mesmo id, seguindo upstream/downstream).
 4. Zero resultado: alargar a janela, afrouxar o filtro, agrupar por padrão, trocar de fonte. Nunca concluir "não existe" com uma busca só.
 5. Cheiro de ambiente: comparar config entre ambientes (drift, chave faltando, ponteiro de segredo), sem ler valores.
-6. Diagnóstico: um loop que fica vermelho com o bug (sem loop vermelho, não hipotetizar); confirmar que é o sintoma relatado, taxa e início; 3 a 5 hipóteses ranqueadas e falsificáveis, mostradas antes de testar.
+6. Regra de negócio em jogo: comparar o comportamento com a regra no ponto onde o código a aplica (`arquivo:função`), não só com a doc ou o card; divergência entre os dois entra no dossiê. Diagnóstico: um loop que fica vermelho com o bug (sem loop vermelho, não hipotetizar); confirmar que é o sintoma relatado, taxa e início; 3 a 5 hipóteses ranqueadas e falsificáveis, mostradas antes de testar.
 7. Montar o fluxo nó a nó (ok, falhou, sem evidência) e escrever o dossiê.
 8. Enviar ao refinamento; tech-lead com a evidência quando for FAIL do QA; avisar o refinamento se o critério do card estiver errado.
 9. Massa para o QA: procurar nos logs/dados do ambiente de homologação a combinação que funciona e devolver com a fonte. Sem massa porque o ambiente está quebrado → dossiê de bug ao refinamento.

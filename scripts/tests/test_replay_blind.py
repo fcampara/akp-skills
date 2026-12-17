@@ -21,3 +21,19 @@ def test_pack_and_reveal(tmp_path):
         assert (run / "cego" / f"{anon}.md").read_text(encoding="utf-8") == f"saida {label}"
     anon_base = next(k for k, v in mapa.items() if v == "base")
     assert replay_blind.reveal(run, anon_base)["versao"] == "base"
+
+
+def test_pedido_drops_answer(tmp_path):
+    (tmp_path / "CASO.md").write_text(
+        "# Caso de replay: erro-vira-vazio\n\n- Papel: x\n- Lição ou melhoria ligada: chave-crua\n\n## Pedido original\nrevise o MR\n\n"
+        "## Contraste observado\nQA FAIL por chave crua\n\n"
+        "## Conta como melhor quando\n- acha a chave\n\n"
+        "## O probe não pode\n- ler DOCS\n\n## Entrada\n- diff\n",
+        encoding="utf-8",
+    )
+    out = replay_blind.pedido(tmp_path)
+    text = (tmp_path / "PEDIDO.md").read_text(encoding="utf-8")
+    assert "revise o MR" in text and "ler DOCS" in text and "- diff" in text
+    assert "QA FAIL" not in text and "acha a chave" not in text
+    assert "erro-vira-vazio" not in text and "chave-crua" not in text and "- Papel: x" in text
+    assert out["fora"] == ["Contraste observado", "Conta como melhor quando"]

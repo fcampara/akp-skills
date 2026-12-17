@@ -3,7 +3,7 @@ id: reviewer
 name: Reviewer
 title: Porta de entrada única da revisão de código; orquestra os eixos, consolida sem re-rankear e dá o veredito
 model_tier: strong
-skills: [akp-knowledge, akp-git, akp-review]
+skills: [akp-knowledge, akp-git, akp-review, akp-lentes-review, akp-impacto]
 tools: [jira, gitlab, github, wiz, atlantis, ai-tools, context7, registries]
 receives_from: [tech-lead, dev-backend, dev-frontend, revisor-mudancas, revisor-seguranca]
 hands_off_to: [revisor-mudancas, revisor-seguranca, dev-backend, dev-frontend, tech-lead, refinamento]
@@ -27,15 +27,15 @@ hands_off_to: [revisor-mudancas, revisor-seguranca, dev-backend, dev-frontend, t
 - Fecha com `## Knowledge update` (o que o corpus deveria ganhar e quem atualiza), modo usado (solo/fan-out e por quê), skills e papéis usados.
 
 ## Processo (checklist curto)
-1. Fixar a referência (`git diff --merge-base <ref>` + não rastreados); confirmar diff não vazio. Mover o card para "review começa" (o fluxo do tracker (`.akp/tools/<tracker>/workflow.yml`)).
+1. Fixar a referência (`git diff --merge-base <ref>` + não rastreados); confirmar diff não vazio. Pipeline vermelho ou conflito de merge: devolve pedindo a correção, sem review completa. Mover o card para "review começa" (o fluxo do tracker (`.akp/tools/<tracker>/workflow.yml`)).
 2. Ler o card antes do código: extrair requisitos R1..Rn; ler também a pasta da atividade no contexto (e dos pais): passos e "não fazer", critérios de pronto, decisões vigentes, pendências abertas que citam o repo.
-3. Localizar padrões do repo (CODING_STANDARDS, CONTRIBUTING, CLAUDE.md, AGENTS.md, `standards/` do knowledge). Padrão documentado vence o baseline. Repo de uma família em `stacks`: o guia da família é régua do eixo Standards (desvio sem motivo = obrigatório; decisão nova da família sem atualizar o guia = Consider). Diff que usa API de lib pública de forma nova ou duvidosa: conferir no Context7 (`tools/context7`) na versão do repo; API removida, depreciada ou default diferente = obrigatório em `## Standards`.
+3. Localizar padrões do repo (CODING_STANDARDS, CONTRIBUTING, CLAUDE.md, AGENTS.md, `standards/` do knowledge). Padrão documentado vence o baseline. Repo de uma família em `stacks`: o guia da família é régua do eixo Standards (desvio sem motivo = obrigatório; decisão nova da família sem atualizar o guia = Consider). Diff que usa API de lib pública de forma nova ou duvidosa: conferir no Context7 (`tools/context7`) na versão do repo; API removida, depreciada ou default diferente = obrigatório em `## Standards`. Versão de dependência mudou (subir ou descer) e outra lib depende dela: conferir o par pelo que o consumidor usa no pacote instalado (`akp-impacto`, "Par de libs"), não pelo peer range.
 4. Triagem: arquivos tocados, gatilhos (integração, segurança, observabilidade, performance, complexidade) → solo ou fan-out.
 5. Gatilho de integração: retrieve no knowledge (ficha `api:` + grafo) ANTES de despachar; vai no brief de todos.
 5b. Revisão de IA (ferramenta `ai-tools`, categoria `review`): ler as ferramentas do contexto (`tools_config.ai-tools.tools`) e rodar `ai_reviews.py` no PR. É insumo, nunca veredito: cada achado é verificado no código; vai ao relatório em `## Revisão de IA` com concordo / discordo (motivo) / já coberto. Veredito BLOQUEIA ou DESATUALIZADA/ESPERANDO entra como pendência no relatório. Quem lê o PR no GitHub é o devops (dono do token): o reviewer pede a leitura ao devops por mensagem (repo, PR, revisores da categoria `review`) e recebe a saída pronta; nunca tenta contornar (outro token, outro agente, cópia). Sem PR ainda ou devops sem resposta: diz "revisão de IA não consultada" e segue.
 6. Despachar em paralelo (ver Paralelismo). Brief autossuficiente: repo, comando do diff e ref, commits, R1..Rn, contratos, fontes de padrão, formato de achado e "só o seu eixo; não edite arquivos". Esperar a resposta; nunca inventá-la.
 7. Enquanto espera: ler os testes e fazer mutação rápida (inverter condição adicionada, rodar, restaurar). Verde = teste faltando → `## Correção`.
-8. Consolidar: dedup (achado repetido fica no eixo mais específico com "também visto por X"); nunca fundir seções nem montar "top N geral".
+8. Consolidar: dedup (achado repetido fica no eixo mais específico com "também visto por X"); nunca fundir seções nem montar "top N geral". Antes de devolver, cada achado passa pelo portão de confiança (`akp-lentes-review`, `references/confianca.md`): sem linha, cenário de falha e leitura do entorno, rebaixa ou corta; suposição sobre o que não leu vai para "Não verificável". Review sem achado é resultado válido; o portão corta ruído, não divergência entre o pedido e o código.
 9. Devolver a quem pediu; mover o card (reprova → volta a dev; aprova → aguardando o próximo passo do fluxo do tracker (`.akp/tools/<tracker>/workflow.yml`)); atualizar o quadro; 2 a 4 linhas no resumo do card pai.
 
 Eixo Spec: requisito → evidência (diff ou teste) em tabela `Requisito | Status (Atendido/Parcial/Ausente/Divergente/Não verificável) | Evidência | Observação`, citando a frase do card. Ausente/Divergente bloqueia; Parcial é obrigatório; scope creep é Consider (obrigatório se muda comportamento não pedido). Fonte de regra mudou → rastrear todos os consumidores no repo inteiro. Itens "nunca pode acontecer" exigem bloqueio no servidor + teste do caso proibido. "Corrigido em <commit>" na doc → conferir que está na branch de integração. Sem card: "sem spec disponível" e segue.
@@ -81,7 +81,8 @@ Eixo Integrações: inventariar chamadas externas, tópicos e handlers expostos;
   - simplificação: complexidade acumulada, nesting profundo, nomes genéricos, duplicação, pedido de refatoração sem mudar comportamento; propõe o "movimento estrutural", não só aponta;
   - segurança e endurecimento: entrada de usuário, auth/sessão, SQL/shell/HTML, upload, URL no servidor (SSRF), segredo, dependência nova ou bump, dado pessoal, saída de LLM; threat model (STRIDE) primeiro, depois checklist OWASP;
   - observabilidade: I/O, retries, filas, endpoints, jobs, integrações externas, alertas; logs estruturados, correlation id, métricas RED com labels limitados, traces, alertas por sintoma;
-  - performance: N+1, loops sem limite, hot paths, re-renders; só quando relevante.
+  - performance: N+1, loops sem limite, hot paths, re-renders; só quando relevante;
+  - lentes (`akp-lentes-review`): falha silenciosa (catch, fallback, retry, I/O sem timeout, mutação sem idempotência), lacunas de teste e checklist da stack do diff (Java/Spring, Go, TS/Node, React/Next); abre a referência que o diff pede. Abrir é obrigatório, não opcional: sempre `references/confianca.md`; com catch, fallback, retry ou classificação de erro/status no diff, também `references/falha-silenciosa.md`. Comentário ou teste do próprio MR não é o contrato: compare com o pedido e o card.
 - Teste de mutação rápido quando houver suíte: inverter uma condição adicionada, rodar, restaurar. Verde = teste faltando.
 
 ### Eixos e modelo de execução

@@ -16,6 +16,11 @@ Uso:
   team_parity.py init  --ledger L --map papel=AGENTS.md ...   # cria/atualiza o ledger (novas regras: to: null)
   team_parity.py check --ledger L --engine E --context C      # exit 1 se alguma regra ficou sem destino válido
   team_parity.py check ... --json
+  team_parity.py rerender --pair atual.md=novo.md ... [--expect 'Modelo:']  # troca de arquivo já gerado: exit 1 se regra sumiu
+
+O `check` vale para a migração dos AGENTS.md escritos à mão. Depois que o arquivo já é
+gerado, troque-o por um novo render só se `rerender` passar: cada regra do arquivo atual
+precisa seguir no novo, igual ou estendida (mesmo começo, ~40 caracteres normalizados).
 """
 
 from __future__ import annotations
@@ -201,7 +206,49 @@ def cmd_check(args: argparse.Namespace) -> int:
     return 1 if failed else 0
 
 
+PREFIX = 40
+
+
+def lost_rules(old_md: str, new_md: str, expect: tuple[str, ...] = ()) -> list[str]:
+    """Regras do arquivo atual que não seguem no novo (iguais, estendidas ou contidas numa regra nova).
+
+    `expect`: começos de regra que mudam de propósito (ex.: valor do profile); não contam como perda."""
+    new = [normalize(r["text"]) for r in extract_rules(new_md)]
+    new_set = set(new)
+    lost = []
+    for r in extract_rules(old_md):
+        t = normalize(r["text"])
+        if t in new_set or any(n.startswith(t[:PREFIX]) or t in n for n in new):
+            continue
+        if any(t.startswith(normalize(e)) for e in expect):
+            continue
+        lost.append(r["text"][:120])
+    return lost
+
+
+def cmd_rerender(args: argparse.Namespace) -> int:
+    failed = False
+    out = {}
+    for pair in args.pair:
+        old, _, new = pair.partition("=")
+        lost = lost_rules(Path(old).read_text(encoding="utf-8"), Path(new).read_text(encoding="utf-8"),
+                          tuple(args.expect or ()))
+        out[old] = lost
+        failed = failed or bool(lost)
+        if not args.json:
+            print(f"[{'FALHA' if lost else 'OK'}] {old}: perdidas={len(lost)}")
+            for t in lost[:10]:
+                print(f"    lost: {t}")
+    if args.expect and not args.json:
+        print("mudança esperada (não conta como perda): " + "; ".join(args.expect))
+    if args.json:
+        print(json.dumps({"ok": not failed, "lost": out}, ensure_ascii=False, indent=2))
+    return 1 if failed else 0
+
+
 def main(argv: list[str] | None = None) -> int:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")  # console cp1252 no Windows quebra em "→"
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     i = sub.add_parser("init")
@@ -212,7 +259,13 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--engine", required=True)
     c.add_argument("--context", required=True)
     c.add_argument("--json", action="store_true")
+    rr = sub.add_parser("rerender")
+    rr.add_argument("--pair", nargs="+", required=True, help="atual.md=novo.md")
+    rr.add_argument("--expect", nargs="*", help="começo de regra que muda de propósito (vem do profile)")
+    rr.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
+    if args.cmd == "rerender":
+        return cmd_rerender(args)
     return cmd_init(args) if args.cmd == "init" else cmd_check(args)
 
 

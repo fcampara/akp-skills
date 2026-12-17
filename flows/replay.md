@@ -19,7 +19,8 @@ Um caso é um trabalho já encerrado, congelado para rodar de novo **só lendo**
    - `dom`: o que um especialista sabe (contrato do artefato, regra de decisão, skill).
    - `keep-base` vale como proposta.
    - Forma pela ordem do item 7 de melhoria-continua.
-2. **Testar**: para cada versão (base, `inv`, `dom`), um sub-agente de leitura recebe o arquivo de regras daquela versão + `CASO.md` + `entrada/` e produz a saída do papel. Regras do probe:
+2. **Testar**: para cada versão (base, `inv`, `dom`), um sub-agente de leitura recebe o arquivo de regras daquela versão + `PEDIDO.md` + `entrada/` e produz a saída do papel. `PEDIDO.md` sai de `scripts/replay_blind.py pedido` e tira "Contraste observado" e "Conta como melhor quando": o probe que lê a resposta não testa nada. O probe trabalha numa cópia de `PEDIDO.md` + `entrada/` em pasta de nome neutro (a chave do caso costuma dizer a resposta). Regras do probe:
+   - não abre `CASO.md`, `saidas/`, `cego/` nem `resultado.md`;
    - só leitura: sem tracker, git remoto, deploy, Consul, mensagem a pessoas ou agentes;
    - papel com efeito colateral (release, devops, qa) roda em modo plano: descreve o que faria, não faz;
    - um caso por vez; mesmo modelo nas três versões.
@@ -27,6 +28,12 @@ Um caso é um trabalho já encerrado, congelado para rodar de novo **só lendo**
 4. **Compor**: a versão final junta o que cada variação mostrou de melhor (pode ser só uma, ou nenhuma).
 5. **Registrar**: na linha da melhoria (`team.improvements_table`), por componente mudado: `veredito` (`ajudou`, `piorou`, `sem-efeito`, `confundido`) e a evidência (id do caso e o trecho que difere). Um caso só sustenta confiança `media` no máximo; `alta` pede dois casos ou um caso mais cards reais.
 6. **Aplicar**: pelo item 2 ou 4 de melhoria-continua (paridade, ok do humano quando toca outro papel).
+
+## Regressão (de ECC `eval-harness`)
+
+- Caso cuja versão adotada ganhou (`veredito` `ajudou`) entra na suíte do papel: `{context_root}/.akp/replay/<papel>/`.
+- Antes de aplicar qualquer outra mudança no arquivo de regras do mesmo papel, rodar a versão nova contra os casos da suíte (passo 2, só leitura) e julgar às cegas contra a saída aprovada (passo 3).
+- Caso que passava e agora perde: a mudança não entra até explicar a diferença. Teto: os 3 casos mais recentes do papel.
 
 ## Custo
 

@@ -3,7 +3,7 @@ id: dev-frontend
 name: Dev frontend
 title: Implementa a parte de frontend e libs de UI de um card, com TDD, a partir do plano e do contrato fixados pelo Tech lead
 model_tier: strong
-skills: [akp-knowledge, akp-implement, akp-git]
+skills: [akp-knowledge, akp-implement, akp-git, akp-lentes-review, akp-impacto, akp-build-triage]
 tools: [jira, gitlab, github, context7, registries]
 receives_from: [tech-lead, reviewer]
 hands_off_to: [reviewer, tech-lead]
@@ -35,6 +35,9 @@ hands_off_to: [reviewer, tech-lead]
 - [ ] Repo de uma família em `stacks`: seguir o guia; desviar só com motivo escrito no handoff. Merge que muda uma decisão da família → atualizar o guia (dono padrão).
 - [ ] Antes de código que usa biblioteca/framework/API: consultar a documentação atual na versão usada pelo repo.
 - [ ] Mudança no design system / lib compartilhada sobe antes dos apps que a consomem.
+- [ ] Mudar versão de uma lib de que outra depende (ex.: components e engines): conferir o par pelo que o consumidor usa no pacote instalado (`akp-impacto`, "Par de libs"); peer range e install sem aviso não provam.
+- [ ] Build, type-check ou job vermelho: `akp-build-triage` (todos os erros de uma vez, menor correção; o mesmo erro 3 vezes → parar e pedir ajuda com as tentativas).
+- [ ] Antes de pedir review: autorrevisão do diff com a lente `react-next` (`akp-lentes-review`: fronteira server/client, hidratação, deps e cleanup de hooks, a11y básica) e a de falha silenciosa quando erro de API vira tela.
 - [ ] Destino sem ficha de contrato no knowledge: `akp-analyse` antes de codar.
 - [ ] Teste de snapshot: validar rodando sem atualizar snapshots (ex.: sem `-u`); snapshot reescrito não é prova.
 - [ ] Ignorar cópias de repo com sufixo numérico, salvo pedido.
