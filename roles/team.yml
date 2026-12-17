@@ -67,12 +67,8 @@ tables:
   improvements:
     key: team.improvements_table
     default: akp_melhorias
-    columns: [agente, tipo, descricao, sugestao, ocorrencias, status, criado_em]
-  lessons:
-    key: team.lessons_table
-    default: akp_licoes
-    # flows/melhoria-continua.md itens 6 a 10 (método Harness², adaptado)
-    columns: [chave, agente, card, origem, gatilho, licao, componente, forma, evidencia, veredito, confianca, melhoria_chave, ocorrencias, status, decisao, criado_em, atualizado_em]
+    # componente..caso_replay: lições com evidência (flows/melhoria-continua.md itens 6 a 10)
+    columns: [agente, tipo, descricao, sugestao, ocorrencias, status, criado_em, componente, forma, evidencia, veredito, confianca, caso_replay]
 
 routines:
   # Modelo em roles/<owner>/routines/<id>.md, renderizado por scripts/render_routine.py

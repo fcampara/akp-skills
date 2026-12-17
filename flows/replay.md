@@ -25,7 +25,7 @@ Um caso é um trabalho já encerrado, congelado para rodar de novo **só lendo**
    - um caso por vez; mesmo modelo nas três versões.
 3. **Comparar às cegas**: `scripts/replay_blind.py pack` embaralha as saídas com ids anônimos; outro sub-agente de leitura escolhe a melhor só com `CASO.md` e as saídas, sem saber qual veio da base. Escolher a base é resultado válido. `replay_blind.py reveal` mostra o mapa depois.
 4. **Compor**: a versão final junta o que cada variação mostrou de melhor (pode ser só uma, ou nenhuma).
-5. **Registrar**: na tabela de lições, por componente mudado: `veredito` (`ajudou`, `piorou`, `sem-efeito`, `confundido`) e a evidência (id do caso e o trecho que difere). Um caso só sustenta confiança `media` no máximo; `alta` pede dois casos ou um caso mais cards reais.
+5. **Registrar**: na linha da melhoria (`team.improvements_table`), por componente mudado: `veredito` (`ajudou`, `piorou`, `sem-efeito`, `confundido`) e a evidência (id do caso e o trecho que difere). Um caso só sustenta confiança `media` no máximo; `alta` pede dois casos ou um caso mais cards reais.
 6. **Aplicar**: pelo item 2 ou 4 de melhoria-continua (paridade, ok do humano quando toca outro papel).
 
 ## Custo
