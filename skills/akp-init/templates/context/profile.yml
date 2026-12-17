@@ -37,3 +37,4 @@ git:
 #   agent_names: {}         # nome local por papel, ex.: {orquestrador: Maestro}; vazio = name do ROLE.md
 #   board_table: akp_cards
 #   improvements_table: akp_melhorias
+#   lessons_table: akp_licoes      # lições com evidência (flows/melhoria-continua.md, itens 6 a 10)
