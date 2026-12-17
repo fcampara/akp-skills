@@ -23,7 +23,11 @@ quando não forem diretas). Carregar os esquemas de uma vez com
          senão o name do ROLE.md; title e description do ROLE.md;
          sem team.agent_names, perguntar os nomes no plano (passo c) e gravar no profile;
          initialMessage curto: "leia seu AGENTS.md e responda pronto");
-         modelo pelo model_tier → openbot.list_models + openbot.update_profile
+         modelo pelo model_tier → models.tiers.<nível> (profile sobre roles/team.yml models);
+         conferir com a ferramenta ai-models (`models_query.py check`; provider harness:
+         openbot.list_models) e openbot.list_models: modelo ausente → primeira reserva disponível,
+         registrada no profile (models.on_rejected); model vazio → escolher pela descrição
+         do nível; aplicar com openbot.update_profile
 - [ ] f. AGENTS.md de cada agente = gerado (formato abaixo), escrito no workspace dele
          (`~/OpenBot/Agents/<id>/AGENTS.md`), lendo antes; o bloco "Ajustes locais" é preservado
 - [ ] g. Skills por agente = catálogo ({engine_root}/skills/catalog.yml, roles do papel,

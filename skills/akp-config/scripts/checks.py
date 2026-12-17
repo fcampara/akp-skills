@@ -6,6 +6,7 @@ import json
 import shutil
 import subprocess
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 
 import yaml
@@ -252,6 +253,102 @@ def run_preflight(root: Path | None) -> list[Finding]:
     return findings
 
 
+def load_team_models(root: Path) -> tuple[list[str], dict]:
+    """Níveis (model_tiers) e bloco models padrão do manifesto roles/team.yml."""
+    path = root / "roles" / "team.yml"
+    if not path.is_file():
+        return [], {}
+    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    tiers = list((data.get("model_tiers") or {}).keys())
+    return tiers, data.get("models") or {}
+
+
+def merge_models(default: dict, local: dict) -> dict:
+    """Profile vale sobre o manifesto; tiers juntam por nível."""
+    merged = {**default, **local}
+    tiers = {**(default.get("tiers") or {})}
+    for name, value in (local.get("tiers") or {}).items():
+        tiers[name] = {**(tiers.get(name) or {}), **(value or {})}
+    merged["tiers"] = tiers
+    return merged
+
+
+def check_models(profile: dict, root: Path, today: date | None = None) -> list[Finding]:
+    today = today or date.today()
+    tier_names, default = load_team_models(root)
+    local = profile.get("models")
+    if not isinstance(local, dict) or not local:
+        legacy = (profile.get("team") or {}).get("model_map") if isinstance(profile.get("team"), dict) else None
+        if legacy:
+            return [Finding("aviso", "models", "só team.model_map (formato antigo); sem fonte nem data de conferência",
+                            "migre para models.tiers no profile (forma em roles/team.yml models)")]
+        return [Finding("aviso", "models", "catálogo de modelos não configurado; o harness escolhe pelo nível",
+                        "preencha models no profile (forma em roles/team.yml models)")]
+
+    m = merge_models(default, local)
+    findings: list[Finding] = []
+    source = m.get("source") or {}
+    if source.get("kind") in (None, "") or (source.get("kind") != "harness" and not source.get("ref")):
+        findings.append(Finding("aviso", "models.source", "fonte da lista de modelos sem kind/ref",
+                                "akp-config set profile models.source.ref <doc|comando|url>"))
+    elif source.get("kind") == "tool" and source.get("ref") not in (profile.get("tools") or []):
+        findings.append(Finding("aviso", "models.source", f"fonte é a ferramenta {source.get('ref')}, mas ela não está em tools",
+                                f"acrescente {source.get('ref')} em tools e configure tools_config.{source.get('ref')}"))
+    else:
+        findings.append(Finding("ok", "models.source", f"{source.get('kind')}: {source.get('ref') or source.get('how', '')}".strip()))
+
+    checked = m.get("checked_at")
+    max_age = int(m.get("max_age_days") or 30)
+    if not checked:
+        findings.append(Finding("aviso", "models.checked_at", "lista nunca conferida contra a fonte",
+                                "confira a fonte e grave models.checked_at"))
+    else:
+        try:
+            age = (today - date.fromisoformat(str(checked))).days
+        except ValueError:
+            age = None
+        if age is None:
+            findings.append(Finding("erro", "models.checked_at", f"data inválida: {checked}", "use AAAA-MM-DD"))
+        elif age > max_age:
+            findings.append(Finding("aviso", "models.checked_at", f"conferida há {age} dias (limite {max_age})",
+                                    "confira a fonte de novo e atualize models.available e checked_at"))
+        else:
+            findings.append(Finding("ok", "models.checked_at", f"{checked} ({age} dias)"))
+
+    available = {str(a.get("id")) for a in (m.get("available") or []) if isinstance(a, dict) and a.get("id")}
+    tiers = m.get("tiers") or {}
+    for name in tiers:
+        if tier_names and name not in tier_names:
+            findings.append(Finding("aviso", f"models.tiers.{name}", "nível que não existe em roles/team.yml model_tiers",
+                                    "use: " + ", ".join(tier_names)))
+    for name in tier_names or list(tiers):
+        tier = tiers.get(name) or {}
+        item = f"models.tiers.{name}"
+        model = str(tier.get("model") or "")
+        fallback = [str(x) for x in (tier.get("fallback") or [])]
+        if not model:
+            findings.append(Finding("aviso", item, "sem modelo; o harness escolhe pela descrição do nível",
+                                    f"akp-config set profile {item}.model <id>"))
+            continue
+        problems = []
+        if available and model not in available:
+            findings.append(Finding("erro", item, f"{model} não está em models.available",
+                                    "confira a fonte; troque pelo primeiro fallback confirmado"))
+            problems.append(model)
+        if model in fallback:
+            findings.append(Finding("erro", item, "fallback repete o próprio modelo", "tire o modelo da lista de reserva"))
+            problems.append("fallback")
+        missing_fb = [f for f in fallback if available and f not in available]
+        if missing_fb:
+            findings.append(Finding("aviso", item, "reserva não confirmada: " + ", ".join(missing_fb),
+                                    "confira a fonte ou tire da reserva"))
+        if not fallback:
+            findings.append(Finding("aviso", item, f"{model} sem reserva", f"preencha {item}.fallback"))
+        elif not problems:
+            findings.append(Finding("ok", item, f"{model} → reserva {', '.join(fallback)}"))
+    return findings
+
+
 def _prefixed(name: str, findings: list[Finding]) -> list[Finding]:
     return [Finding(f.level, f"{name}/{f.item}", f.message, f.fix) for f in findings]
 
@@ -261,7 +358,7 @@ def _context_block(ctx: Path, root: Path) -> list[Finding]:
     profile, _ = load_profile_safe(ctx)
     if profile is None:
         return findings
-    return findings + check_packs(ctx) + check_capabilities(profile)
+    return findings + check_packs(ctx) + check_capabilities(profile) + check_models(profile, root)
 
 
 def run_check(cli_context: str | None, all_contexts: bool) -> list[Finding]:

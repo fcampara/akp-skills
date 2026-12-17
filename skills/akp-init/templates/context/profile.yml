@@ -21,6 +21,15 @@ git:
 #   human_approval: []      # só com ok humano
 #   forbidden: []           # agente nunca faz
 #   autonomous: []          # liberado sem pedir ok
+# models:                   # catálogo de modelos de IA (forma e padrão: roles/team.yml models)
+#   source: { kind: tool, ref: ai-models }   # como consultar: tools_config.ai-models (tools/ai-models/TOOL.md)
+#   checked_at: null        # AAAA-MM-DD da última conferência
+#   available: []           # [{id, note}] confirmados pela fonte
+#   tiers:                  # nível → modelo e reservas
+#     reasoning: { model: "", fallback: [] }
+#     strong: { model: "", fallback: [] }
+#     standard: { model: "", fallback: [] }
+#     subagent_read: { model: "", fallback: [] }
 # team:
 #   harness: openbot
 #   section: ""

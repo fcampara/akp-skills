@@ -1,0 +1,19 @@
+id: google-analytics
+name: "Google Tag Manager e Google Analytics (GA4)"
+used_by: [refinamento, qa, bug-hunter, dev-frontend]
+access:
+  mcp: null
+  cli: []
+  secrets: []   # sem acesso próprio no caso comum; leitura de evento é pelo navegador (dataLayer, rede)
+context_fields:
+  - access        # none | read | write; none = existe, mas o time não tem acesso ao GTM/GA
+  - owner         # papel do time que responde pelo contrato de evento (ex.: refinamento)
+  - holder        # quem tem o acesso de fato (ex.: marketing), a quem vão tags, relatórios e alertas
+  - evidence      # o que dá para ver sem acesso (dataLayer.push, request /g/collect na rede)
+  - containers    # ids de container GTM e propriedade GA (só ids públicos)
+check: null
+guards:
+  - "access: none → nunca prometer tag, relatório, dashboard ou alerta no GTM/GA; vira pedido ao holder"
+  - "a entrega do time termina no evento no dataLayer (e no request de coleta); o resto é do holder"
+  - "validar evento pelo navegador do ambiente de teste, sem dado real de cliente"
+  - "validação em produção não vira card"

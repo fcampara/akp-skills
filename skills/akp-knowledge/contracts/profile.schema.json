@@ -327,9 +327,60 @@
           "owner": { "type": "string", "description": "Papel que atualiza o guia depois do merge (padrão: dev da camada)" }
         }
       }
+    },
+    "models": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Catálogo de modelos de IA do local. Vale sobre o bloco models de roles/team.yml (forma e padrão).",
+      "properties": {
+        "source": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "De onde vem a lista de modelos disponíveis.",
+          "properties": {
+            "kind": { "type": "string", "enum": ["tool", "harness", "doc", "command", "url"] },
+            "ref": { "type": "string", "description": "tool: id da ferramenta (ai-models), configurada em tools_config.<id>; doc: caminho relativo ao contexto; command: comando só leitura; url: endereço sem segredo." },
+            "how": { "type": "string", "description": "Como consultar, em uma linha." }
+          }
+        },
+        "checked_at": {
+          "type": ["string", "null"],
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Data (AAAA-MM-DD) da última conferência da lista contra a fonte."
+        },
+        "max_age_days": { "type": "integer", "minimum": 1 },
+        "available": {
+          "type": "array",
+          "description": "Modelos que a fonte confirmou.",
+          "items": {
+            "type": "object",
+            "required": ["id"],
+            "additionalProperties": true,
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "note": { "type": "string" }
+            }
+          }
+        },
+        "tiers": {
+          "type": "object",
+          "description": "Nível (roles/team.yml model_tiers) -> modelo e reservas.",
+          "additionalProperties": { "$ref": "#/$defs/model_tier" }
+        },
+        "on_rejected": { "type": "string" }
+      }
     }
   },
   "$defs": {
+    "model_tier": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "model": { "type": "string", "description": "Id do modelo no harness; vazio = o adapter escolhe pela descrição do nível." },
+        "fallback": { "type": "array", "items": { "type": "string" }, "description": "Reservas em ordem." },
+        "note": { "type": "string", "description": "Motivo e data de uma troca (ex.: modelo recusado)." }
+      }
+    },
     "environment": {
       "type": "object",
       "additionalProperties": true,

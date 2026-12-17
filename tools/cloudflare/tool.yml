@@ -1,0 +1,19 @@
+id: cloudflare
+name: "Cloudflare (CDN, WAF e borda)"
+used_by: [devops, bug-hunter, release]
+access:
+  mcp: null
+  cli: [curl]
+  secrets: [CLOUDFLARE_API_TOKEN]   # só quando o contexto tiver acesso; nome no cofre, nunca o valor
+context_fields:
+  - access        # none | read | write; none = a ferramenta existe, mas o time não tem acesso
+  - owner         # papel do time que responde pela ferramenta (ex.: devops)
+  - holder        # quem tem o acesso de fato (time ou área), a quem o owner leva o pedido
+  - zones         # zonas/domínios relevantes (só nomes)
+  - evidence      # o que dá para ver sem acesso (ex.: header cf-ray, página de bloqueio, status 52x)
+check: "curl -fsS -H \"Authorization: Bearer $CLOUDFLARE_API_TOKEN\" https://api.cloudflare.com/client/v4/user/tokens/verify"
+guards:
+  - "access: none → nunca tentar painel, API ou credencial de terceiros; montar o pedido ao holder"
+  - "regra de WAF, cache, page rule ou worker em produção: só com ok humano explícito"
+  - "nunca desligar proteção (WAF, bot fight, rate limit) para destravar teste"
+  - "nunca exibir token; plano antes e verificação depois"

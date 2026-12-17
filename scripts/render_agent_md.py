@@ -133,7 +133,20 @@ def render(engine: Path, context: Path, role: str, agents: dict, local: str) -> 
             continue
         title = f.read_text(encoding="utf-8").splitlines()[0].lstrip("# ").strip()
         flows.append(f"- {title}: `{engine.as_posix()}/flows/{f.name}`")
-    tool_lines = [f"{t} → `{engine.as_posix()}/tools/{t}/TOOL.md`" for t in tools]
+    tcfg = profile.get("tools_config") or {}
+
+    def tool_line(t: str) -> str:
+        line = f"{t} → `{engine.as_posix()}/tools/{t}/TOOL.md`"
+        c = tcfg.get(t) if isinstance(tcfg.get(t), dict) else {}
+        if c.get("access") == "none":
+            who = ", ".join(x for x in [
+                f"dono no time: {c['owner']}" if c.get("owner") else "",
+                f"acesso com: {c['holder']}" if c.get("holder") else "",
+            ] if x)
+            line += " (sem acesso" + (f"; {who}" if who else "") + "; não tentar entrar: montar o pedido)"
+        return line
+
+    tool_lines = [tool_line(t) for t in tools]
     ctx_tools = [f"{t} → `{context.as_posix()}/.akp/tools/{t}/`"
                  for t in tools if (context / ".akp" / "tools" / t).exists()]
 

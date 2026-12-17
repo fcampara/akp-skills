@@ -1,0 +1,22 @@
+id: ai-models
+name: Modelos de IA (catálogo do local)
+used_by: [orquestrador, devops]   # o orquestrador mantém os níveis; o devops diagnostica gateway e chave
+access:
+  mcp: null
+  cli: [python]          # script do pacote: só stdlib (PyYAML para ler o profile)
+  secrets: []            # o local declara os nomes das variáveis em tools_config.ai-models.auth_env
+context_fields:
+  - provider             # litellm | openai-compatible | anthropic | harness
+  - base_url_env         # variável (ou lista) com o endereço da API; base_url só se for público e sem segredo
+  - auth_env             # variável (ou lista) com a chave; nunca o valor
+  - probe_api            # anthropic (/v1/messages) | openai (/v1/chat/completions); padrão pelo provider
+  - exclude              # globs de modelos que não são de chat (padrão: embed, rerank, whisper, tts...)
+  - notes                # observações do local sobre a fonte (alias, reserva do gateway)
+check: "python -I {engine_root}/tools/ai-models/scripts/models_query.py --profile {context_root}/.akp/profile.yml check"
+guards:
+  - "só leitura: listar e testar modelo; criar chave, mudar rota, limite ou orçamento do gateway é do dono do gateway"
+  - "a lista do harness não prova que o modelo responde: antes de trocar um nível, probe no modelo novo"
+  - "probe custa tokens: uma chamada mínima por modelo, nunca em loop nem em rotina sem pedido"
+  - "chave e endereço só por variável de ambiente ou cofre; nunca no profile, em comando impresso, log ou mensagem"
+  - "fonte fora do ar ou 401/403: dizer o que não foi conferido; não trocar de gateway nem de chave"
+  - "escolher o modelo de cada nível é decisão do local (models.tiers no profile), não da ferramenta"

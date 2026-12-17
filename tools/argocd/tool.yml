@@ -1,0 +1,21 @@
+id: argocd
+name: "ArgoCD (deploy GitOps em Kubernetes)"
+used_by: [devops, release]
+access:
+  mcp: null
+  cli: [argocd, curl]
+  secrets: [ARGOCD_TOKEN]   # só quando o contexto tiver acesso; nome no cofre, nunca o valor
+context_fields:
+  - access          # none | read | write; none = existe, mas o time não tem acesso
+  - owner           # papel do time que responde pela ferramenta (ex.: devops)
+  - holder          # quem tem o acesso de fato (plataforma, SRE), a quem o owner leva o pedido
+  - app_repos       # padrão dos repos GitOps que o ArgoCD lê (ex.: <grupo>/argocd/<cluster>/<app>)
+  - deploy_repos    # padrão dos repos de values por ambiente
+  - provisioning    # como nasce um app novo (automação, pedido ao holder)
+  - evidence        # o que dá para ver sem acesso (pipeline, imagem do pod, saúde da app)
+check: "argocd version --client"
+guards:
+  - "access: none → não criar repo GitOps nem app no ArgoCD; montar o pedido ao holder"
+  - "sync, rollback ou app novo fora de QA/TI: só com ok humano"
+  - "nunca editar values de produção para destravar teste"
+  - "nunca exibir token"

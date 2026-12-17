@@ -9,6 +9,32 @@ model_tiers:
   standard: "equilibrado"                    # o resto
   subagent_read: "rápido e barato"           # sub-agente de leitura ou busca
 
+models:
+  # Catálogo de modelos de IA. Aqui fica só a forma e o padrão; os valores de cada local
+  # ficam no profile do contexto (chave `models`), que vale sobre este bloco.
+  # O akp-init (harness-openbot, passo e) e o akp-config check leem o resultado da junção.
+  source:
+    # de onde vem a lista de modelos disponíveis. Padrão: a ferramenta ai-models ({engine_root}/tools/ai-models),
+    # configurada em tools_config.ai-models (provider litellm | openai-compatible | anthropic | harness).
+    # Legado: harness | doc | command | url com ref (doc: caminho no contexto; command: só leitura; url: sem segredo).
+    kind: tool
+    ref: ai-models
+    how: "models_query.py check (compara models com a fonte); probe <modelo> antes de pôr num nível"
+  checked_at: null           # AAAA-MM-DD da última conferência da lista contra a fonte
+  max_age_days: 30           # lista mais velha que isso → aviso no akp-config check
+  available: []              # [{id, note}]: modelos que a fonte confirmou; vazio = não conferido
+  tiers:
+    # nível (model_tiers) → {model, fallback}. model vazio = o adapter escolhe pela descrição do nível.
+    # fallback: reservas em ordem; nunca o mesmo modelo; no máximo um degrau abaixo do nível.
+    reasoning: { model: "", fallback: [] }
+    strong: { model: "", fallback: [] }
+    standard: { model: "", fallback: [] }
+    subagent_read: { model: "", fallback: [] }
+  on_rejected: >-
+    Modelo recusado pelo provedor (ex.: erro 400 de modelo inválido): usar a primeira reserva
+    que a fonte confirma, registrar a troca em `models.tiers.<nível>` do profile com a data e o motivo,
+    e avisar o orquestrador. Voltar ao modelo original só depois de nova conferência.
+
 roles:
   - id: orquestrador
     entrypoint: true            # o usuário fala com ele; recebe as rotinas do time
