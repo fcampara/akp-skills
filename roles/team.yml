@@ -68,7 +68,8 @@ tables:
     key: team.improvements_table
     default: akp_melhorias
     # componente..caso_replay: lições com evidência (flows/melhoria-continua.md itens 6 a 10)
-    columns: [agente, tipo, descricao, sugestao, ocorrencias, status, criado_em, componente, forma, evidencia, veredito, confianca, caso_replay]
+    # status: nova | em-avaliacao | aplicada | recusada; veredito começa em nao-testada
+    columns: [chave, agente, tipo, problema, impacto, ocorrencias, exemplo_card, sugestao, status, decisao, criado_em, atualizado_em, componente, forma, evidencia, veredito, confianca, caso_replay]
 
 routines:
   # Modelo em roles/<owner>/routines/<id>.md, renderizado por scripts/render_routine.py

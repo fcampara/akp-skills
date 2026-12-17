@@ -42,7 +42,10 @@ quando não forem diretas). Carregar os esquemas de uma vez com
          primeiro (o OpenBot pode recriar a pasta como cópia ao instalar).
          Skill instalada que não está na lista: listar no relatório, não remover.
 - [ ] h. Pastas: openbot.add_agent_folders com team.yml folders (o dono aprova no cartão)
-- [ ] i. Tabelas: openbot.list_tables; criar board e improvements se faltarem (skill openbot-data)
+- [ ] i. Tabelas: openbot.list_tables; criar board e improvements se faltarem (skill openbot-data),
+         com as colunas de team.yml tables. Tabela que já existe: comparar com SELECT * LIMIT 1
+         e acrescentar só a coluna que falta (ALTER TABLE ADD COLUMN, sem CHECK); nunca
+         renomear nem apagar coluna ou linha.
 - [ ] j. Rotinas (team.yml routines; cada uma tem owner, template, limitPolicy):
          1. renderizar: python3 {engine_root}/scripts/render_routine.py --engine {engine_root}
             --context {context_root} --routine <id> --json --agents <papel>=<id>:<nome> ...
