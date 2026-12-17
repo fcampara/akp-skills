@@ -45,6 +45,7 @@ skills:
   - { id: akp-git,         kind: core, roles: ['*'] }
   - { id: akp-refine,      kind: core, roles: [refinamento] }
   - { id: akp-implement,   kind: core, roles: [tech-lead, dev-backend, dev-frontend] }
+  - { id: akp-review,      kind: core, roles: [reviewer] }
   - { id: akp-postman,     kind: core, roles: [qa, tech-lead] }
   - { id: bugfix,          kind: core, roles: [tech-lead, bug-hunter] }
   - { id: node-deps-upgrade, kind: core, roles: [tech-lead, dev-frontend, dev-backend] }

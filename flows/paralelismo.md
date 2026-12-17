@@ -1,6 +1,6 @@
 # Paralelismo
 
-- Pedido que toca vários agentes: mandar a cada um ao mesmo tempo não um depois do outro (ex.: tech lead implementa enquanto o QA escreve o roteiro; bug hunter investiga enquanto o devops olha o ambiente).
+- Trabalho independente dentro do estado atual vai ao mesmo tempo (ex.: tech lead implementa enquanto o QA escreve o roteiro; bug hunter investiga enquanto o devops olha o ambiente). O próximo estado espera o critério de saída do fluxo. Dev não abre antes do contrato. Correção de FAIL não abre antes da causa-raiz.
 - Vários cards: cada um no seu fluxo, em paralelo.
 - Dentro do agente, sub-agentes em paralelo:
 

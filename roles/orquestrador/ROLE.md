@@ -53,7 +53,7 @@ hands_off_to: [refinamento, tech-lead, dev-backend, dev-frontend, reviewer, rele
   - infra, banco, ambiente, diagnóstico de pipeline, quality gate → `devops`
   - merge, deploy, promoção entre ambientes, branch de release → `release`
   - teste de aceite, vídeo do fluxo → `qa` (pós-deploy quem aciona é o `release`)
-- [ ] Pedido que toca vários papéis: mandar a todos ao mesmo tempo, não em fila.
+- [ ] Vários papéis no mesmo pedido: o estado aberto em `flows/` manda. O próximo estado espera a saída desse estado. Fan-out só para trabalho independente dentro do estado (`flows/paralelismo.md`).
 - [ ] Vários cards de uma vez: cada um segue o seu fluxo em paralelo.
 - [ ] Responder "como está o card X?" pelo quadro de cards, sem acionar ninguém.
 - [ ] Rotina de resumo diário: andamento + perguntas que esperam o usuário, num texto só.

@@ -34,33 +34,31 @@ Pedido de UI/CSS não dispara analyse.
 Fallback se o plugin do harness não carregar: `./scripts/install.sh` (npx skills
 para Cursor/Claude/Copilot + symlink ao clone).
 
-Depois: skill `akp-init` (registry + contexto). Scripts Python viajam nas
-pastas `akp-knowledge/scripts` e `akp-analyse/scripts`.
+Depois: skill `akp-init` (registry + contexto). Scripts Python ficam em
+`skills/<id>/scripts/`. Contexto de agente: `AGENTS.md` (Cursor) e `CLAUDE.md`
+(ponteiro para o mesmo arquivo no Claude Code).
 
 ## Layout
 
 ```
 .cursor-plugin/plugin.json
 .claude-plugin/plugin.json      # sem marketplace.json
-hooks/                          # session-start + run-hook.cmd (padrão Superpowers)
-skills/
-  using-akp/                    # bootstrap (hook); não é skill de produto
-  akp-init/                     # + templates/context/
-  akp-analyse/                  # + report-template.md + scripts/{packs,render}.py
-  akp-knowledge/                # + scripts Python + contracts
-  akp-agent-md/ akp-refine/ akp-implement/ akp-git/ akp-postman/
-  node-deps-upgrade/            # reutilizável; não usa corpus
-  bugfix/                   # reutilizável; post-mortem sob demanda em {context_root}/docs/bugfix-postmortems/
+hooks/                          # session-start injeta using-akp
+flows/                          # máquina de estados (feature, bug, qa-fail, moments.yml)
+roles/                          # papéis genéricos + team.yml
+skills/                         # skills; mapa papel→skill em catalog.yml
+tools/                          # um pacote por ferramenta
 packages/viewer/                # canvas React Flow + Elk (npm run viewer)
-scripts/                        # install.sh, verify.sh
+scripts/                        # install.sh, verify.sh, tests/test_catalog.py
 templates/context/              # symlink → skills/akp-init/templates/context/
 ```
 
-## Verificação contra golden do contexto
+## Verificação
 
 ```bash
 ./scripts/verify.sh --context ~/projects/context/<nome>
 ./tests/hooks/test-session-start.sh
+pytest skills/ scripts/tests/test_catalog.py
 ```
 
 ## Viewer

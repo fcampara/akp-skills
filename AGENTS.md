@@ -10,17 +10,26 @@ O AKP é **agnóstico de agente de IA** (Cursor, Claude Code, Codex, Copilot, Wi
 - Corpus de cada contexto vive **fora** deste repo (`~/projects/context/<nome>/` via `~/.akp/config.yml`), nunca aqui.
 - Regras de desenvolvimento deste monorepo (ex.: TDD/planejamento do engine) **não** devem ser misturadas com o uso das skills `akp-*` em projetos de produto.
 
+## Demanda
+
+`flows/` é a máquina de estados. O agente solo (`using-akp`) e o time (OpenBot) executam o mesmo estado, com o mesmo dono e o mesmo critério de saída. O próximo estado abre quando a saída do atual está cumprida. Produção continua em `policies.human_approval`.
+
+- Pipeline: `flows/feature.md`, `flows/bug.md`, `flows/qa-fail.md`. Fan-out só dentro do estado: `flows/paralelismo.md`.
+- Dono do estado: `roles/<id>/ROLE.md`. Papéis do time: `roles/team.yml`.
+- Skill de quem executa: `skills/catalog.yml`. Não copiar essa lista para cá.
+- Momento no tracker: id em `flows/moments.yml`. O nome no quadro do local vem de `{context_root}/.akp/tools/<tracker>/workflow.yml`.
+- `scripts/tests/test_catalog.py` falha se o `ROLE.md` cita skill que o catálogo não deu àquele papel. O sentido inverso (catálogo entrega skill que o `ROLE.md` não lista) ainda passa.
+
 ## Arquitetura
 
-- `skills/` — fonte única das skills (`using-akp`, `akp-*`, `bugfix`, `node-deps-upgrade`) e seus scripts Python/Bash:
-  - `skills/akp-config/scripts/` — `preflight.sh`, `akp_config.py` (`check`/`set`)
-  - `skills/akp-knowledge/scripts/` — `retrieve_knowledge.py`, `build_graph.py`, `validate_knowledge.py`
-  - `skills/akp-analyse/scripts/` — `packs.py`, `render.py`
-  - `skills/akp-git/scripts/` — `git_guard.py`
-- `hooks/` — `session-start` e `run-hook.cmd` (injeta `using-akp` em harnesses compatíveis)
-- `packages/viewer/` — canvas React Flow + Elk para visualizar o grafo de um contexto
-- `scripts/` — `install.sh`, `verify.sh`, `compare_retrieve.py`
-- `tests/` — testes dos hooks (`tests/hooks/test-session-start.sh`)
+- `flows/` — máquina de estados da demanda (`moments.yml` = vocabulário de status).
+- `roles/` — papéis genéricos (`ROLE.md`, `team.yml`).
+- `skills/` — skills e `skills/<id>/scripts/`. Mapa papel → skill: `skills/catalog.yml`.
+- `tools/` — um pacote por ferramenta (`TOOL.md`, `tool.yml`, `scripts/`).
+- `hooks/` — `session-start` injeta `using-akp`. Não injeta este arquivo; Claude Code lê `CLAUDE.md`, que aponta para cá.
+- `packages/viewer/` — canvas React Flow + Elk do grafo de um contexto.
+- `scripts/` — `install.sh`, `verify.sh`, `compare_retrieve.py`, `tests/test_catalog.py`.
+- `tests/` — `tests/hooks/test-session-start.sh`.
 
 ## Comandos úteis
 
@@ -28,8 +37,8 @@ O AKP é **agnóstico de agente de IA** (Cursor, Claude Code, Codex, Copilot, Wi
 # Testes do hook de session-start
 ./tests/hooks/test-session-start.sh
 
-# Testes Python dos scripts das skills
-pytest skills/
+# Testes Python dos scripts das skills e do catálogo de papéis
+pytest skills/ scripts/tests/test_catalog.py
 
 # Verificação contra um contexto real
 ./scripts/verify.sh --context ~/projects/context/<nome>
@@ -43,4 +52,5 @@ npm run viewer -- --context ~/projects/context/<nome>
 
 - Variável canônica da raiz do clone nas skills: **`{engine_root}`**.
 - Nunca hardcodar nomes de empresa, contextos específicos ou ferramentas exclusivas de um único agente dentro das skills genéricas.
-- Ao editar qualquer skill em `skills/`, validar que não houve regressão em `tests/hooks/test-session-start.sh` e nos testes `pytest` afetados.
+- Ao editar skill em `skills/`: `./tests/hooks/test-session-start.sh` e o `pytest` do script afetado.
+- Ao editar `roles/` ou `skills/catalog.yml`: `pytest scripts/tests/test_catalog.py`.
