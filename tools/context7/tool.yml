@@ -1,0 +1,19 @@
+id: context7
+name: Context7
+used_by: [tech-lead, dev-backend, dev-frontend, reviewer]
+access:
+  mcp: context7       # servidor MCP do Context7 (resolve-library-id, query-docs)
+  cli: []
+  secrets: []         # chave opcional do próprio MCP; sem chave funciona com cota menor
+context_fields:
+  - internal_libs     # libs do próprio local que NÃO estão no Context7 (fonte: corpus e código)
+  - version_source    # opcional: onde ler a versão (padrão: package.json + lockfile do repo)
+check: null           # sem CLI; teste pelo MCP
+check_mcp: "context7.resolve-library-id com uma lib pública conhecida (ex.: React)"
+guards:
+  - "corpus do contexto (akp-knowledge) primeiro; Context7 só para lib pública, nunca para lib interna"
+  - "sempre passar a versão usada no repo (package.json/lockfile), não a última"
+  - "no máximo 3 consultas por dúvida; uma pergunta por conceito"
+  - "nada de código, nome de cliente, dado pessoal, segredo ou detalhe interno do local na pergunta"
+  - "indisponível, sem match ou cota esgotada: seguir e dizer o que não foi conferido; não repetir após erro de cota"
+  - "papéis que não escrevem nem revisam código não usam (economia de tokens)"

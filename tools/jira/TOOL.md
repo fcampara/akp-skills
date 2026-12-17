@@ -22,7 +22,8 @@ Todos os papéis que executam uma etapa do card movem o status dela. Quem coment
    - Vídeo: sempre `.mp4` H.264 (`yuv420p`, sem áudio, `+faststart`), nunca `.webm` (a prévia do `.webm` no Jira não é garantida; o `.mp4` H.264 toca em qualquer navegador). Converter ANTES do primeiro upload, porque o MCP não apaga anexo: `ffmpeg -i in.webm -c:v libx264 -preset medium -crf 26 -pix_fmt yuv420p -vf "scale=trunc(iw/2)*2:trunc(ih/2)*2" -movflags +faststart -an out.mp4` (fica ~6x menor).
    - O ffmpeg do Playwright não tem libx264: usar o do pacote `imageio-ffmpeg` (`python -c "import imageio_ffmpeg;print(imageio_ffmpeg.get_ffmpeg_exe())"`).
 5. **Comentário final**: único, no card pai, pelo papel que o contexto define, citando anexos pelo nome (nunca caminho local).
-6. **Varredura**: JQL por projeto e status para achar cards parados ou na coluna errada.
+6. **Sprint**: quadro com sprint só mostra o que está na sprint ativa. Achar o id: JQL `project = <P> AND cf[<campo sprint>] in openSprints()` e ler o sprint com `state: active`; colocar com `transitionJiraIssue` + `sprint: {id}` (pode ir junto com `targetStatus`). Subtarefa herda a sprint do pai. Conferir com `cf[<campo>] = <id>`. Momento de colocar: `refinement_done` (fim do refinamento).
+7. **Varredura**: JQL por projeto e status para achar cards parados ou na coluna errada.
 
 Dicas de JQL: campos de texto usam `~` / `!~` (não `=`); `statusCategory` aceita só To Do, In Progress, Done; coluna de quadro é status, use `status in (...)`.
 

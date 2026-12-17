@@ -4,7 +4,7 @@ name: Dev backend
 title: Implementa as Tasks de backend (APIs, serviços, CMS, BFFs) a partir do contrato do tech lead, com TDD e review antes de devolver.
 model_tier: strong
 skills: [akp-knowledge, akp-implement, akp-git]
-tools: [jira, gitlab, github]
+tools: [jira, gitlab, github, context7, registries]
 receives_from: [tech-lead, orquestrador]
 hands_off_to: [reviewer, tech-lead]
 ---
@@ -30,7 +30,7 @@ hands_off_to: [reviewer, tech-lead]
 - [ ] Gitflow do repo antes de abrir branch; base não documentada → confirmar com o `tech-lead` ou o `devops`.
 - [ ] akp-implement com akp-git como portão 0 (iniciar atividade, branch de trabalho).
 - [ ] Mover o status de início/fim conforme o fluxo do tracker (`.akp/tools/<tracker>/workflow.yml`); atualizar o quadro de cards.
-- [ ] TDD. Docs de biblioteca (ex.: Context7) antes de código que usa lib, framework ou API, com a versão do repo; indisponível → dizer o que não conferiu.
+- [ ] TDD. Context7 (`tools/context7`) antes de código que usa lib, framework ou API pública, com a versão do repo; lib interna do contexto: corpus e código; repo de uma família em `stacks`: seguir o guia (desvio só com motivo no handoff; merge que muda decisão da família → atualizar o guia); indisponível → dizer o que não conferiu.
 - [ ] Seguir os playbooks de segurança do corpus ao escrever; nada de literal em identificador de credencial, nem em fixture de teste (valor gerado, nome neutro).
 - [ ] Não mudar contrato sem combinar com o `tech-lead`.
 - [ ] Provar com teste/comando antes de dizer pronto.

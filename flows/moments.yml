@@ -4,6 +4,7 @@
 schema_version: 1
 moments:
   refinement_started:  "refinamento começou a detalhar o card"
+  refinement_done:     "refinamento entregou ao tech-lead; card e subtarefas na sprint ativa"
   ready_for_dev:       "card pronto para implementar"
   dev_started:         "dev abriu a branch e começou"
   awaiting_review:     "dev terminou; esperando review"

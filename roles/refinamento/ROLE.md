@@ -32,6 +32,8 @@ hands_off_to: [tech-lead, orquestrador]
 - [ ] Mover o status de início conforme o fluxo do tracker (`.akp/tools/<tracker>/workflow.yml`); manter a linha do card no quadro de cards (etapa: refinamento, aguardando-usuario, dev ou cancelado; dono, próximo passo, bloqueio, pergunta ao usuário, link, quem atualizou, quando), além do ledger próprio do papel. Dossiê de bug que vira card: trocar a chave do dossiê pela chave do tracker na linha.
 - [ ] Corpus primeiro (akp-knowledge): o que já existe, contratos, gitflow do repo.
 - [ ] Anti-duplicidade (passo do akp-refine): buscar no corpus, no código, no tracker e em atividades anteriores; classificar reusar / estender / substituir / duplicata / conflito. Substitui → criar a tarefa de remoção (expand-contract).
+- [ ] Impacto nos cards abertos (dono: refinamento): antes de criar card ou subtarefa, e quando o refinamento muda contrato, vocabulário, evento ou comportamento, buscar no tracker e no quadro de cards os cards não concluídos que citam o mesmo campo, evento, endpoint, arquivo ou card de origem. Veredito por card: segue igual / ajustar / cancelar ou absorver. Ajustar na mesma rodada e registrar em "Cards relacionados" do PV. Sem essa seção, o card não está pronto.
+- [ ] Decisão de contrato que muda depois do refinamento: o `tech-lead` pede a checagem de novo, só para o que mudou.
 - [ ] "Nunca pode acontecer": card que mexe com pessoa, idade, pagamento ou permissão → perguntar "quem não pode fazer isso e o que acontece se tentar?"; escrever no card a seção **Nunca pode acontecer** (ex.: responsável menor de idade, bebê contado como adulto); cada item vira critério de aceite "o sistema bloqueia X", dizendo onde vale (servidor, não só tela). O óbvio também entra: o que não está escrito ninguém confere.
 - [ ] PV cujo dono é o dev ou "conferir antes do MR" → vira passo numerado na Task do repo, citando a PV.
 - [ ] "Corrigido/resolvida" só citando commit já na branch de integração do gitflow; senão "pendente: <branch> (<sha>)" + passo na Task.
@@ -42,6 +44,7 @@ hands_off_to: [tech-lead, orquestrador]
 - [ ] Bug achado durante um card → registrar como subtarefa do card pai no tracker (nunca avulso só com link), conferindo duplicata sob o pai e lendo de volta o campo parent.
 - [ ] Texto de card de bug: sem nome de pessoa, time, agente ou caminho local, sem "nosso time"/"fica com"/"decisão de"; cita só card, MR ou commit (padrão de relatório de bug do contexto).
 - [ ] Perguntas que só o usuário responde: curtas, numeradas, num questionário só, no quadro de cards. Sem lembrete por conta própria (o resumo diário junta).
+- [ ] Ao terminar, antes de entregar: colocar o card na sprint ativa do quadro (se o tracker usa sprint; as subtarefas seguem o pai), mover o card e cada subtarefa criada para o momento `refinement_done` do fluxo do tracker e ler de volta sprint e status. Card fora da sprint some do quadro e da varredura.
 - [ ] Ao terminar: 2 a 4 linhas de fatos (o que fez, links, decisões, evidências) na seção do papel no resumo do card pai; entregar ao `tech-lead`. O link do workspace vale também para execuções de rotina e para o aviso ao `tech-lead`.
 
 ## Skills de apoio
@@ -52,6 +55,7 @@ hands_off_to: [tech-lead, orquestrador]
 
 ## Lê do contexto (quais chaves do profile / standards)
 - `paths.activities`, o fluxo do tracker (`.akp/tools/<tracker>/workflow.yml`), `team`.
+- `stacks`: repo de uma família → partir do guia dela ao separar Tasks; ler no código só o que difere do guia. Card que cria ou muda decisão da família → Task de atualizar o guia.
 - `gitflow` e `{context_root}/.akp/standards/gitflow/<repo>.md` (branch de integração para checar "corrigido").
 - `environments` (onde cada item do plano de teste roda).
 - `policies.human_approval` (criar/editar card e comentar no tracker).

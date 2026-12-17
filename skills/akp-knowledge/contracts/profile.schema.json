@@ -312,6 +312,21 @@
           "description": "Como separar o TASKS.md por camada (texto: camada: repos)."
         }
       }
+    },
+    "stacks": {
+      "type": "object",
+      "description": "Opcional. Famílias de repos com a mesma stack -> guia curto de decisões do local (modelo em templates/stack.md). Sem stacks, nenhum papel lê guia.",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["guide", "repos"],
+        "additionalProperties": true,
+        "properties": {
+          "guide": { "type": "string", "description": "Caminho do guia, relativo à raiz do contexto (ex.: .akp/standards/stack/<familia>.md)" },
+          "repos": { "type": "array", "items": { "type": "string" }, "description": "Repos da família; aceita glob (ex.: fe-digital-*)" },
+          "exclude": { "type": "array", "items": { "type": "string" }, "description": "Repos que casam no glob mas não são da família (ex.: cópias de trabalho)" },
+          "owner": { "type": "string", "description": "Papel que atualiza o guia depois do merge (padrão: dev da camada)" }
+        }
+      }
     }
   },
   "$defs": {

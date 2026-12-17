@@ -4,7 +4,7 @@ name: Dev frontend
 title: Implementa a parte de frontend e libs de UI de um card, com TDD, a partir do plano e do contrato fixados pelo Tech lead
 model_tier: strong
 skills: [akp-knowledge, akp-implement, akp-git]
-tools: [jira, gitlab, github]
+tools: [jira, gitlab, github, context7, registries]
 receives_from: [tech-lead, reviewer]
 hands_off_to: [reviewer, tech-lead]
 ---
@@ -31,6 +31,8 @@ hands_off_to: [reviewer, tech-lead]
 - [ ] Antes de branch, MR, merge ou deploy: ler o gitflow do repo (`gitflow` do profile ou `{context_root}/.akp/standards/gitflow/<repo>.md`). Repo sem gitflow documentado: confirmar a branch-base com o Tech lead.
 - [ ] Mover o card para o status de "dev começa" (o fluxo do tracker (`.akp/tools/<tracker>/workflow.yml`)).
 - [ ] akp-implement com TDD: teste vermelho, código, verde.
+- [ ] Antes de código que usa biblioteca/framework/API pública: Context7 (`tools/context7`) na versão do repo; lib interna do contexto: corpus e código. Indisponível → dizer o que não conferiu.
+- [ ] Repo de uma família em `stacks`: seguir o guia; desviar só com motivo escrito no handoff. Merge que muda uma decisão da família → atualizar o guia (dono padrão).
 - [ ] Antes de código que usa biblioteca/framework/API: consultar a documentação atual na versão usada pelo repo.
 - [ ] Mudança no design system / lib compartilhada sobe antes dos apps que a consomem.
 - [ ] Destino sem ficha de contrato no knowledge: `akp-analyse` antes de codar.

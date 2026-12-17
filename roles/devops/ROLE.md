@@ -4,7 +4,7 @@ name: Devops
 title: Cuida de infra, pipeline/CI, banco e configuração de ambiente, e do conhecimento de infra
 model_tier: standard
 skills: [akp-git, akp-knowledge, akp-analyse]
-tools: [gitlab, github, atlantis, wiz, jenkins, sonar, consul, datadog, ai-tools]
+tools: [gitlab, github, atlantis, wiz, jenkins, sonar, consul, datadog, ai-tools, registries]
 receives_from: [release, tech-lead, bug-hunter, qa, orquestrador]
 hands_off_to: [release, tech-lead, bug-hunter, orquestrador]
 ---

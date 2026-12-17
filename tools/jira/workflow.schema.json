@@ -184,6 +184,15 @@
           ],
           "default": "none",
           "description": "Comentário no tracker ao mover: nenhum, obrigatório (ex.: motivo do bloqueio) ou só com ok humano."
+        },
+        "sprint": {
+          "type": "string",
+          "enum": [
+            "active",
+            "none"
+          ],
+          "default": "none",
+          "description": "active = ao mover, colocar o card (e as subtarefas pelo pai) na sprint ativa do quadro."
         }
       }
     },

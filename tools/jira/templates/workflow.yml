@@ -6,6 +6,7 @@ schema_version: 1
 
 # momento AKP (flows/moments.yml) -> status real, papel que move, regra de comentário
 moments:
+  refinement_done: { status: "", by: refinamento, sprint: active }
   dev_started:     { status: "", by: dev-backend }
   awaiting_review: { status: "", by: dev-backend }
   in_review:       { status: "", by: reviewer }

@@ -101,3 +101,20 @@ def test_ai_reviews_verdict():
     assert ar.verdict(rv("APPROVED"), spec, "abc")[0] == "OK"
     assert ar.verdict(rv("COMMENTED", "WAITING FOR AUTHOR"), spec, "abc")[0] == "BLOQUEIA"
     assert ar.verdict(rv("CHANGES_REQUESTED"), spec, "abc")[0] == "BLOQUEIA"
+
+
+def test_registries_route_and_versions():
+    rq = load("tools/registries/scripts/registry_query.py")
+    regs = [
+        {"id": "npmjs", "ecosystem": "npm", "visibility": "public", "default": True},
+        {"id": "pub-match", "ecosystem": "npm", "visibility": "public", "match": ["@corp/*"]},
+        {"id": "nexus", "ecosystem": "npm", "visibility": "private", "match": ["@corp/*"]},
+        {"id": "central", "ecosystem": "maven", "visibility": "public", "default": True},
+    ]
+    assert rq.route(regs, "npm", "@corp/ui")["id"] == "nexus"  # privado vence
+    assert rq.route(regs, "npm", "react")["id"] == "npmjs"
+    assert rq.route(regs, "gradle", "org.x:y")["id"] == "central"
+    assert rq.safe("https://u:p@host:8081/x?token=1") == "https://host:8081/x"
+    assert sorted(["1.10.0", "1.2.0", "1.10.0-rc.1"], key=rq.vkey) == ["1.2.0", "1.10.0-rc.1", "1.10.0"]
+    assert rq.pypi_file_version("my_pkg-2.0.1-py3-none-any.whl", "my-pkg") == "2.0.1"
+    assert rq.go_escape("github.com/Azure/x") == "github.com/!azure/x"

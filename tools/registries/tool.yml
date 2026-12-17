@@ -1,0 +1,17 @@
+id: registries
+name: Registries de pacotes
+used_by: [tech-lead, dev-backend, dev-frontend, reviewer, release, devops, revisor-seguranca]
+access:
+  mcp: null
+  cli: [python]          # script do pacote: só stdlib (PyYAML opcional para ler o profile)
+  secrets: []            # cada registry privado declara o próprio segredo em tools_config.registries.entries[].auth.secret
+context_fields:
+  - registries           # lista de registries do local: públicos e privados, por ecossistema (npm, maven, pypi, go, nuget...)
+check: "python -I {engine_root}/tools/registries/scripts/registry_query.py --profile {context_root}/.akp/profile.yml check"
+guards:
+  - "só leitura: consultar versão, existência e metadados; publicar, despublicar, depreciar ou mexer em dist-tag é da pipeline do repo, nunca do agente"
+  - "pacote do local (escopo ou grupo de um registry private) só é consultado no registry privado dele; nunca no público (vaza o nome e abre dependency confusion)"
+  - "nome interno que aparece num registry público = alerta de segurança para o revisor-seguranca; não instalar"
+  - "credencial só por cofre (nome em auth.secret) ou variável de ambiente; nunca na URL, no comando impresso, em log ou mensagem"
+  - "versão publicada não se refaz: se o número já existe no registry, a entrega sobe a versão"
+  - "registry fora do ar ou 401/403: dizer o que não foi conferido; não trocar por outro registry nem por outra conta"
