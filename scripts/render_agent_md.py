@@ -130,6 +130,31 @@ def resolve_placeholders(text: str, engine: Path, context: Path, profile: dict,
     return PLACEHOLDER.sub(sub, text), sorted(set(missing))
 
 
+def model_text(profile: dict, role: str, tier: str) -> str:
+    """Linha de modelo: profile `models` (role_overrides > tiers); legado team.model_map."""
+    models = profile.get("models") or {}
+    tiers = models.get("tiers") or {}
+    legacy = (profile.get("team") or {}).get("model_map") or {}
+
+    def pick(level: str):
+        t = tiers.get(level) or {}
+        if isinstance(t, dict) and t.get("model"):
+            return t["model"], list(t.get("fallback") or [])
+        return legacy.get(level), []
+
+    def fb(lst):
+        return f" (reservas: {', '.join(lst)})" if lst else ""
+
+    over = (models.get("role_overrides") or {}).get(role) or {}
+    if over.get("model"):
+        line = f"- Modelo: {over['model']}{fb(list(over.get('fallback') or []))}, ajuste do papel no profile (nível do papel: `{tier}`)"
+    else:
+        m, f = pick(tier)
+        line = f"- Modelo: nível `{tier}`" + (f" → {m}{fb(f)}" if m else " (models.tiers sem valor)")
+    sub, _ = pick("subagent_read")
+    return line + (f"; sub-agente de leitura/busca (`subagent_read`) → {sub}" if sub else "")
+
+
 def role_autonomous(items, role: str, role_ids: set[str]) -> list[str]:
     """Itens de policies.autonomous do papel ('qa: ...'), de 'todos: ...' ou sem prefixo."""
     out = []
@@ -291,13 +316,7 @@ def render(engine: Path, context: Path, role: str, agents: dict, local: str,
         skill_lines.append(f"{sid} → `{sp.as_posix()}`")
 
     tier = fm.get("model_tier")
-    model_map = (profile.get("team") or {}).get("model_map") or {}
-    model_line = None
-    if tier:
-        m = model_map.get(tier)
-        sub = model_map.get("subagent_read")
-        model_line = (f"- Modelo: nível `{tier}`" + (f" → {m}" if m else " (team.model_map sem valor)")
-                      + (f"; sub-agente de leitura/busca (`subagent_read`) → {sub}" if sub else ""))
+    model_line = model_text(profile, role, tier) if tier else None
     auto = role_autonomous(pol.get("autonomous"), role, role_ids)
     cfg_lines = tool_config_lines(profile, tools)
     out = [

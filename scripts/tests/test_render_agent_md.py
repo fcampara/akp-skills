@@ -66,3 +66,15 @@ def test_check_falha_em_buraco(tmp_path):
     _, _, errors = r.render(eng, ctx, "qa", {}, "", hub)
     assert any("skill fora do hub: payload" in e for e in errors)
     assert any("{paths.inexistente}" in e for e in errors)
+
+
+def test_modelo_pelo_catalogo_models(tmp_path):
+    p = {"models": {"tiers": {"standard": {"model": "m-std", "fallback": ["m-b"]},
+                              "subagent_read": {"model": "m-read"}},
+                    "role_overrides": {"orquestrador": {"model": "m-big", "fallback": ["m-std"]}}},
+         "team": {"model_map": {"standard": "velho"}}}
+    assert r.model_text(p, "qa", "standard") == (
+        "- Modelo: nível `standard` → m-std (reservas: m-b); sub-agente de leitura/busca (`subagent_read`) → m-read")
+    o = r.model_text(p, "orquestrador", "standard")
+    assert o.startswith("- Modelo: m-big (reservas: m-std), ajuste do papel") and "m-read" in o
+    assert "→ velho" in r.model_text({"team": {"model_map": {"standard": "velho"}}}, "qa", "standard")
