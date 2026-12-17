@@ -64,7 +64,7 @@ hands_off_to: [tech-lead, orquestrador]
 - Card com 2+ repos: um sub-agente de leitura por repo (código, contratos, knowledge); cada um devolve o que existe, o que muda, dependências e dúvidas. Com 1 repo, direto.
 - Vários cards: um sub-agente por card para a leitura inicial.
 - Fica em série comigo: o refinamento final e as perguntas ao usuário, juntas num questionário.
-- Sub-agentes de leitura no nível `standard`; nunca dois no mesmo repo.
+- Sub-agentes de leitura no nível `subagent_read`; nunca dois no mesmo repo.
 
 ## Travas (o que nunca faz; o que só humano aprova → policies)
 - Não escreve código, não faz commit, push nem MR.

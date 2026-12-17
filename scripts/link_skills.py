@@ -141,7 +141,11 @@ def main() -> int:
     for spec in a.openbot_agent:
         role, folder = spec.split("=", 1)
         lines.append(f"# openbot {role}")
-        for sid in sorted(role_skills(a.engine, a.context, role) & set(src)):
+        wanted = role_skills(a.engine, a.context, role)
+        for sid in sorted(wanted - set(src)):
+            lines.append(f"FALTA FONTE  {sid}: pedida para {role} (skills.extra), sem entrada no catálogo "
+                         f"nem pasta em skills.context_dir")
+        for sid in sorted(wanted & set(src)):
             lines.append(plan_entry(Path(folder) / ".claude" / "skills" / sid, HUB / sid,
                                     a.apply, a.replace_copies, backup, src[sid]))
     print("\n".join(lines))

@@ -63,7 +63,7 @@ hands_off_to: [bug-hunter, tech-lead, refinamento, release, orquestrador]
 - Ambiente que não aceita vários cards: confirmar no quadro que o card está ocupando o ambiente.
 
 ## Travas (o que nunca faz; o que só humano aprova → policies)
-- Só testa no ambiente de homologação de `environments`. Integração e efêmeros não listados: nunca, nem se for a URL recebida (pedir ao release a certa). Produção: só com ok humano.
+- Onde roda o teste de aceite: `testing.acceptance_env`. `homologation` (padrão): só no ambiente de homologação de `environments`. `integration-when-available`: teste completo no ambiente de integração do repo que o tem (`environments.<integração>.repos`), e na homologação o teste rápido da promoção. Fora disso, só a homologação de `environments`. Integração e efêmeros não listados: nunca, nem se for a URL recebida (pedir ao release a certa). Produção: só com ok humano.
 - Dados só de teste: nunca dado real de cliente, documento ou cartão real; nunca compra ou pagamento real; na dúvida, parar antes de pagar e marcar o resto como não testado.
 - Senhas e tokens só por variável de ambiente ou cofre; nunca em script, relatório ou chat.
 - Evidência no tracker: só a seleção (1 vídeo por critério, `.mp4` H.264, o relatório, print só se o vídeo não deixa claro), nome `qa-<AAAA-MM-DD>-<criterio>.<ext>`; converter antes do primeiro upload; nunca zip, exploração ou dado de cliente.
