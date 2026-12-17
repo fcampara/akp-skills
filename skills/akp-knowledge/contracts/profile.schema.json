@@ -146,6 +146,15 @@
         "release_branch_pattern": {
           "type": "string"
         },
+        "production_path": {
+          "type": "string",
+          "enum": ["release-branch", "promotion-merge"],
+          "description": "Como o card vai para produção. release-branch: branch de release da base só com os commits do card, PR Draft. promotion-merge: PR da branch de homologação para a base. A seção 'Produção' do gitflow do repo vale sobre este padrão."
+        },
+        "promotion_branch_pattern": {
+          "type": "string",
+          "description": "Branch criada para promover um card de integração para homologação (ex.: promote/<KEY>-<repo>)."
+        },
         "per_repo": {
           "type": "string",
           "description": "Pasta com uma regra por repo (padrão .akp/standards/gitflow)."
@@ -217,6 +226,26 @@
         "improvements_table": {
           "type": "string",
           "description": "Tabela de melhorias (atritos registrados pelos agentes)."
+        },
+        "board": {
+          "type": "object",
+          "description": "Formato do quadro de cards, para todos os papéis gravarem igual.",
+          "additionalProperties": false,
+          "properties": {
+            "key": {"type": "string", "description": "Coluna única de cada linha (upsert ON CONFLICT)."},
+            "columns": {"type": "array", "items": {"type": "string"}},
+            "stage_values": {"type": "array", "items": {"type": "string"}, "description": "Valores aceitos na coluna de etapa (ids de estado dos flows)."}
+          }
+        },
+        "model_map": {
+          "type": "object",
+          "description": "Modelo do harness por model_tier de roles/team.yml (reasoning, strong, standard, subagent_read).",
+          "additionalProperties": {"type": "string"}
+        },
+        "repo_ownership": {
+          "type": "object",
+          "description": "<papel>: [repos ou padrões glob] que o papel implementa; o resto vem do standard do papel.",
+          "additionalProperties": {"type": "array", "items": {"type": "string"}}
         },
         "approver": {
           "type": "string",
@@ -292,6 +321,11 @@
       "additionalProperties": true,
       "description": "Como testar cada produto: guias com massa base, entrada, variações e erros conhecidos.",
       "properties": {
+        "acceptance_env": {
+          "type": "string",
+          "enum": ["homologation", "integration-when-available"],
+          "description": "Onde o QA faz o teste de aceite. homologation: só homologação. integration-when-available: completo na integração dos repos que a têm, rápido na homologação."
+        },
         "guides_dir": {
           "type": "string",
           "description": "Pasta dos guias (um .md por produto, modelo em akp-init/templates/context/testing-guide.md)."

@@ -35,6 +35,10 @@ produto ou Postman → redirecionar para a skill correspondente (depois do init)
 | 3. Configurar | registry, skills por link, `akp-config check` | não; exibe avisos |
 | 4. Harness | detecta o OpenBot e oferece montar o time | só segue com o sim |
 
+Time já montado (`~/.akp/team-state.json` ou agentes com AGENTS.md): rodar o **modo
+update** de `references/harness-openbot.md` (pull do engine, skills, paridade, render
+com `--check`, revisão de qualidade, diff, aplicar com backup).
+
 ### Fase 1 — Validar a máquina
 
 ```bash

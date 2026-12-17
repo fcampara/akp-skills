@@ -77,29 +77,64 @@ quando não forem diretas). Carregar os esquemas de uma vez com
 ## Do contexto <context>
 - Contexto: {context_root}; profile: {context_root}/.akp/profile.yml
 - Ferramentas ativas: <profile.tools> → {engine_root}/tools/<id>/TOOL.md
+- Valores das ferramentas: <tools_config não secreto das ferramentas ativas>
+- Padrões do seu papel: <standards/team/<papel>-*.md + destinos standards: do ledger>
+- Skills: <frontmatter skills + skills.extra> → <hub>/<id>/SKILL.md
+- Modelo: <model_tier> → <team.model_map>; sub-agente de leitura → <model_map.subagent_read>
+- Quadro: <team.board: key, columns, stage_values>
 - Ambientes: <resumo de profile.environments>
+- Liberado sem pedir ok: <policies.autonomous do papel e de "todos">
 - Só com ok humano: <profile.policies.human_approval>
 - Nunca: <profile.policies.forbidden>
 - Quem é quem: <papel → nome do agente no OpenBot>
 
 ## Regras comuns
 <flows de team.yml common_flows, resumidos com link>
+<nota do harness: send_message com expectsReply true para pedido, false para aviso>
 
 ## Ajustes locais
 <!-- preservado entre execuções; regras deste local que ainda não viraram profile/standards -->
 ```
+
+Placeholders do ROLE (`{engine_root}`, `{context_root}`, `{activities}`, `{paths.*}`,
+`{skills.dir}`) saem resolvidos. `render_agent_md.py --check` falha se sobrar placeholder,
+se um standard do ledger não existir ou se uma skill não estiver no hub: corrigir o
+contexto (ou o ROLE) antes de aplicar, nunca o arquivo gerado.
 
 ## O que só o usuário faz
 
 O OpenBot não deixa a skill: dar acesso total, ligar Computer Use, aprovar pastas,
 digitar chaves ou fazer sign-in. A skill pede pelos cartões do OpenBot e espera.
 
-## Atualização
+## Atualização (modo update)
 
-`team-state.json` com versão anterior → mostrar o diff por agente (AGENTS.md, skills,
-rotinas) e aplicar com ok. Nunca sobrescrever "Ajustes locais" nem o contexto.
-Antes de trocar um AGENTS.md escrito à mão pelo gerado: `scripts/team_parity.py check`
-precisa passar.
+Quando já existe time (`team-state.json`, ou agentes com AGENTS.md), o akp-init roda
+neste modo. Um plano, um ok, e cada passo grava backup.
+
+1. **Engine**: `git pull --ff-only` no `engine_root`; relatar commits novos. Mudança
+   local no engine → parar e mostrar (não descartar).
+2. **Skills**: `scripts/link_skills.py --engine E --context C` (dry-run, depois
+   `--apply --replace-copies`). `FALTA FONTE` = skill pedida sem fonte: pôr no catálogo
+   ou em `skills.context_dir`.
+3. **Config**: `akp-config check`. Chave desconhecida que é genérica → propor no
+   `profile.schema.json` (branch do engine); específica → `Ajustes locais`.
+4. **Paridade**: `team_parity.py init` (regras novas dos AGENTS.md atuais entram no
+   ledger) e classificar só as novas; `team_parity.py check` precisa dar PARIDADE OK.
+5. **Render + lint**: `render_agent_md.py --check` e `render_routine.py` para cada papel,
+   numa pasta de staging. Erro do `--check` → corrigir o contexto antes de seguir.
+6. **Revisão de qualidade**: para cada papel, comparar o AGENTS.md atual com o gerado
+   regra a regra (um sub-agente de leitura por 3-4 papéis). Classes: OK, ENFRAQUECIDA
+   (regra está só num arquivo que o gerado não aponta, ou perdeu detalhe), CONTRADIÇÃO
+   (ROLE, flow ou profile dizem outra coisa), PERDIDA. Toda ENFRAQUECIDA vira ponteiro
+   ou chave do profile; toda CONTRADIÇÃO vira pergunta ao usuário. Só segue com zero
+   PERDIDA e zero ENFRAQUECIDA.
+7. **Diff e aplicação**: diff por agente (AGENTS.md, skills, rotinas, modelo pelo
+   `team.model_map`). Com ok: backup em `~/.akp/backup/<data>/`, trocar, gravar
+   `team-state.json` (versão, hash por agente) e pingar cada agente.
+8. **Rollback**: `~/.akp/backup/<data>/` restaura AGENTS.md e rotinas; o relatório
+   final mostra o caminho.
+
+Nunca sobrescrever "Ajustes locais" nem o contexto.
 
 ## Relatório
 

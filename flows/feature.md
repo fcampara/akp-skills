@@ -62,7 +62,7 @@ flowchart LR
    sai: Tasks feitas, com testes, e commits só na branch de trabalho (git_guard.py, sem push)
    próximo: feature.review
    ```
-5. **Reviewer**: uma review por repo, eixos em paralelo (standards, spec, mudanças, segurança). Todo PR: o reviewer aciona o revisor-seguranca, que revisa o diff pelo playbook e pelos arquivos de CWE. Ajustes, se houver, voltam ao dev.
+5. **Reviewer**: uma review por repo, eixos em paralelo (standards, spec, mudanças, segurança). Com gatilho de segurança na triagem do reviewer (entrada de usuário, auth, segredos, arquivos, requisições de saída, dependência nova): o reviewer aciona o revisor-seguranca, que revisa o diff pelo playbook e pelos arquivos de CWE. Sem gatilho, o eixo de segurança fica no próprio reviewer. Ajustes, se houver, voltam ao dev.
    ```yaml
    estado: feature.review
    dono: reviewer
@@ -109,7 +109,7 @@ flowchart LR
    sai: roteiro ponta a ponta com vídeo e evidência; PASS vai a feature.release_finish, FAIL vai a qa-fail.report
    próximo: feature.release_finish | qa-fail.report
    ```
-9. **Release (fim)**: com PASS de tudo, branch de release por repo (só os commits do card, PR Draft para a base) e o comentário final único no card do topo.
+9. **Release (fim)**: com PASS de tudo, prepara produção como diz `gitflow.production_path` (ou a seção "Produção" do gitflow do repo): `release-branch` = branch de release por repo só com os commits do card e PR Draft para a base; `promotion-merge` = PR da branch de homologação para a base, com a janela de mudança do humano. Depois, o comentário final único no card do topo.
    ```yaml
    estado: feature.release_finish
    dono: release
@@ -117,7 +117,7 @@ flowchart LR
    momento_entra: ready_for_prod
    momento_sai: não move
    entra: PASS de tudo no QA
-   sai: branch de release por repo (só os commits do card, PR Draft para a base) e o comentário final único no card do topo
+   sai: entrega de produção preparada pelo `gitflow.production_path` do repo (PR Draft, nunca mergeado) e o comentário final único no card do topo
    próximo: feature.prod
    ```
 10. **Produção**: fora do fluxo dos agentes, conforme `policies.human_approval`.

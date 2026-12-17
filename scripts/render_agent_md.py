@@ -7,9 +7,18 @@ Formato: harness-openbot.md, seção "AGENTS.md gerado".
 O bloco "Ajustes locais" de um AGENTS.md existente (--existing) é preservado;
 sem ele, usa o texto de --local-file (ex.: regras de modo teste).
 
+"Do contexto" traz tudo o que o agente precisa abrir: padrões do papel
+(standards/team/<papel>-*.md e os destinos do ledger de paridade), o que é liberado
+sem ok (policies.autonomous do papel), skills com caminho no hub, modelo por nível
+(team.model_map) e a configuração não secreta das ferramentas. Placeholders do ROLE
+({engine_root}, {context_root}, {activities}, {paths.*}, {skills.dir}) são resolvidos.
+
+--check: sai com 1 se sobrar placeholder, faltar standard apontado ou skill no hub.
+
 Uso:
   render_agent_md.py --engine E --context C --role qa \
       [--agents papel=<id>:<Nome> ...] [--existing AGENTS.md] [--local-file F] [--out F]
+      [--skills-dir ~/.akp/skills] [--check]
 """
 from __future__ import annotations
 
@@ -83,6 +92,104 @@ def bullets(items, indent="  ") -> str:
     return "\n".join(f"{indent}- {i}" for i in items)
 
 
+SECRET_KEY = re.compile(r"(token|secret|senha|password|passwd|api_?key|credential)", re.I)
+PLACEHOLDER = re.compile(r"\{([a-z_]+(?:\.[a-z_]+)*)\}")
+ROLE_PREFIX = re.compile(r"^\s*([\w-]+(?:\s*(?:,|e)\s*[\w-]+)*)\s*:\s*")
+
+
+def ctx_path(context: Path, value: str) -> str:
+    """Caminho do profile: absoluto fica como está; relativo é do context_root."""
+    v = str(value).replace("\\", "/")
+    if re.match(r"^[A-Za-z]:/|^/|^~", v):
+        return v
+    return f"{context.as_posix()}/{v}"
+
+
+def resolve_placeholders(text: str, engine: Path, context: Path, profile: dict,
+                         skills_dir: Path) -> tuple[str, list[str]]:
+    paths = profile.get("paths") or {}
+    base = {
+        "engine_root": engine.as_posix(),
+        "context_root": context.as_posix(),
+        "skills.dir": skills_dir.as_posix(),
+    }
+    if paths.get("activities"):
+        base["activities"] = ctx_path(context, paths["activities"])
+    for k, v in paths.items():
+        if isinstance(v, str):
+            base[f"paths.{k}"] = ctx_path(context, v)
+    missing = []
+
+    def sub(m):
+        key = m.group(1)
+        if key in base:
+            return base[key]
+        missing.append(key)
+        return m.group(0)
+
+    return PLACEHOLDER.sub(sub, text), sorted(set(missing))
+
+
+def role_autonomous(items, role: str, role_ids: set[str]) -> list[str]:
+    """Itens de policies.autonomous do papel ('qa: ...'), de 'todos: ...' ou sem prefixo."""
+    out = []
+    for it in items or []:
+        m = ROLE_PREFIX.match(it)
+        if not m:
+            out.append(it)
+            continue
+        who = {w.strip() for w in re.split(r",|\be\b", m.group(1)) if w.strip()}
+        if not who <= role_ids | {"todos", "*"}:
+            out.append(it)  # prefixo não é papel: vale para todos
+        elif who & {role, "todos", "*"}:
+            out.append(it[m.end():])
+    return out
+
+
+def role_standards(context: Path, role: str) -> tuple[list[str], list[str]]:
+    """standards/team/<papel>-*.md + destinos standards: do ledger de paridade do papel."""
+    std = context / ".akp" / "standards"
+    found = {f"team/{f.name}" for f in (std / "team").glob(f"{role}-*.md")}
+    ledger = load_yaml(context / ".akp" / "team" / "parity.yml")
+    rules = (((ledger.get("agents") or {}).get(role) or {}).get("rules") or {})
+    for r in rules.values():
+        to = str((r or {}).get("to", ""))
+        if to.startswith("standards:"):
+            found.add(to.split(":", 1)[1].split("#", 1)[0])
+    missing = sorted(f for f in found if not (std / f).exists())
+    return sorted(f for f in found if (std / f).exists()), missing
+
+
+def md_title(p: Path) -> str:
+    for line in p.read_text(encoding="utf-8").splitlines():
+        if line.startswith("# "):
+            return line[2:].strip()
+    return ""
+
+
+def tool_config_lines(profile: dict, tools: list[str]) -> list[str]:
+    """Valores não secretos de tools_config das ferramentas ativas (chaves de dict só pelo nome)."""
+    cfg = profile.get("tools_config") or {}
+    out = []
+    for t in tools:
+        c = cfg.get(t)
+        if not isinstance(c, dict):
+            continue
+        bits = []
+        for k, v in c.items():
+            if SECRET_KEY.search(k):
+                continue
+            if isinstance(v, (str, int, float, bool)):
+                bits.append(f"{k}=`{v}`")
+            elif isinstance(v, list) and v and all(isinstance(i, (str, int)) for i in v):
+                bits.append(f"{k}=" + ", ".join(f"`{i}`" for i in v))
+            elif isinstance(v, dict) and v:
+                bits.append(f"{k}: " + ", ".join(f"`{i}`" for i in v) + " (detalhe no profile)")
+        if bits:
+            out.append(f"{t}: " + "; ".join(bits))
+    return out
+
+
 def parse_agents(vals: list[str]) -> dict:
     out = {}
     for v in vals or []:
@@ -104,7 +211,10 @@ def existing_local(path: Path | None) -> str | None:
     return body
 
 
-def render(engine: Path, context: Path, role: str, agents: dict, local: str) -> tuple[str, list[str]]:
+def render(engine: Path, context: Path, role: str, agents: dict, local: str,
+           skills_dir: Path | None = None) -> tuple[str, list[str], list[str]]:
+    """Devolve (texto, avisos, erros do --check)."""
+    skills_dir = skills_dir or (Path.home() / ".akp" / "skills")
     role_md = engine / "roles" / role / "ROLE.md"
     if not role_md.exists():
         raise SystemExit(f"papel sem ROLE.md: {role}")
@@ -150,8 +260,46 @@ def render(engine: Path, context: Path, role: str, agents: dict, local: str) -> 
     ctx_tools = [f"{t} → `{context.as_posix()}/.akp/tools/{t}/`"
                  for t in tools if (context / ".akp" / "tools" / t).exists()]
 
+    errors: list[str] = []
     body = body.strip("\n")
     body = re.sub(r"^# .*\n", "", body, count=1).strip("\n")
+    body, unresolved = resolve_placeholders(body, engine, context, profile, skills_dir)
+    errors += [f"placeholder sem valor no profile: {{{k}}}" for k in unresolved]
+
+    role_ids = {r["id"] for r in team.get("roles", [])}
+    stds, std_missing = role_standards(context, role)
+    errors += [f"standard apontado no ledger não existe: standards/{f}" for f in std_missing]
+    std_dir = (context / ".akp" / "standards").as_posix()
+    std_lines = []
+    for f in stds:
+        t = md_title(context / ".akp" / "standards" / f)
+        std_lines.append(f"`{std_dir}/{f}`" + (f" ({t})" if t else ""))
+
+    skill_ids = list(fm.get("skills") or [])
+    extra = ((profile.get("skills") or {}).get("extra") or {})
+    for sid in list(extra.get("*") or []) + list(extra.get(role) or []):
+        if sid not in skill_ids:
+            skill_ids.append(sid)
+    disabled = set((profile.get("skills") or {}).get("disabled") or [])
+    skill_lines = []
+    for sid in skill_ids:
+        if sid in disabled:
+            continue
+        sp = skills_dir / sid / "SKILL.md"
+        if not sp.exists():
+            errors.append(f"skill fora do hub: {sid} ({sp.as_posix()})")
+        skill_lines.append(f"{sid} → `{sp.as_posix()}`")
+
+    tier = fm.get("model_tier")
+    model_map = (profile.get("team") or {}).get("model_map") or {}
+    model_line = None
+    if tier:
+        m = model_map.get(tier)
+        sub = model_map.get("subagent_read")
+        model_line = (f"- Modelo: nível `{tier}`" + (f" → {m}" if m else " (team.model_map sem valor)")
+                      + (f"; sub-agente de leitura/busca (`subagent_read`) → {sub}" if sub else ""))
+    auto = role_autonomous(pol.get("autonomous"), role, role_ids)
+    cfg_lines = tool_config_lines(profile, tools)
     out = [
         f"<!-- gerado pelo akp-init {engine_version(engine)} em {dt.date.today().isoformat()}; "
         f"editar só o bloco \"Ajustes locais\" -->",
@@ -169,6 +317,15 @@ def render(engine: Path, context: Path, role: str, agents: dict, local: str) -> 
     ]
     if ctx_tools:
         out += ["- Configuração das ferramentas neste contexto:", bullets(ctx_tools)]
+    if cfg_lines:
+        out += ["- Valores das ferramentas (profile tools_config; não repetir nos comandos se o script já lê):",
+                bullets(cfg_lines)]
+    if std_lines:
+        out += ["- Padrões do seu papel (ler antes de agir; valem como parte deste arquivo):", bullets(std_lines)]
+    if skill_lines:
+        out += ["- Skills (ler o SKILL.md ao usar):", bullets(skill_lines)]
+    if model_line:
+        out.append(model_line)
     paths = profile.get("paths") or {}
     team_cfg = profile.get("team") or {}
     if paths.get("knowledge"):
@@ -183,9 +340,25 @@ def render(engine: Path, context: Path, role: str, agents: dict, local: str) -> 
             f"- Tabelas: quadro de cards = `{team_cfg.get('board_table', '-')}`, "
             f"melhorias = `{team_cfg.get('improvements_table', '-')}`"
         )
+    board = team_cfg.get("board") or {}
+    if board:
+        if board.get("key"):
+            out.append(f"  - Quadro: uma linha por `{board['key']}`; gravar com upsert "
+                       f"(`ON CONFLICT({board['key']})`)")
+        if board.get("columns"):
+            out.append("  - Colunas: " + ", ".join(f"`{c}`" for c in board["columns"]))
+        if board.get("stage_values"):
+            out.append("  - Valores de etapa: " + ", ".join(f"`{c}`" for c in board["stage_values"]))
     out += [
         f"- Padrões do contexto: `{context.as_posix()}/.akp/standards/` (team/, gitflow/, deploy/)",
         f"- Ambientes: {env_summary(profile.get('environments'))}",
+        *([f"- Caminho para produção: `{(profile.get('gitflow') or {})['production_path']}` "
+           f"(gitflow.production_path; a seção \"Produção\" do gitflow do repo vale sobre ele)"]
+          if (profile.get("gitflow") or {}).get("production_path") else []),
+        *([f"- Teste de aceite: `{(profile.get('testing') or {})['acceptance_env']}` (testing.acceptance_env)"]
+          if (profile.get("testing") or {}).get("acceptance_env") else []),
+        "- Liberado sem pedir ok (vale sobre as Travas do papel):",
+        bullets(auto),
         "- Só com ok humano:",
         bullets(pol.get("human_approval")),
         "- Nunca:",
@@ -195,13 +368,15 @@ def render(engine: Path, context: Path, role: str, agents: dict, local: str) -> 
         "",
         "## Regras comuns",
         *flows,
+        "- Harness OpenBot: pedido a outro agente com `openbot.send_message` e `expectsReply: true` "
+        "(termine o turno e espere a resposta); aviso ou resposta com `expectsReply: false`.",
         "",
         LOCAL_HEAD,
         LOCAL_NOTE,
         local.strip("\n") if local else "",
         "",
     ]
-    return "\n".join(out), warns
+    return "\n".join(out), warns, errors
 
 
 def main(argv=None) -> int:
@@ -215,18 +390,23 @@ def main(argv=None) -> int:
     ap.add_argument("--existing", type=Path)
     ap.add_argument("--local-file", type=Path)
     ap.add_argument("--out", type=Path)
+    ap.add_argument("--skills-dir", type=Path, help="hub das skills (padrão ~/.akp/skills)")
+    ap.add_argument("--check", action="store_true", help="falha se sobrar placeholder, standard ou skill faltando")
     a = ap.parse_args(argv)
     local = existing_local(a.existing)
     if local is None and a.local_file:
         local = a.local_file.read_text(encoding="utf-8")
-    text, warns = render(a.engine.resolve(), a.context.resolve(), a.role, parse_agents(a.agents), local or "")
+    text, warns, errors = render(a.engine.resolve(), a.context.resolve(), a.role, parse_agents(a.agents),
+                                 local or "", a.skills_dir)
     for w in warns:
         print(f"AVISO: {w}", file=sys.stderr)
+    for e in errors:
+        print(f"{'ERRO' if a.check else 'AVISO'}: {e}", file=sys.stderr)
     if a.out:
         a.out.write_text(text, encoding="utf-8")
     else:
         print(text)
-    return 0
+    return 1 if (a.check and errors) else 0
 
 
 if __name__ == "__main__":

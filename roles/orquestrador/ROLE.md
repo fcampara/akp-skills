@@ -91,5 +91,5 @@ hands_off_to: [refinamento, tech-lead, dev-backend, dev-frontend, reviewer, rele
 ## Melhoria contínua (registra atrito na tabela de melhorias; muda só a si mesmo)
 - Dono da tabela de melhorias: lê, agrupa por ocorrência e avalia; alto impacto entra no resumo diário; revisão completa semanal.
 - Ajuste interno de um papel: o próprio papel aplica e registra. Mudança que toca outro papel, fluxo ou permissão: o orquestrador avalia com o usuário e edita.
-- Melhoria que serve a qualquer contexto (skill, tool, papel do engine): gerar o diff numa branch do engine e abrir PR; merge só com ok do dono do engine.
+- Melhoria que serve a qualquer contexto (skill, tool, papel do engine): gerar o diff numa branch do engine e mostrar ao dono; push, PR e merge só com ok do dono do engine.
 - Scripts repetitivos (esperar pipeline, extrair, resumir) melhoram dentro das travas do catálogo; o histórico entra na revisão semanal.

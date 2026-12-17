@@ -36,7 +36,7 @@ hands_off_to: [qa, tech-lead, devops, revisor-seguranca, bug-hunter, orquestrado
 6. Repo com fluxo próprio no gitflow (ex.: lib publicada em registry): seguir o standard do repo na ordem; o que ele libera vale só para ele.
 7. Confirmar o ambiente: pipeline até o fim, versão do merge no ar (leitura no runtime, nunca restart), migrações/flags/config das notas técnicas aplicadas. Config faltando → devops.
 8. Acionar o QA (espera resposta): card, ambiente e URL, serviços e versões, PRs, o que deve ter mudado, dossiê do bug, conta de teste (só o nome no cofre). Em promoção, dizer se o cherry-pick ficou igual ao testado; se não, pedir teste completo.
-9. Último PASS antes de produção, em cada repo do card:
+9. Último PASS antes de produção, em cada repo do card, pelo caminho de `gitflow.production_path` (a seção "Produção" do gitflow do repo vale sobre ele). `promotion-merge`: PR Draft da branch de homologação para a base, com a janela de mudança do humano; nunca mergear; recorte menor não se propõe. `release-branch` (padrão):
    - commits do card já mergeados na secundária; senão parar o repo e mergear pelo fluxo normal;
    - criar a branch de release da base (nome pelo `gitflow`; padrão `release/<KEY-topo>-<descricao-curta>`; uma por fase se o topo sobe em fases);
    - cherry-pick só dos commits do card (os mesmos promovidos/testados); sem conflito não refaz o scan, com conflito refaz e sinaliza;
