@@ -170,6 +170,7 @@ pelo módulo `build_view.py` para montar a visão geral do viewer.
 | `classe` | `external_system` | `terceiro` \| `interno` \| `plataforma` | Correção manual da classe do externo; vence a mescla por nome e as listas |
 | `dono` | `services/` | papel (ex. `dev-backend`, `dev-frontend`) | Correção manual; senão vem de `team.repo_ownership` do `profile.yml` aplicado ao `repo` |
 | `deploy_repo` | `services/` | nome do repo | Repo que guarda chart/pipeline de deploy, quando diferente de `repo`; mostrado na ficha como "Repo de deploy" |
+| `sem_backend` | `services/`, só `kind: frontend` | boolean literal `true` (omitir quando falso, nunca `false`) | App que não chama BFF/backend/API (site estático, só CMS no build). O corpo traz uma linha `Sem backend: <motivo com evidência>`; o motivo (1ª linha que começa assim, até 300 caracteres) sai na ficha como "Sem backend". Conta como coberto em A11 |
 
 Derivados pelo build (não escrever à mão): `camada_fonte` (`explicito` \| `kind`
 \| `regra`), `classe_fonte` (`explicito` \| `regra`) e `dono` quando vem do
@@ -183,6 +184,21 @@ descrição do label.
 
 Sem duplicata: uma API que fica nó e tem dono (`owns`) perde a aresta API→Y
 quando o dono já tem dono→Y com o mesmo `rel` (a cópia vem do lift da fachada).
+Medida A11 em `view.json` → `stats.a11`: `{denominador, cobertos, ligados,
+sem_backend, fora, fora_total}`. Denominador = fichas `kind: frontend` menos os
+filhos de `contains` (o pacote do monorepo conta pelo hub). Ligado = aresta de
+fluxo do frontend, de um filho dele ou de uma API dele (`owns`) para `svc`/`api`
+ou externo `interno`, inclusive "sem análise"; plataforma, terceiro, lib, banco,
+tópico e outro `kind: frontend` não ligam. Coberto = ligado ou `sem_backend: true`
+na raiz do frontmatter. `fora` lista até 100
+ids (o total vai em `fora_total`). O `validate_knowledge.py` dá erro para
+`sem_backend` fora de `kind: frontend`, para `sem_backend` com recuo (dentro de
+mapa ou bloco `|`: só vale na raiz, e a A11 não conta), para `sem_backend`
+repetido (a A11 também não conta), para valor que não é o literal
+`true`/`false` (aspas, `1`, `yes`, `True`, comentário na linha) e para
+`contains` que não seja `svc` → `svc`/`lib`; avisa `sem_backend: false`
+("omitir") e `true` sem a linha `Sem backend:` no corpo.
+
 Nó central confirmado por evidência entra em `profile.yml` →
 `graph.excecoes_grau: [{id, motivo}]` e sai em `view.json` →
 `stats.excecoes_a6` com o grau medido.
