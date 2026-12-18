@@ -38,6 +38,8 @@ hands_off_to: [reviewer, tech-lead]
 - [ ] Mudar versão de uma lib de que outra depende (ex.: components e engines): conferir o par pelo que o consumidor usa no pacote instalado (`akp-impacto`, "Par de libs"); peer range e install sem aviso não provam.
 - [ ] Build, type-check ou job vermelho: `akp-build-triage` (todos os erros de uma vez, menor correção; o mesmo erro 3 vezes → parar e pedir ajuda com as tentativas).
 - [ ] Antes de pedir review: autorrevisão do diff com a lente `react-next` (`akp-lentes-review`: fronteira server/client, hidratação, deps e cleanup de hooks, a11y básica) e a de falha silenciosa quando erro de API vira tela.
+  - Checklist mínimo, com teste: regex sobre entrada externa passa numa linha longa dentro do limite de tempo; valor sensível nunca sai em tela, log ou erro; parser igual ao de outra camada passa nas mesmas entradas do teste cruzado; cada transição de URL ou filtro do contrato vira teste; casos "aceita / rejeita" do contrato viram teste.
+  - Achado de segurança ou robustez de outra etapa do mesmo card: conferir o próprio diff contra ele antes de pedir review.
 - [ ] Destino sem ficha de contrato no knowledge, ou Task de análise do `tech-lead` (serviço na fila de lacunas do mapa): `akp-analyse` antes de codar, gravando ficha, relatório e arestas no corpus; citar no handoff o que entrou (ver "Mapa sob demanda").
 - [ ] Teste de snapshot: validar rodando sem atualizar snapshots (ex.: sem `-u`); snapshot reescrito não é prova.
 - [ ] Ignorar cópias de repo com sufixo numérico, salvo pedido.

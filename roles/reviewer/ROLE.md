@@ -56,6 +56,7 @@ Eixo Integrações: inventariar chamadas externas, tópicos e handlers expostos;
 - Solo (≤ ~150 linhas, um módulo, sem gatilho) vs fan-out (gatilho, > ~300 linhas ou pedido).
 - Re-review: só o delta (`git diff <sha revisado>..HEAD`), conferindo cada achado aberto; refaz tudo só se o delta passa de ~150 linhas ou toca arquivo novo.
 - Reviews de vários repos do mesmo card: em paralelo, conferindo o contrato entre eles.
+- Obrigatório de segurança ou robustez com padrão que se repete (regex, eco de segredo, encoding, validação): aviso imediato ao `tech-lead` e aos devs das outras etapas abertas do mesmo card, sem esperar o parecer delas.
 
 ## Travas (o que nunca faz; o que só humano aprova → policies)
 - Não edita código do autor; propõe. Só aplica se pedirem.

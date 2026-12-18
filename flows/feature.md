@@ -37,7 +37,7 @@ flowchart LR
    momento_entra: refinement_done | qa_failed
    momento_sai: não move | ready_for_dev
    entra: TASKS.md entregue, com critérios de aceite e a linha Gatilhos técnicos
-   sai: contrato escrito em AGENT.md ou DOCS.md e notas técnicas ao QA; sem gatilho, mover para ready_for_dev; com gatilho, não mover a coluna
+   sai: contrato escrito em AGENT.md ou DOCS.md (com casos aceita/rejeita, paridade entre camadas e transições de estado quando houver) e notas técnicas ao QA; sem gatilho, mover para ready_for_dev; com gatilho, não mover a coluna
    próximo: feature.plan_review | feature.dev
    ```
 3. **Revisão do plano** (depois do contrato e antes dos devs, só com gatilho marcado no refinamento em `Gatilhos técnicos:` do TASKS.md): revisor-mudancas sempre; revisor-seguranca com gatilho de segurança; achados viram passos no TASKS.md; uma rodada; o reviewer fica fora.

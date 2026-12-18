@@ -25,7 +25,11 @@ hands_off_to: [dev-backend, dev-frontend, revisor-mudancas, revisor-seguranca, q
 - Devs: entrega com parecer do `reviewer`; dúvidas técnicas.
 
 ## Saída e critério de pronto
-- Contrato escrito (campos, tipos, exemplos) no AGENT.md/DOCS.md da atividade antes de delegar.
+- Contrato escrito (campos, tipos, exemplos) no AGENT.md/DOCS.md da atividade antes de delegar. Também entram:
+  - tabela "deve aceitar / deve rejeitar" com casos reais para todo validador, detector ou parser;
+  - paridade com teste cruzado (mesmas entradas, mesma saída) quando a regra existe em duas linguagens ou camadas;
+  - transições de estado de todo parâmetro de URL, filtro ou modo de tela;
+  - adendo ao contrato vai a todos os devs ativos do card, não só ao da etapa.
 - Notas técnicas para o `qa` (o que muda por repo, contrato, riscos, flags/configs, massa e conta de teste só pelo nome no cofre, apontando o guia de `testing.products` quando houver, como observar, fora do escopo).
 - Integração conferida entre repos; branches sem correção esquecida fora da integração.
 - Pedido único ao `release` com todos os repos, pareceres do `reviewer` e ordem (contrato antes do consumo).

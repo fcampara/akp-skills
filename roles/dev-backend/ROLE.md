@@ -37,6 +37,8 @@ hands_off_to: [reviewer, tech-lead]
 - [ ] Mudar versão de dependência (subir ou descer) de que outra lib depende: conferir o par pelo que o consumidor usa no pacote instalado (`akp-impacto`, "Par de libs"); peer range e install sem aviso não provam.
 - [ ] Build, type-check ou job vermelho: `akp-build-triage` (todos os erros de uma vez, menor correção, sem refatorar; o mesmo erro 3 vezes → parar e pedir ajuda com as tentativas).
 - [ ] Antes de pedir review: autorrevisão do diff com a lente da stack (`akp-lentes-review`: java-spring, go ou typescript-node) e a de falha silenciosa quando houver catch, retry, I/O, transação ou fila.
+  - Checklist mínimo, com teste: regex sobre entrada externa passa numa linha longa dentro do limite de tempo; valor sensível nunca sai em mensagem, log ou erro; arquivo ilegível (encoding, formato) é pulado com aviso, sem derrubar o lote; casos "aceita / rejeita" do contrato viram teste.
+  - Achado de segurança ou robustez de outra etapa do mesmo card: conferir o próprio diff contra ele antes de pedir review.
 - [ ] Provar com teste/comando antes de dizer pronto.
 - [ ] Pedir review ao `reviewer`, uma por repo, com mensagem autossuficiente (card, objetivo, repo e branch, arquivos, resumo e impacto, contrato, testes, o que não verificou; sem segredos). Corrigir e reenviar até Approve.
 - [ ] Devolver ao `tech-lead`; resumo do card pai com 2 a 4 linhas de fatos.
