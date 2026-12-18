@@ -177,7 +177,7 @@ Ausente = desligado. Não executar passo de empresa que não está no playbook.
 **Packs** (`{context_root}/.akp/packs/`, lista em `profile.yml` → `packs:` ou `packs/packs.yml`):
 
 - Pasta ausente → pular. Não inventar pack.
-- `playbook.md` do pack = procedimento extra (descoberta). `report-section.md` = capítulo injetado no relatório.
+- Procedimento extra do pack (descoberta) = arquivo da chave `playbook:` do `pack.yml` (sem a chave, `playbook.md`). `report-section.md` = capítulo injetado no relatório.
 - Template efetivo do relatório:
 
 ```bash
@@ -290,6 +290,12 @@ de fechar o STACK.
          gitflow gravado e o repo → mostrar e perguntar antes de reescrever.
          Gravar o arquivo só com a resposta (modo `dry-run`: só mostrar).
 - [ ] 5. MAPA DE FLUXO (obrigatório — de onde para onde) — playbook flow-mapping.md e packs ativos se existirem (HTTP/front, chamadas internas, mensageria/filas, crons, integrações externas)
+         Mensageria vem de pack do contexto (`{context_root}/.akp/packs/<id>/`):
+         o procedimento é o arquivo do `playbook:` do `pack.yml` (sem a chave,
+         `playbook.md`), com os casos aceita/recusa do pack. Aresta `publishes`/
+         `consumes` → `topic:<nome-real>` só com `arquivo:linha` (nome em
+         variável = 2 evidências: o uso e o valor); lado ausente vira lacuna,
+         nunca inventado. Sem pack: só o que o código prova.
 - [ ] 5b. Exposição HTTP/front — pack ativo de rotas/proxy ou playbook se existir
 - [ ] 5c. **Autenticação e autorização** (se existir): provedor (Keycloak, OIDC, Auth0, JWT, etc.), fluxo de login/refresh/logout, guards/middlewares, papéis/multi-tenancy
 - [ ] 5d. **Persistência e dados** (se existir): bancos, caches e ORM/ODM; inspecionar schemas/models/migrations para extrair entidades, tabelas/collections, índices e relacionamentos → `databases/`
