@@ -65,6 +65,11 @@ Um artefato, um template:
 - Diferencie: **Confirmado pelo código** | **Inferido** | **Não encontrado**.
 - Confiança: 🟢 Alto | 🟡 Médio | 🔴 Baixo — playbook `evidence.md` se existir.
 - Priorize **código** sobre README/docs desatualizados.
+- **Reanálise não sobrescreve calada:** quando o código atual contradiz o
+  relatório ou a ficha anterior, o corpo segue o código e a afirmação antiga
+  vai para o apêndice "Divergências da reanálise" (`pendente`). Item que
+  sumiu (rota, tópico, integração) entra como `removido`, com o substituto
+  se houver; a aresta sai do `edges.yaml` só com essa linha registrada.
 - Cite arquivo, símbolo e linha quando possível.
 - Sem achado: omitir ou `Não encontrado.` — sem achismo.
 - Idioma: **PT-BR** (ou `profile.language` se preenchido).
@@ -173,6 +178,21 @@ de fechar o STACK.
          Packs de descoberta desta fase têm `requires: {}`.
          Capability Jira **não** entra no analyse — não pedir card.
 - [ ] 1. Localizar {repos_root}/<app>/ (se ausente → pedir clone)
+- [ ] 1b. CARIMBO E RECORTE (só leitura): `git fetch` + ref de referência
+         (branch default, ou a do ambiente pelo gitflow). Ler
+         `analyzed_commit` / `analyzed_ref` do relatório anterior.
+         - Sem relatório ou sem carimbo → análise completa.
+         - Carimbo existe no clone → **reanálise incremental**:
+           `git diff --stat <analyzed_commit>..<ref>` e
+           `git log --oneline <analyzed_commit>..<ref>`. Revisitar só os
+           capítulos tocados pelos arquivos mudados (rotas/handlers → §5–7;
+           manifest → §2/§9; IaC/charts/Jenkins → metadados e §6 infra;
+           schema/migration → §8) + lacunas abertas + vizinhos (2c).
+           Mudou manifest de runtime, topologia (workspaces, `.gitmodules`)
+           ou mais da metade dos arquivos → completa.
+         - Carimbo não existe no clone (rebase, clone raso) → completa.
+         Ao gravar, atualizar `analyzed_commit` (sha completo do ref
+         analisado), `analyzed_ref` e `updated`.
 - [ ] 2. akp-knowledge (obrigatório se ficha/análise existir): flow --id svc:<app>
          (+ search p/ conceitos/erros). Consumir pacote; **não** remapear do zero
          se o knowledge já cobre o fluxo — só lacunas. Stale index → build_graph
@@ -233,6 +253,12 @@ de fechar o STACK.
          — seções com evidência; omitir o sem achado
 - [ ] 8b. Enums — só se playbook enums-mapping.md existir
 - [ ] 8c. Erros — pack ativo de erros ou playbook errors-mapping.md se existir
+- [ ] 8d. Reanálise: comparar cada afirmação de fluxo, arestas, kind/deploy e
+         riscos do relatório anterior com o código atual. Contradição,
+         remoção ou renomeação → linha no apêndice "Divergências da
+         reanálise" (antes, agora com arquivo:linha @ commit, `pendente`).
+         Não apagar o apêndice antigo: marcar `conferido` o que o humano já
+         confirmou.
 - [ ] 9. Knowledge write (akp-knowledge — pular se modo `dry-run`): `services/` (1 ficha por app com runtime), `topics/`, `databases/` (com tabelas/collections), `integrations/`;
          arestas só em `edges.yaml` (serviços ↔ serviços, auth, bancos, tópicos, integrações); seguir restrições do playbook (stack vs grafo)
          Se estrutura mudou:
@@ -241,6 +267,9 @@ de fechar o STACK.
          python3 {engine_root}/skills/akp-knowledge/scripts/build_graph.py \
            --context {context_root}
          (gera o grafo pronto para o Viewer: `npm run viewer -- --context {context_root}`)
+         Depois: `python3 {engine_root}/skills/akp-knowledge/scripts/lint_knowledge.py
+         --context {context_root} --app <app>` (frescor, caminhos citados que
+         sumiram, divergências pendentes). Aviso não bloqueia; citar na Saída.
          validate emite WARN (exit 0) se `services/` sem `kind` **ou** serviço
          K8s sem `deploy_namespace` — preencher no analyse novo; não é falha
          de catálogo.
@@ -321,6 +350,8 @@ deploy: namespace=<deploy_namespace|n/a>  env=<deploy_env|n/a>  runtime=<k8s|…
 - Persistência (bancos / tabelas / cache): <produtos + principais entidades | n/a>
 - Saídas: <tópicos / APIs de produto externas / DB / integrações>
 - Arestas gravadas: <from → rel → to (confidence) | nenhuma>
+- Recorte: <completa | incremental desde <sha curto> (N commits, M arquivos)>
+- Divergências: <N novas (pendente) | nenhuma>
 - Composição: <contains → filhos | n/a>
 - Lacunas: <faltas / perguntas>
 - Vizinhos fechados: <analysis/ficha citada ou n/a>
@@ -368,6 +399,11 @@ No chat: resumo + mapa. Não colar o arquivo inteiro salvo pedido.
 - Seguir mapa de mensageria sem validar se o IaC da plataforma está clonado
   (quando o playbook `iac.md` existir).
 - Escrever `related:` no frontmatter; arestas pertencem a `graph/edges.yaml`.
+- Gravar relatório sem `analyzed_commit` (a próxima rodada não consegue
+  fazer recorte nem o lint medir frescor).
+- Reanálise incremental que ignora lacunas abertas ou vizinhos só porque
+  "não mudou no diff".
+- Trocar afirmação antiga por nova sem linha em "Divergências da reanálise".
 - Alterar código da app “para validar”.
 - Sobrescrever `services/<app>.md` apagando conhecimento — **enriquecer**.
 - Declarar DDD/Hexagonal/… sem evidência de pastas/padrões.

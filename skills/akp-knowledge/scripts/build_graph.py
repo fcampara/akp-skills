@@ -43,6 +43,7 @@ from context_root import (
     graph_dir,
     load_profile,
 )
+from build_view import annotate_nodes, build_view
 from sdg_catalog import EDGE_ID, load_edges_yaml
 
 ROOT = DOCS = ARCH = GLOSSARY = DOMAINS = QUEUES = GRAPH = LAYOUTS = None
@@ -448,6 +449,14 @@ ATTR_PROMOTE = {
     "engine",
     "db_instance",
     "db_name",
+    # grafo por camadas (view.json): explícitos na ficha; derivados por build_view.annotate_nodes
+    "kind",
+    "camada",
+    "camada_fonte",
+    "classe",
+    "classe_fonte",
+    "dono",
+    "deploy_repo",
 }
 
 
@@ -652,6 +661,7 @@ def build(*, include_md_related: bool = False) -> tuple[dict, dict, dict]:
     )
     lift_facade_http_edges(edges)
     apply_concept_topic_aliases(nodes, edges)
+    annotate_nodes(nodes, edges, load_profile())
 
     meta = {
         "generated_at": datetime.now(timezone.utc).astimezone().isoformat(),
@@ -772,6 +782,10 @@ def main() -> int:
         json.dumps(edges_list, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     write_edges_csv(edges, GRAPH / "edges.csv")
+    view = build_view(nodes_list, edges_list, load_profile(), generated_at=meta["generated_at"])
+    (GRAPH / "view.json").write_text(
+        json.dumps(view, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
     (GRAPH / "metadata.json").write_text(
         json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
@@ -802,7 +816,7 @@ def main() -> int:
     readme = GRAPH / "README.md"
     readme.write_text(
         "# Graph (derivado)\n\n"
-        "> **Não editar** `nodes.json` / `edges.json` / `search-index.json` à mão.\n\n"
+        "> **Não editar** `nodes.json` / `edges.json` / `view.json` / `search-index.json` à mão.\n\n"
         "Regenerar + viewer:\n\n"
         "```bash\n"
         "python3 skills/akp-knowledge/scripts/build_graph.py --context <context_root>\n"
@@ -821,6 +835,11 @@ def main() -> int:
     print(f"graph → {GRAPH}")
     print(f"nodes={meta['counts']['nodes']} edges={meta['counts']['edges']}")
     print(f"by_type={meta['counts']['by_type']}")
+    vstats = view["stats"]
+    print(
+        f"view → {GRAPH / 'view.json'} depois={vstats['depois']} "
+        f"visiveis={vstats['visiveis_padrao']} avisos={len(view['avisos'])}"
+    )
     return 0
 
 

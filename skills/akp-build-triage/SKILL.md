@@ -26,7 +26,7 @@ primeiro passo, e o agente commitar sozinho.
    Pare, escreva o que tentou e a hipótese, e peça ajuda. Não troque de
    abordagem às cegas.
 5. Cache: limpe só o cache do build (`.next`, `target`, cache do Go) e só com
-   indício de cache velho. Apagar `node_modules` e o lockfile muda versões: é
+   indício de cache velho.gi Apagar `node_modules` e o lockfile muda versões: é
    mudança de dependência, não correção de build.
 
 ## Faça / não faça

@@ -7,7 +7,14 @@ export type KnowledgeResponse = {
   contentType: string
 }
 
-const GRAPH_FILES = new Set(['nodes.json', 'edges.json', 'metadata.json'])
+const GRAPH_FILES = new Set([
+  'nodes.json',
+  'edges.json',
+  'metadata.json',
+  'search-index.json',
+  'lint.json',
+  'view.json',
+])
 
 function fail(status: number, body: string): KnowledgeResponse {
   return { status, body, contentType: 'text/plain; charset=utf-8' }

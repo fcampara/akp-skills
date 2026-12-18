@@ -127,6 +127,10 @@ python3 "$SCRIPTS/build_graph.py" --context <root>
 # Validar catálogo + frontmatter
 python3 "$SCRIPTS/validate_knowledge.py" --context <root> --forbid-related
 
+# Lint de frescor (só leitura, sem fetch): análises atrás do código, caminhos
+# citados que sumiram, excesso de Inferido, divergências pendentes, links quebrados
+python3 "$SCRIPTS/lint_knowledge.py" --context <root> [--app <app>] [--verbose] [--strict]
+
 # PDF (deps: scripts/requirements-pdf.txt)
 python3 "$SCRIPTS/generate_knowledge_pdf.py" --context <root> --mode full
 ```
@@ -137,6 +141,7 @@ python3 "$SCRIPTS/generate_knowledge_pdf.py" --context <root> --mode full
 | `scripts/build_graph.py` | Grafo derivado + índice |
 | `scripts/build_search_index.py` | Índice (também chamado pelo build_graph) |
 | `scripts/validate_knowledge.py` | Catálogo + fichas |
+| `scripts/lint_knowledge.py` | Frescor do corpus × clones (aviso = revisar, não falha) |
 | `scripts/generate_knowledge_pdf.py` | Snapshot PDF para humanos |
 | `scripts/context_root.py` | Resolução do root |
 | `scripts/retrieval_common.py` | Normalização de texto |

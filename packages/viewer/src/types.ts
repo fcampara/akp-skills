@@ -47,3 +47,80 @@ export interface GraphMeta {
   }
   note: string
 }
+
+// ---- graph/view.json (v1): visão geral por camada/domínio, gerada pelo build_graph.py ----
+
+export type ViewKind = 'service' | 'terceiro' | 'plataforma' | 'banco' | 'topico' | 'api'
+export type ViewCamada = 'frontend' | 'borda' | 'bff' | 'backend' | 'ferramenta'
+export type ViewStatus = 'analisado' | 'sem análise'
+
+export interface ViewNode {
+  /** Mesmo id de nodes.json. */
+  id: string
+  label: string
+  full: string
+  kind: ViewKind
+  /** Só service. */
+  camada: ViewCamada | null
+  camada_fonte: 'explicito' | 'kind' | 'regra' | null
+  classe: 'terceiro' | 'interno' | 'plataforma' | null
+  classe_fonte: 'explicito' | 'regra' | null
+  dono: string | null
+  /** Domínio ou "sem-dominio". */
+  domain: string
+  /** Só service; null nos demais. */
+  status: ViewStatus | null
+  /** true só para kind plataforma (oculto por padrão). */
+  hidden: boolean
+  /** Caminho da ficha no corpus; "" quando não há. */
+  source: string
+  /** Só chaves com valor, na ordem do contrato. */
+  meta: Record<string, string>
+  /** Só seções com itens. */
+  ficha: Record<string, string[]>
+}
+
+export interface ViewEdge {
+  id: string
+  source: string
+  target: string
+  rel: string
+  /** Uma das pontas é plataforma. */
+  infra: boolean
+}
+
+export interface ViewLib {
+  id: string
+  label: string
+  servicos: string[]
+}
+
+export interface ViewAviso {
+  tipo: string
+  id: string
+  [key: string]: unknown
+}
+
+export interface ViewStats {
+  antes: number
+  depois: number
+  visiveis_padrao: number
+  antes_tipos?: Record<string, number>
+  depois_tipos?: Record<string, number>
+  camadas?: Record<string, number>
+  arestas?: number
+  arestas_infra?: number
+  grau_max?: { id: string; grau: number } | null
+}
+
+export interface ViewData {
+  schema_version: number
+  generated_at: string
+  nodes: ViewNode[]
+  edges: ViewEdge[]
+  /** Ordenados; "sem-dominio" fica de fora (o viewer adiciona). */
+  domains: string[]
+  libs: ViewLib[]
+  stats: ViewStats
+  avisos: ViewAviso[]
+}

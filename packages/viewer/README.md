@@ -1,19 +1,39 @@
 # AKP Knowledge Viewer
 
-Canvas read-only (React Flow + Elk). Um contexto por processo.
+App local só de leitura: grafo (Cytoscape + fcose), pesquisa em todo o corpus (MiniSearch),
+leitura de documentos numa gaveta (react-markdown, sem HTML cru) e tela de saúde com os selos
+do lint. Um contexto por processo; nada é buscado fora da máquina.
 
 ## Uso
 
 ```bash
 cd ~/projects/akp
 eval "$(fnm env)" && fnm use --install-if-missing 24
-# a partir da raiz, workspace:
-npm run viewer -- --context ~/projects/context/<nome>
-# ou:
-export AKP_CONTEXT=~/projects/context/<nome>
-npm run viewer
+AKP_CONTEXT=~/projects/context/<nome> npm run viewer
 ```
+
+O contexto vem da variável `AKP_CONTEXT`. A opção `--context` não funciona com o Vite 7
+(ele recusa opções que não conhece), então use a variável.
 
 Abre http://localhost:5177
 
-Grafo precisa existir: `python3 skills/akp-knowledge/scripts/build_graph.py --context <root>`.
+## Dados que o viewer lê (gerados no contexto)
+
+| Arquivo | Comando | Sem ele |
+|---|---|---|
+| `graph/{nodes,edges,metadata}.json` | `python3 skills/akp-knowledge/scripts/build_graph.py --context <raiz>` | o app não abre |
+| `graph/search-index.json` | `python3 skills/akp-knowledge/scripts/build_search_index.py --context <raiz>` | a pesquisa mostra o comando |
+| `graph/lint.json` | `python3 skills/akp-knowledge/scripts/lint_knowledge.py --context <raiz> --write` | sem selos; a Saúde mostra o comando |
+
+## Rotas locais (`/knowledge`, só leitura, nada sai da máquina)
+
+| Rota | Retorna |
+|---|---|
+| `/knowledge/graph/{nodes,edges,metadata,search-index,lint}.json` | grafo, índice de busca e lint |
+| `/knowledge/doc?source=docs/...md` | markdown de uma página |
+
+## Endereços
+
+O estado fica na URL (Voltar e Avançar funcionam): `?focus=` e `?sel=` (nó), `?types=`, `?gcp=`,
+`?flow=1`, `?runtime=`, `?hl=` (filtros), `?doc=` e `?sec=` (leitura), `?q=`, `?tipo=`, `?dominio=`
+(pesquisa) e `?view=saude`.

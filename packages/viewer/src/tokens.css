@@ -1,0 +1,81 @@
+/* Tokens de cor e tipografia do viewer. Único arquivo com valores hex. */
+:root {
+  color-scheme: light;
+
+  --bg: #f4f6f8;
+  --panel: #ffffff;
+  --surface: #ffffff;
+  --surface-muted: #f8fafc;
+  --surface-sunken: #eef2f6;
+  --ink: #0f172a;
+  --ink-soft: #334155;
+  /* 5,0:1 sobre --bg (o anterior, #64748b, dava 4,39:1). */
+  --muted: #5b6b7f;
+  --muted-strong: #475569;
+  --line: #e2e8f0;
+  --line-strong: #94a3b8;
+  --accent: #0f766e;
+  --accent-soft: #ecfdf5;
+  --accent-line: #99f6e4;
+  --warn: #b45309;
+  --hit: #fbbf24;
+  --hit-soft: #fef3c7;
+  --chip-bg: #f1f5f9;
+  --focus-ring: #0f766e;
+  --shadow: rgba(15, 23, 42, 0.12);
+  --scrim: rgba(15, 23, 42, 0.28);
+
+  /* Tipos de nó (sobre o fundo escuro do grafo; na legenda sempre com o nome). */
+  --type-service: #3b82f6;
+  --type-api: #f97316;
+  --type-database: #22c55e;
+  --type-topic: #ec4899;
+  --type-external_system: #ef4444;
+  --type-library: #38bdf8;
+  --type-concept: #eab308;
+  --type-domain: #a855f7;
+  --type-layout: #14b8a6;
+  --type-other: #94a3b8;
+
+  /* Visão por camada/domínio (view.json): uma cor por camada e por classe (modelo aprovado). */
+  --fe: #3b82f6;
+  --bff: #8b5cf6;
+  --be: #10b981;
+  --borda: #f59e0b;
+  --tool: #94a3b8;
+  --ext: #ef4444;
+  --db: #eab308;
+  --topic: #ec4899;
+  --api: #f97316;
+  --plat: #64748b;
+  --view-stub-line: #cbd5e1;
+  --view-domain-bg: #1e293b;
+  --view-domain-line: #334155;
+  --view-domain-label: #94a3b8;
+  --view-header: #f8fafc;
+
+  /* Canvas do grafo */
+  --canvas-bg: #0b1220;
+  --canvas-label: #e2e8f0;
+  --canvas-label-outline: #0b1220;
+  --edge-neutral: #475569;
+  --edge-strong: #e2e8f0;
+  --node-ring: #ffffff;
+
+  /* Gravidade dos selos (texto + fundo, sempre com o rótulo) */
+  --sev-atencao-fg: #9a3412;
+  --sev-atencao-bg: #fff7ed;
+  --sev-atencao-line: #fdba74;
+  --sev-revisar-fg: #92400e;
+  --sev-revisar-bg: #fffbeb;
+  --sev-revisar-line: #fcd34d;
+  --sev-ok-fg: #166534;
+  --sev-ok-bg: #f0fdf4;
+  --sev-ok-line: #86efac;
+  --sev-neutro-fg: #475569;
+  --sev-neutro-bg: #f1f5f9;
+  --sev-neutro-line: #cbd5e1;
+
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --mono: ui-monospace, 'Cascadia Mono', Consolas, 'Liberation Mono', monospace;
+}

@@ -34,6 +34,8 @@ confidence: inferred | validated
 sources: []
 generated_by: akp-analyse
 updated: <YYYY-MM-DD>
+analyzed_commit: <sha completo de `git rev-parse <ref>` no momento da análise>
+analyzed_ref: <ref analisado, ex.: main | origin/DEPLOY_PROD>
 ---
 
 # Análise técnica — <app>
@@ -332,3 +334,21 @@ Sistema
 ## Apêndice — Lacunas / perguntas ao usuário
 
 Tudo que ficou **Não encontrado** e bloqueia entendimento do fluxo.
+
+---
+
+## Apêndice — Divergências da reanálise
+
+Só em reanálise. O corpo do relatório já segue o código atual; esta tabela
+guarda o que mudou de sentido, para o dono do serviço conferir. Não entra
+mudança só de redação.
+
+| Data | Antes (relatório anterior) | Agora (código: arquivo:linha @ commit) | Tipo | Status |
+|---|---|---|---|---|
+| <YYYY-MM-DD> | <afirmação anterior> | <o que o código mostra> | contradição \| removido \| renomeado | pendente \| conferido |
+
+- `removido`: rota, tópico, integração ou arquivo que deixou de existir. A
+  linha fica aqui (com o substituto, se houver) para ninguém recriar o item
+  nem reintroduzir a aresta sem nova evidência.
+- `pendente` até um humano ou o dono confirmar; o lint do corpus conta as
+  pendentes.

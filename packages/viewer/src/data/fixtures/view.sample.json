@@ -1,0 +1,473 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-18T14:00:00-03:00",
+  "nodes": [
+    {
+      "id": "svc:fe-loja",
+      "label": "fe-loja",
+      "full": "fe-loja (site da loja)",
+      "kind": "service",
+      "camada": "frontend",
+      "camada_fonte": "kind",
+      "classe": null,
+      "classe_fonte": null,
+      "dono": "dev-frontend",
+      "domain": "loja",
+      "status": "analisado",
+      "hidden": false,
+      "source": "docs/architecture/services/fe-loja.md",
+      "meta": {
+        "Camada": "frontend",
+        "Dono": "dev-frontend",
+        "Stack": "Next 15, React 19",
+        "Repo": "fe-loja",
+        "Status": "active",
+        "Confiança": "validated"
+      },
+      "ficha": {
+        "Libs": [
+          "ui-kit 2.1.0"
+        ],
+        "Documentos": [
+          "docs/architecture/analyses/fe-loja.md"
+        ]
+      }
+    },
+    {
+      "id": "svc:bff-loja",
+      "label": "bff-loja",
+      "full": "bff-loja",
+      "kind": "service",
+      "camada": "bff",
+      "camada_fonte": "kind",
+      "classe": null,
+      "classe_fonte": null,
+      "dono": "dev-backend",
+      "domain": "loja",
+      "status": "analisado",
+      "hidden": false,
+      "source": "docs/architecture/services/bff-loja.md",
+      "meta": {
+        "Camada": "bff",
+        "Dono": "dev-backend",
+        "Stack": "Node 22, NestJS 11"
+      },
+      "ficha": {
+        "Libs": [
+          "ui-kit",
+          "http-client 1.4.0"
+        ]
+      }
+    },
+    {
+      "id": "svc:proxy-borda",
+      "label": "proxy-borda",
+      "full": "proxy-borda",
+      "kind": "service",
+      "camada": "borda",
+      "camada_fonte": "regra",
+      "classe": null,
+      "classe_fonte": null,
+      "dono": null,
+      "domain": "sem-dominio",
+      "status": "analisado",
+      "hidden": false,
+      "source": "docs/architecture/services/proxy-borda.md",
+      "meta": {
+        "Camada": "borda",
+        "Onde roda": "k8s"
+      },
+      "ficha": {}
+    },
+    {
+      "id": "svc:pedidos-api",
+      "label": "pedidos-api",
+      "full": "pedidos-api (API de pedidos)",
+      "kind": "service",
+      "camada": "backend",
+      "camada_fonte": "kind",
+      "classe": null,
+      "classe_fonte": null,
+      "dono": "dev-backend",
+      "domain": "pedidos",
+      "status": "analisado",
+      "hidden": false,
+      "source": "docs/architecture/services/pedidos-api.md",
+      "meta": {
+        "Camada": "backend",
+        "Dono": "dev-backend",
+        "Repo": "pedidos-api",
+        "Namespace": "pedidos",
+        "Repo de deploy": "charts-pedidos"
+      },
+      "ficha": {
+        "Libs": [
+          "http-client 1.4.0"
+        ],
+        "Plataforma (config e deploy)": [
+          "Consul"
+        ],
+        "Expõe (API 1 para 1)": [
+          "api:pedidos-v1"
+        ],
+        "Regras e cenários": [
+          "Pedido sem estoque é recusado"
+        ]
+      }
+    },
+    {
+      "id": "svc:pagamentos",
+      "label": "pagamentos",
+      "full": "pagamentos",
+      "kind": "service",
+      "camada": "backend",
+      "camada_fonte": "kind",
+      "classe": null,
+      "classe_fonte": null,
+      "dono": "dev-backend",
+      "domain": "pagamentos",
+      "status": "analisado",
+      "hidden": false,
+      "source": "docs/architecture/services/pagamentos.md",
+      "meta": {
+        "Camada": "backend",
+        "Dono": "dev-backend"
+      },
+      "ficha": {
+        "Libs": [
+          "http-client"
+        ],
+        "Banco": [
+          "pagamentos-db · postgres"
+        ]
+      }
+    },
+    {
+      "id": "ext:estoque-legado",
+      "label": "estoque-legado",
+      "full": "estoque-legado",
+      "kind": "service",
+      "camada": "backend",
+      "camada_fonte": "regra",
+      "classe": "interno",
+      "classe_fonte": "regra",
+      "dono": null,
+      "domain": "pedidos",
+      "status": "sem análise",
+      "hidden": false,
+      "source": "docs/architecture/external/estoque-legado.md",
+      "meta": {
+        "Camada": "backend",
+        "Classe": "interno"
+      },
+      "ficha": {}
+    },
+    {
+      "id": "svc:tools-deploy",
+      "label": "tools-deploy",
+      "full": "tools-deploy",
+      "kind": "service",
+      "camada": "ferramenta",
+      "camada_fonte": "regra",
+      "classe": null,
+      "classe_fonte": null,
+      "dono": null,
+      "domain": "sem-dominio",
+      "status": "analisado",
+      "hidden": false,
+      "source": "",
+      "meta": {
+        "Camada": "ferramenta"
+      },
+      "ficha": {}
+    },
+    {
+      "id": "api:catalogo",
+      "label": "catalogo",
+      "full": "catalogo",
+      "kind": "api",
+      "camada": null,
+      "camada_fonte": null,
+      "classe": null,
+      "classe_fonte": null,
+      "dono": null,
+      "domain": "loja",
+      "status": null,
+      "hidden": false,
+      "source": "docs/architecture/apis/catalogo.md",
+      "meta": {
+        "Consumidores": "bff-loja, fe-loja"
+      },
+      "ficha": {}
+    },
+    {
+      "id": "db:compartilhado",
+      "label": "compartilhado",
+      "full": "compartilhado",
+      "kind": "banco",
+      "camada": null,
+      "camada_fonte": null,
+      "classe": null,
+      "classe_fonte": null,
+      "dono": null,
+      "domain": "pedidos",
+      "status": null,
+      "hidden": false,
+      "source": "",
+      "meta": {
+        "Motor": "postgres",
+        "Compartilhado por": "pedidos-api, pagamentos"
+      },
+      "ficha": {}
+    },
+    {
+      "id": "topic:pedido-criado",
+      "label": "pedido-criado",
+      "full": "pedido-criado",
+      "kind": "topico",
+      "camada": null,
+      "camada_fonte": null,
+      "classe": null,
+      "classe_fonte": null,
+      "dono": null,
+      "domain": "pedidos",
+      "status": null,
+      "hidden": false,
+      "source": "",
+      "meta": {},
+      "ficha": {}
+    },
+    {
+      "id": "ext:gateway-pagamento",
+      "label": "gateway-pagamento",
+      "full": "gateway-pagamento",
+      "kind": "terceiro",
+      "camada": null,
+      "camada_fonte": null,
+      "classe": "terceiro",
+      "classe_fonte": "regra",
+      "dono": null,
+      "domain": "pagamentos",
+      "status": null,
+      "hidden": false,
+      "source": "docs/architecture/external/gateway-pagamento.md",
+      "meta": {
+        "Classe": "terceiro"
+      },
+      "ficha": {}
+    },
+    {
+      "id": "ext:consul",
+      "label": "Consul",
+      "full": "Consul",
+      "kind": "plataforma",
+      "camada": null,
+      "camada_fonte": null,
+      "classe": "plataforma",
+      "classe_fonte": "regra",
+      "dono": null,
+      "domain": "sem-dominio",
+      "status": null,
+      "hidden": true,
+      "source": "",
+      "meta": {
+        "Classe": "plataforma"
+      },
+      "ficha": {}
+    },
+    {
+      "id": "ext:argocd",
+      "label": "ArgoCD",
+      "full": "ArgoCD",
+      "kind": "plataforma",
+      "camada": null,
+      "camada_fonte": null,
+      "classe": "plataforma",
+      "classe_fonte": "regra",
+      "dono": null,
+      "domain": "sem-dominio",
+      "status": null,
+      "hidden": true,
+      "source": "",
+      "meta": {
+        "Classe": "plataforma"
+      },
+      "ficha": {}
+    }
+  ],
+  "edges": [
+    {
+      "id": "svc:proxy-borda->svc:fe-loja",
+      "source": "svc:proxy-borda",
+      "target": "svc:fe-loja",
+      "rel": "integrates_with",
+      "infra": false
+    },
+    {
+      "id": "svc:fe-loja->svc:bff-loja",
+      "source": "svc:fe-loja",
+      "target": "svc:bff-loja",
+      "rel": "integrates_with",
+      "infra": false
+    },
+    {
+      "id": "svc:bff-loja->svc:pedidos-api",
+      "source": "svc:bff-loja",
+      "target": "svc:pedidos-api",
+      "rel": "integrates_with",
+      "infra": false
+    },
+    {
+      "id": "svc:bff-loja->api:catalogo",
+      "source": "svc:bff-loja",
+      "target": "api:catalogo",
+      "rel": "uses",
+      "infra": false
+    },
+    {
+      "id": "svc:fe-loja->api:catalogo",
+      "source": "svc:fe-loja",
+      "target": "api:catalogo",
+      "rel": "uses",
+      "infra": false
+    },
+    {
+      "id": "svc:pedidos-api->db:compartilhado",
+      "source": "svc:pedidos-api",
+      "target": "db:compartilhado",
+      "rel": "reads",
+      "infra": false
+    },
+    {
+      "id": "svc:pagamentos->db:compartilhado",
+      "source": "svc:pagamentos",
+      "target": "db:compartilhado",
+      "rel": "updates",
+      "infra": false
+    },
+    {
+      "id": "svc:pedidos-api->topic:pedido-criado",
+      "source": "svc:pedidos-api",
+      "target": "topic:pedido-criado",
+      "rel": "publishes",
+      "infra": false
+    },
+    {
+      "id": "svc:pagamentos->topic:pedido-criado",
+      "source": "svc:pagamentos",
+      "target": "topic:pedido-criado",
+      "rel": "consumes",
+      "infra": false
+    },
+    {
+      "id": "svc:pagamentos->ext:gateway-pagamento",
+      "source": "svc:pagamentos",
+      "target": "ext:gateway-pagamento",
+      "rel": "integrates_with",
+      "infra": false
+    },
+    {
+      "id": "svc:pedidos-api->ext:estoque-legado",
+      "source": "svc:pedidos-api",
+      "target": "ext:estoque-legado",
+      "rel": "integrates_with",
+      "infra": false
+    },
+    {
+      "id": "svc:pedidos-api->ext:consul",
+      "source": "svc:pedidos-api",
+      "target": "ext:consul",
+      "rel": "depends_on",
+      "infra": true
+    },
+    {
+      "id": "svc:pagamentos->ext:argocd",
+      "source": "svc:pagamentos",
+      "target": "ext:argocd",
+      "rel": "depends_on",
+      "infra": true
+    },
+    {
+      "id": "svc:tools-deploy->ext:argocd",
+      "source": "svc:tools-deploy",
+      "target": "ext:argocd",
+      "rel": "uses",
+      "infra": true
+    }
+  ],
+  "domains": [
+    "loja",
+    "pagamentos",
+    "pedidos"
+  ],
+  "libs": [
+    {
+      "id": "lib:http-client",
+      "label": "http-client",
+      "servicos": [
+        "svc:bff-loja",
+        "svc:pagamentos",
+        "svc:pedidos-api"
+      ]
+    },
+    {
+      "id": "lib:ui-kit",
+      "label": "ui-kit",
+      "servicos": [
+        "svc:bff-loja",
+        "svc:fe-loja"
+      ]
+    }
+  ],
+  "stats": {
+    "antes": 21,
+    "depois": 13,
+    "visiveis_padrao": 11,
+    "antes_tipos": {
+      "service": 7,
+      "external_system": 5,
+      "api": 2,
+      "database": 2,
+      "topic": 1,
+      "library": 2,
+      "concept": 2
+    },
+    "depois_tipos": {
+      "service": 6,
+      "service-sem-analise": 1,
+      "terceiro": 1,
+      "plataforma": 2,
+      "banco": 1,
+      "api": 1,
+      "topico": 1
+    },
+    "camadas": {
+      "frontend": 1,
+      "borda": 1,
+      "bff": 1,
+      "backend": 3,
+      "ferramenta": 1
+    },
+    "arestas": 14,
+    "arestas_infra": 3,
+    "grau_max": {
+      "id": "svc:pedidos-api",
+      "grau": 5
+    }
+  },
+  "avisos": [
+    {
+      "tipo": "camada-por-regra",
+      "id": "svc:proxy-borda"
+    },
+    {
+      "tipo": "dono-ausente",
+      "id": "svc:proxy-borda"
+    },
+    {
+      "tipo": "classe-por-regra",
+      "id": "ext:estoque-legado",
+      "classe": "interno"
+    }
+  ]
+}

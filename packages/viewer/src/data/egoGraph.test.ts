@@ -154,14 +154,14 @@ describe('buildEgoGraph', () => {
   })
 
   it('layout focus: conceito → tópico → consumidor + vínculo layout→tópico', () => {
-    const layout = 'layout:TB001'
-    const concept = 'concept:TB001'
+    const layout = 'layout:L001'
+    const concept = 'concept:L001'
     const topic = 'topic:issue.topic'
     const issue = 'svc:issue'
     const issueAsync = 'svc:issue-async'
     const layoutNodes: GraphNode[] = [
-      n({ id: layout, type: 'layout', label: 'TB001', domain: 'platform' }),
-      n({ id: concept, type: 'concept', label: 'TB001', domain: 'issue' }),
+      n({ id: layout, type: 'layout', label: 'L001', domain: 'platform' }),
+      n({ id: concept, type: 'concept', label: 'L001', domain: 'issue' }),
       n({ id: topic, type: 'topic', label: 'issue', domain: 'issue' }),
       n({ id: issue, type: 'service', label: 'issue', domain: 'issue' }),
       n({ id: issueAsync, type: 'service', label: 'issue-async', domain: 'issue' }),

@@ -112,3 +112,24 @@ def test_chunking_preserves_preamble_sections_and_all_whitespace() -> None:
         "Segunda seção",
         "Segunda seção",
     ]
+
+
+def test_libraries_and_guides_are_indexed_and_bad_yaml_is_skipped(
+    tmp_path: Path,
+    monkeypatch,
+) -> None:
+    _configure_corpus(tmp_path, monkeypatch)
+    arch = tmp_path / "docs" / "architecture"
+    for folder, node_id in (("libraries", "lib:alpha"), ("guides", "guide:beta")):
+        (arch / folder).mkdir()
+        (arch / folder / f"{node_id.split(':')[1]}.md").write_text(
+            f"---\nid: {node_id}\n---\n# T\n\nTexto.\n", encoding="utf-8"
+        )
+    (arch / "guides" / "bad.md").write_text(
+        "---\nid: guide:bad\ntags:\n  - @reserved\n---\n# Bad\n", encoding="utf-8"
+    )
+
+    ids = {chunk["id"] for chunk in bsi.build_index()["chunks"]}
+
+    assert {"lib:alpha", "guide:beta"} <= ids
+    assert "guide:bad" not in ids

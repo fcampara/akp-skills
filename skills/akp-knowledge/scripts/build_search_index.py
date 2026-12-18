@@ -2,6 +2,12 @@
 """Gera graph/search-index.json a partir das fichas MD (chunks para retrieval).
 
 Chamado no fim de build_graph.py. Ver schema/retrieval-policy.md e ADR-004.
+
+Fora do índice, de propósito:
+- documento sem `id` no frontmatter fora de `docs/domains/` (ex.: post-mortems sem frontmatter);
+- `README.md`, `_index.md` e arquivos que começam com `_`;
+- frontmatter YAML inválido (o lint marca `invalid_frontmatter`);
+- pastas fora de `_iter_targets()` e dos padrões de `docs/domains/`.
 """
 
 from __future__ import annotations
@@ -59,8 +65,13 @@ def _parse_fm(text: str) -> tuple[dict, str]:
     end = text.find("\n---", 3)
     if end == -1:
         return {}, text
-    data = yaml.safe_load(text[3:end]) or {}
     body = text[end + 4 :].lstrip("\n")
+    try:
+        data = yaml.safe_load(text[3:end]) or {}
+    except yaml.YAMLError:
+        # Frontmatter inválido: o documento fica sem id e sai do índice
+        # (o lint acusa com `invalid_frontmatter`).
+        return {}, body
     return data if isinstance(data, dict) else {}, body
 
 
@@ -77,6 +88,9 @@ def _iter_targets() -> list[tuple[Path, bool]]:
         (ARCH / "topics", False),
         (ARCH / "databases", False),
         (ARCH / "libs", False),
+        # libraries/ e guides/: fichas com `id` que ficavam fora do índice
+        (ARCH / "libraries", False),
+        (ARCH / "guides", False),
         (ARCH / "layouts", False),
         (ARCH / "apis", False),
         (ARCH / "analyses", False),

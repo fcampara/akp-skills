@@ -23,6 +23,8 @@ Contrato da Abordagem A. O **corpo Markdown** é a definição humana; o
 | `tags` | string[] | Tags livres |
 | `supersedes` | string | ID antigo se renomeado |
 | `capability` | string | ID de capability no mapa do contexto, se existir |
+| `analyzed_commit` | string | Só `type: analysis`: sha completo do ref analisado. Base da reanálise incremental e do `lint_knowledge.py` |
+| `analyzed_ref` | string | Só `type: analysis`: ref do carimbo (ex. `main`, `origin/DEPLOY_PROD`) |
 
 ## Relacionamentos
 
@@ -80,6 +82,35 @@ Além dos campos obrigatórios, preferir:
 | `sdg_include` | `false` = ficha existe no knowledge mas **não** entra no grafo default |
 | `hub` | `true` = tópico/nó é sink no Focus (BFS não expande consumidores) |
 | `role` | `egress` = mesmo efeito que `hub: true` no viewer |
+
+### Visão por camadas (`graph/view.json`)
+
+Campos opcionais lidos pelo `build_graph.py` (promovidos para `attrs`) e usados
+pelo módulo `build_view.py` para montar a visão geral do viewer.
+
+| Campo | Onde | Valores | Uso |
+|---|---|---|---|
+| `kind` | `services/` | `frontend` \| `bff` \| `api` \| `backend` \| `worker` \| `proxy` \| `tool` \| `lib` | Papel do deploy. Deriva a camada: `frontend`→frontend, `proxy`→borda, `bff`→bff, `api`/`backend`/`worker`→backend, `tool`→ferramenta. `lib` não vira nó da visão (conta como library) |
+| `camada` | `services/` | `frontend` \| `borda` \| `bff` \| `backend` \| `ferramenta` | Correção manual; vence `kind` e a regra |
+| `classe` | `external_system` | `terceiro` \| `interno` \| `plataforma` | Correção manual da classe do externo; vence a mescla por nome e as listas |
+| `dono` | `services/` | papel (ex. `dev-backend`, `dev-frontend`) | Correção manual; senão vem de `team.repo_ownership` do `profile.yml` aplicado ao `repo` |
+| `deploy_repo` | `services/` | nome do repo | Repo que guarda chart/pipeline de deploy, quando diferente de `repo`; mostrado na ficha como "Repo de deploy" |
+
+Derivados pelo build (não escrever à mão): `camada_fonte` (`explicito` \| `kind`
+\| `regra`), `classe_fonte` (`explicito` \| `regra`) e `dono` quando vem do
+`repo_ownership`. Sem `kind` nem `camada`, a camada sai por regra de nome/stack
+e o `lint_knowledge.py` avisa (`camada-por-regra`). Outros avisos do lint:
+`dono-ausente`, `classe-por-regra`, `externo-duplicado-de-servico`. Listas do
+contexto: `profile.yml` → `graph.classificacao.{plataforma,terceiro}` (somam à
+lista de ferramentas universais do motor). O match é por substring, sem caixa,
+no nome (label antes de " (" ou " — "), nos `aliases` e no slug do id; nunca na
+descrição do label.
+
+Sem duplicata: uma API que fica nó e tem dono (`owns`) perde a aresta API→Y
+quando o dono já tem dono→Y com o mesmo `rel` (a cópia vem do lift da fachada).
+Nó central confirmado por evidência entra em `profile.yml` →
+`graph.excecoes_grau: [{id, motivo}]` e sai em `view.json` →
+`stats.excecoes_a6` com o grau medido.
 
 ### Família / variante (monorepo multi-deploy)
 

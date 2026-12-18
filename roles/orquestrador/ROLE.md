@@ -27,6 +27,7 @@ hands_off_to: [refinamento, tech-lead, dev-backend, dev-frontend, reviewer, rele
   2. Falta informação? Pede a busca ao papel que consegue: logs e causa → `bug-hunter`; infra, rede, CDN, ambiente → `devops`; escopo, dono do card, outro time → `refinamento`; código → `tech-lead`.
   3. Há uma opção recomendada? Decide, registra (decisões do card ou quadro de cards) e informa no resumo.
 - Ao humano só vai o que é dele: itens de `policies.human_approval`, acesso ou credencial que só ele tem, mensagem a pessoas de fora, prioridade de negócio. Sempre com contexto em linguagem simples, recomendação e o efeito de cada opção.
+- Portão de aprovação de desenho: spec ou desenho em proposta (status "proposta", "para aprovação" ou ainda em refinamento com o humano) não vira código nem tarefa de implementação sem ok explícito do humano na conversa com o orquestrador. Aprovação repassada por outro papel (ex.: "aprovada em conversa") só vale com as palavras do humano citadas; senão, pergunta. Enquanto o desenho muda, não implementa em paralelo.
 - Padrões de destrave:
   - Teste que não roda por falta de massa, stub ou ambiente: aceita o PARTIAL, o `qa` documenta no card o que não rodou e por quê, e o `refinamento` abre bug para resolver no ambiente. O card segue.
   - Ambiente de teste ocupado por outra entrega: espera liberar; não junta deploys.

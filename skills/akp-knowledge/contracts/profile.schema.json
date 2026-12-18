@@ -347,6 +347,48 @@
         }
       }
     },
+    "graph": {
+      "type": "object",
+      "description": "Opcional. Ajustes do grafo do knowledge (build_graph.py). Sem o bloco, valem os padrões do motor.",
+      "additionalProperties": true,
+      "properties": {
+        "queues": {
+          "type": "object",
+          "description": "Padrões dos nós gerados a partir de architecture/queues.md (domain, topic_tags, layout_tags, attrs).",
+          "additionalProperties": true
+        },
+        "classificacao": {
+          "type": "object",
+          "description": "Listas do contexto para classificar external_system na visão por camadas (graph/view.json). Somam à lista de plataforma do motor; match por substring, sem diferenciar maiúsculas, no nome (label antes de \" (\" ou \" — \"), nos aliases e no slug do id; nunca na descrição.",
+          "additionalProperties": false,
+          "properties": {
+            "plataforma": {
+              "type": "array",
+              "items": { "type": "string", "minLength": 1 },
+              "description": "Ferramentas de config, deploy e operação do contexto (ocultas por padrão; lib que bate aqui vai para a ficha 'Plataforma')."
+            },
+            "terceiro": {
+              "type": "array",
+              "items": { "type": "string", "minLength": 1 },
+              "description": "Sistemas de fora da empresa. Externo que não bate em nenhuma lista vira serviço interno 'sem análise'."
+            }
+          }
+        },
+        "excecoes_grau": {
+          "type": "array",
+          "description": "Nós da visão por camadas que podem passar do grau máximo por serem centrais confirmados por evidência; saem em view.json stats.excecoes_a6 com o grau medido.",
+          "items": {
+            "type": "object",
+            "required": ["id", "motivo"],
+            "additionalProperties": false,
+            "properties": {
+              "id": { "type": "string", "minLength": 1, "description": "Id do nó no grafo (ex.: svc:<slug>)" },
+              "motivo": { "type": "string", "minLength": 1, "description": "Evidência de por que o nó é central" }
+            }
+          }
+        }
+      }
+    },
     "stacks": {
       "type": "object",
       "description": "Opcional. Famílias de repos com a mesma stack -> guia curto de decisões do local (modelo em templates/stack.md). Sem stacks, nenhum papel lê guia.",

@@ -1,0 +1,141 @@
+// Estado do viewer na query string:
+//   grafo    ?focus=&sel=&types=&gcp=&flow=&runtime=&hl=
+//   leitura  ?doc=<caminho>&sec=<slug>
+//   pesquisa ?q=&tipo=&dominio=
+//   telas    ?view=saude
+//   visão    ?modo=camadas|dominios|completa (padrão camadas) &plat=1 &lib=<id>
+// Valores padrão ficam fora da URL. Sem roteador: URLSearchParams + history.
+
+export type ViewState = {
+  focus: string | null
+  sel: string | null
+  types: Set<string>
+  gcp: string
+  flow: boolean
+  runtime: boolean
+  hl: string
+  doc: string | null
+  sec: string | null
+  q: string
+  tipo: string | null
+  dominio: string | null
+  view: ViewName
+  /** Visão geral: Por camada / Por domínio (view.json) ou completa (nodes.json). */
+  modo: ViewModo
+  /** "Mostrar plataforma" na visão por camada/domínio. */
+  plat: boolean
+  /** "Quem usa a lib X" (id da lib do view.json). */
+  lib: string | null
+}
+
+export type ViewName = 'grafo' | 'saude'
+export type ViewModo = 'camadas' | 'dominios' | 'completa'
+export const DEFAULT_MODO: ViewModo = 'camadas'
+const MODOS = new Set<string>(['camadas', 'dominios', 'completa'])
+
+export type ViewDefaults = {
+  types: ReadonlySet<string>
+  /** Tipos aceitos em `types=` (o resto é ignorado). */
+  validTypes: ReadonlySet<string>
+  /** Só arestas de fluxo por padrão (padrão: true). */
+  flow?: boolean
+}
+
+export const DEFAULT_GCP = '*'
+
+export function defaultViewState(d: ViewDefaults): ViewState {
+  return {
+    focus: null,
+    sel: null,
+    types: new Set(d.types),
+    gcp: DEFAULT_GCP,
+    flow: d.flow ?? true,
+    runtime: true,
+    hl: '',
+    doc: null,
+    sec: null,
+    q: '',
+    tipo: null,
+    dominio: null,
+    view: 'grafo',
+    modo: DEFAULT_MODO,
+    plat: false,
+    lib: null,
+  }
+}
+
+function flag(raw: string | null, fallback: boolean): boolean {
+  if (raw === '0' || raw === 'false') return false
+  if (raw === '1' || raw === 'true') return true
+  return fallback
+}
+
+function sameSet(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
+  if (a.size !== b.size) return false
+  for (const v of a) if (!b.has(v)) return false
+  return true
+}
+
+export function parseViewState(search: string, d: ViewDefaults): ViewState {
+  const q = new URLSearchParams(search)
+  const base = defaultViewState(d)
+  const typesRaw = q.get('types')
+  let types = base.types
+  if (typesRaw !== null) {
+    const picked = new Set(
+      typesRaw
+        .split(',')
+        .map((t) => t.trim())
+        .filter((t) => d.validTypes.has(t)),
+    )
+    if (picked.size > 0) types = picked
+  }
+  const text = (k: string) => {
+    const v = q.get(k)
+    return v && v.trim() ? v.trim() : null
+  }
+  const focus = text('focus')
+  return {
+    focus,
+    sel: text('sel') ?? focus,
+    types,
+    gcp: text('gcp') ?? DEFAULT_GCP,
+    flow: flag(q.get('flow'), base.flow),
+    runtime: flag(q.get('runtime'), base.runtime),
+    hl: q.get('hl') ?? '',
+    doc: text('doc'),
+    sec: text('doc') ? text('sec') : null,
+    q: q.get('q') ?? '',
+    tipo: text('tipo'),
+    dominio: text('dominio'),
+    view: q.get('view') === 'saude' ? 'saude' : 'grafo',
+    modo: MODOS.has(q.get('modo') ?? '') ? (q.get('modo') as ViewModo) : DEFAULT_MODO,
+    plat: flag(q.get('plat'), false),
+    lib: text('lib'),
+  }
+}
+
+/** Query string (com `?`, ou vazia) para o estado; padrões omitidos, ordem estável. */
+export function serializeViewState(s: ViewState, d: ViewDefaults): string {
+  const q = new URLSearchParams()
+  if (s.focus) q.set('focus', s.focus)
+  if (s.sel && s.sel !== s.focus) q.set('sel', s.sel)
+  if (!sameSet(s.types, d.types)) q.set('types', [...s.types].sort().join(','))
+  if (s.gcp && s.gcp !== DEFAULT_GCP) q.set('gcp', s.gcp)
+  if (s.flow !== (d.flow ?? true)) q.set('flow', s.flow ? '1' : '0')
+  if (!s.runtime) q.set('runtime', '0')
+  if (s.hl) q.set('hl', s.hl)
+  if (s.doc) {
+    q.set('doc', s.doc)
+    if (s.sec) q.set('sec', s.sec)
+  }
+  if (s.q) q.set('q', s.q)
+  if (s.tipo) q.set('tipo', s.tipo)
+  if (s.dominio) q.set('dominio', s.dominio)
+  if (s.view !== 'grafo') q.set('view', s.view)
+  if (s.modo !== DEFAULT_MODO) q.set('modo', s.modo)
+  if (s.plat) q.set('plat', '1')
+  if (s.lib) q.set('lib', s.lib)
+  const out = q.toString()
+  return out ? `?${out}` : ''
+}

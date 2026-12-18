@@ -64,7 +64,7 @@ describe('gcpFamilyOf', () => {
   })
 
   it('concept não é cloud; layout sem pattern é unscoped', () => {
-    expect(gcpFamilyOf(n({ id: 'layout:TB001', type: 'layout', label: 'TB001' }))).toBe(
+    expect(gcpFamilyOf(n({ id: 'layout:L001', type: 'layout', label: 'L001' }))).toBe(
       'unscoped',
     )
     expect(gcpFamilyOf(n({ id: 'concept:X', type: 'concept', label: 'X' }))).toBeNull()
@@ -90,11 +90,11 @@ describe('listGcpScopes / subgraphForGcpScope', () => {
     label: 'orders',
     attrs: { gcp_project_pattern: 'p-tio-{env}-01' },
   })
-  const layout = n({ id: 'layout:TB001', type: 'layout', label: 'TB001' })
+  const layout = n({ id: 'layout:L001', type: 'layout', label: 'L001' })
   const nodes = [svcTio, svcBook, topic, layout]
   const edges: GraphEdge[] = [
     e('c1', 'svc:sync', 'topic:orders', 'consumes'),
-    e('ref', 'topic:orders', 'layout:TB001', 'references'),
+    e('ref', 'topic:orders', 'layout:L001', 'references'),
   ]
 
   it('lista famílias presentes; concept não gera unscoped extra', () => {
@@ -108,7 +108,7 @@ describe('listGcpScopes / subgraphForGcpScope', () => {
     const ids = new Set(g.nodes.map((x) => x.id))
     expect(ids.has('svc:sync')).toBe(true)
     expect(ids.has('topic:orders')).toBe(true)
-    expect(ids.has('layout:TB001')).toBe(true)
+    expect(ids.has('layout:L001')).toBe(true)
     expect(ids.has('svc:async')).toBe(false)
   })
 })

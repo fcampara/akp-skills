@@ -1,198 +1,179 @@
-import type { GraphMeta, GraphNode } from '../types'
+import { useState, type ReactNode } from 'react'
 import { gcpScopeLabel } from '../data/graph'
+import { GRAPH_TYPES } from '../graph/cyElements'
+import type { GraphNode } from '../types'
 
 type Props = {
   gcpScopes: string[]
-  types: string[]
   selectedGcpScope: string
-  selectedTypes: Set<string>
+  onGcpScope: (scope: string) => void
   layoutOptions: GraphNode[]
   selectedLayoutId: string
-  query: string
-  meta: GraphMeta
-  visibleCount: number
-  edgeCount: number
-  edgeGap: boolean
-  flowEdgesOnly: boolean
-  onGcpScope: (scope: string) => void
-  onToggleType: (t: string) => void
   onSelectLayout: (layoutId: string) => void
-  onQuery: (q: string) => void
-  onResetTypes: () => void
-  onFlowPreset: () => void
+  typeCounts: Map<string, number>
+  selectedTypes: Set<string>
+  onToggleType: (t: string) => void
+  onAllTypes: () => void
+  flowEdgesOnly: boolean
   onToggleFlowEdges: () => void
-  focusMode?: boolean
-  focusLabel?: string | null
-  hubsCutCount?: number
-  includeRuntime?: boolean
-  noMessagePath?: boolean
-  onExitFocus?: () => void
-  onToggleRuntime?: () => void
+  highlight: string
+  onHighlight: (q: string) => void
+  /** Enter no campo: seleciona e centraliza o próximo nó destacado. */
+  onHighlightNext?: () => void
+  focusMode: boolean
+  focusLabel: string | null
+  includeRuntime: boolean
+  onToggleRuntime: () => void
+  onExitFocus: () => void
+  /** Primeiro grupo da barra (ex.: troca de modo da visão geral). */
+  leading?: ReactNode
 }
 
+/** Barra do grafo: escopo, legenda = filtro de tipos, arestas e destaque. */
 export function Toolbar({
   gcpScopes,
-  types,
   selectedGcpScope,
-  selectedTypes,
+  onGcpScope,
   layoutOptions,
   selectedLayoutId,
-  query,
-  meta,
-  visibleCount,
-  edgeCount,
-  edgeGap,
-  flowEdgesOnly,
-  onGcpScope,
-  onToggleType,
   onSelectLayout,
-  onQuery,
-  onResetTypes,
-  onFlowPreset,
+  typeCounts,
+  selectedTypes,
+  onToggleType,
+  onAllTypes,
+  flowEdgesOnly,
   onToggleFlowEdges,
-  focusMode = false,
-  focusLabel = null,
-  hubsCutCount = 0,
-  includeRuntime = true,
-  noMessagePath = false,
-  onExitFocus = () => {},
-  onToggleRuntime = () => {},
+  highlight,
+  onHighlight,
+  onHighlightNext,
+  focusMode,
+  focusLabel,
+  includeRuntime,
+  onToggleRuntime,
+  onExitFocus,
+  leading,
 }: Props) {
+  const [open, setOpen] = useState(false)
+  const allOn = GRAPH_TYPES.every((t) => selectedTypes.has(t.type) || !typeCounts.get(t.type))
   return (
-    <header className="toolbar">
-      <div className="brand">
-        <strong>AKP Knowledge</strong>
-        <span className="muted">{focusMode ? 'viewer · Focus SDG' : 'viewer · Sub Flows'}</span>
-        {focusMode && focusLabel && (
-          <span className="breadcrumb">Inventário → Focus: {focusLabel}</span>
-        )}
-      </div>
-
-      {focusMode && (
-        <div className="focus-actions">
-          <button type="button" className="btn" onClick={onExitFocus}>
-            Sair do Focus
-          </button>
-          <button
-            type="button"
-            className={`chip ${includeRuntime ? 'on' : ''}`}
-            onClick={onToggleRuntime}
-            title="Mostrar/ocultar faixa Runtime no grafo"
-          >
-            Runtime
-          </button>
-        </div>
-      )}
-
-      <label className="field">
-        <span>GCP</span>
-        <select
-          value={selectedGcpScope}
-          onChange={(e) => onGcpScope(e.target.value)}
-          title="Família de projeto GCP do nó (deploy_project / gcp_project_pattern). Sync e async do mesmo domínio de negócio podem cair em projetos diferentes."
-        >
-          {gcpScopes.map((s) => (
-            <option key={s} value={s}>
-              {gcpScopeLabel(s)}
-            </option>
-          ))}
-        </select>
-      </label>
-
-      <label className="field layout-pick">
-        <span>Layout</span>
-        <select
-          value={selectedLayoutId}
-          onChange={(e) => onSelectLayout(e.target.value)}
-          title="Abre o Focus do layout (TB/CSD) — layouts não aparecem no inventário"
-        >
-          <option value="">— escolher layout —</option>
-          {layoutOptions.map((n) => (
-            <option key={n.id} value={n.id}>
-              {n.label}
-              {n.attrs.aliases?.length ? ` (${n.attrs.aliases.slice(0, 2).join(', ')})` : ''}
-            </option>
-          ))}
-        </select>
-      </label>
-
-      <label className="field grow">
-        <span>Busca</span>
-        <input
-          value={query}
-          onChange={(e) => onQuery(e.target.value)}
-          placeholder="id, label, alias… (ex. issue)"
-          type="search"
-        />
-      </label>
-
-      <div className="types">
-        <div className="types-head">
-          <span>Tipos</span>
-          <div className="type-actions">
-            <button
-              type="button"
-              className="btn link"
-              onClick={onFlowPreset}
-              title="Pipeline: api + service + topic (sem database) · só fluxo"
-            >
-              fluxo
+    <div className="graphbar">
+      <button
+        type="button"
+        className="btn graphbar-toggle"
+        aria-expanded={open}
+        aria-controls="graphbar-body"
+        onClick={() => setOpen((v) => !v)}
+      >
+        Filtros
+      </button>
+      <div id="graphbar-body" className={`graphbar-body${open ? ' open' : ''}`}>
+        {leading}
+        {focusMode && (
+          <div className="bar-group" role="group" aria-label="Focus">
+            <span className="bar-label">Focus</span>
+            <strong className="focus-label">{focusLabel}</strong>
+            <button type="button" className="btn" onClick={onExitFocus}>
+              Sair do Focus
             </button>
             <button
               type="button"
-              className="btn link"
-              onClick={onResetTypes}
-              title="Liga api, database, service e topic (DB no trilho inferior)"
+              className={`chip${includeRuntime ? ' on' : ''}`}
+              aria-pressed={includeRuntime}
+              onClick={onToggleRuntime}
             >
-              todos
+              Runtime
             </button>
           </div>
-        </div>
-        <div className="chips">
-          {types.map((t) => (
-            <button
-              key={t}
-              type="button"
-              className={`chip ${selectedTypes.has(t) ? 'on' : ''}`}
-              onClick={() => onToggleType(t)}
-            >
-              {t}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <label className="field check">
-        <span>Arestas</span>
-        <button
-          type="button"
-          className={`chip ${flowEdgesOnly ? 'on' : ''}`}
-          onClick={onToggleFlowEdges}
-          title="Oculta uses/integrates_with entre serviços (exceto fachada HTTP → api:)"
-        >
-          {flowEdgesOnly
-            ? 'só fluxo (publishes/consumes/owns + HTTP→api)'
-            : 'todas (incl. libs)'}
-        </button>
-      </label>
-
-      <div className="stats muted">
-        {focusMode ? (
-          <>
-            {visibleCount} nós · {edgeCount} edges · hubs cortados: {hubsCutCount}
-            {noMessagePath && (
-              <span className="warn"> · sem caminho de mensagem no grafo</span>
-            )}
-          </>
-        ) : (
-          <>
-            {visibleCount} nós · {edgeCount} edges
-            {edgeGap && <span className="warn"> · sem conexões — clique um nó ou ative “todas”</span>}
-            {' · '}
-            graph {meta.counts.nodes}/{meta.counts.edges}
-          </>
         )}
+
+        <div className="bar-group" role="group" aria-label="Escopo">
+          <label className="bar-label" htmlFor="bar-scope">
+            Escopo
+          </label>
+          <select id="bar-scope" value={selectedGcpScope} onChange={(e) => onGcpScope(e.target.value)}>
+            {gcpScopes.map((s) => (
+              <option key={s} value={s}>
+                {gcpScopeLabel(s)}
+              </option>
+            ))}
+          </select>
+          {layoutOptions.length > 0 && (
+            <select
+              aria-label="Abrir Focus de um layout"
+              value={selectedLayoutId}
+              onChange={(e) => onSelectLayout(e.target.value)}
+            >
+              <option value="">Layout…</option>
+              {layoutOptions.map((n) => (
+                <option key={n.id} value={n.id}>
+                  {n.label}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
+
+        <div className="bar-group types" role="group" aria-label="Tipos">
+          <span className="bar-label">Tipos</span>
+          {GRAPH_TYPES.map((t) => {
+            const on = selectedTypes.has(t.type)
+            const count = typeCounts.get(t.type) ?? 0
+            return (
+              <button
+                key={t.type}
+                type="button"
+                className={`chip legend${on ? ' on' : ''}`}
+                aria-pressed={on}
+                disabled={!count}
+                onClick={() => onToggleType(t.type)}
+              >
+                <span className={`type-dot t-${t.type}`} aria-hidden="true" />
+                {t.label} <span className="chip-count">{count}</span>
+              </button>
+            )
+          })}
+          {!allOn && (
+            <button type="button" className="btn small" onClick={onAllTypes}>
+              Todos
+            </button>
+          )}
+        </div>
+
+        <div className="bar-group" role="group" aria-label="Arestas">
+          <span className="bar-label">Arestas</span>
+          <button
+            type="button"
+            className={`chip${flowEdgesOnly ? ' on' : ''}`}
+            aria-pressed={flowEdgesOnly}
+            onClick={onToggleFlowEdges}
+          >
+            Só fluxo
+          </button>
+        </div>
+
+        <div className="bar-group" role="group" aria-label="Destacar">
+          <label className="bar-label" htmlFor="bar-hl">
+            Destacar
+          </label>
+          <input
+            id="bar-hl"
+            type="search"
+            value={highlight}
+            placeholder="nome ou id"
+            aria-describedby="bar-hl-hint"
+            onChange={(e) => onHighlight(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && onHighlightNext) {
+                e.preventDefault()
+                onHighlightNext()
+              }
+            }}
+          />
+          <span id="bar-hl-hint" className="sr-only">
+            Enter seleciona e centraliza o próximo nó destacado.
+          </span>
+        </div>
       </div>
-    </header>
+    </div>
   )
 }

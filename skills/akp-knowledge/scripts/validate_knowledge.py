@@ -59,7 +59,7 @@ def warn_missing_kind(arch: Path) -> list[str]:
             warns.append(
                 f"kind ausente em {path.as_posix()} ({nid or path.stem}) "
                 "— analyse novo/reanálise deve preencher "
-                "frontend|bff|api|worker|lib|proxy"
+                "frontend|bff|api|backend|worker|proxy|tool|lib"
             )
     return warns
 
