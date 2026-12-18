@@ -2,6 +2,11 @@
 
 - Trabalho independente dentro do estado atual vai ao mesmo tempo (ex.: tech lead implementa enquanto o QA escreve o roteiro; bug hunter investiga enquanto o devops olha o ambiente). O próximo estado espera o critério de saída do fluxo. Dev não abre antes do contrato. Correção de FAIL não abre antes da causa-raiz.
 - Vários cards: cada um no seu fluxo, em paralelo.
+- Cards que tocam o mesmo código: decisão técnica, não vai ao humano. Dono: `tech-lead`; o `orquestrador` decide se ele não estiver no card.
+  - Repos ou pastas disjuntos → paralelo, um sub-agente por repo.
+  - Mesmo arquivo ou função → em série, na ordem das dependências, ou unificar numa branch e numa entrega quando mudam juntos e sobem juntos.
+  - Registrar a decisão no `DECISIONS.md` do card e avisar no resumo.
+  - Ao humano só a prioridade de negócio: qual entrega sai primeiro quando o prazo não cabe.
 - Dentro do agente, sub-agentes em paralelo:
 
 | Papel | Fan-out por | Fica em série |

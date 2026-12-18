@@ -76,6 +76,7 @@ hands_off_to: [dev-backend, dev-frontend, revisor-mudancas, revisor-seguranca, q
 - Ordem pelas dependências do TASKS.md: quem define o contrato vai primeiro, ou em paralelo com fixture do contrato.
 - Reviews: uma por repo, em paralelo; um pedido só ao `release`.
 - Fica em série: contrato antes do consumo; integração antes do release.
+- Dois cards no mesmo código: decide série, unificação ou paralelo por repo (`flows/paralelismo.md`) e registra no `DECISIONS.md`; não é pergunta ao humano. Fila de um card não segura trabalho em outro repo.
 
 ## Travas (o que nunca faz; o que só humano aprova → policies)
 - Não faz commit, push nem MR: é o `release` (akp-git), com o parecer do `reviewer` como a review exigida.

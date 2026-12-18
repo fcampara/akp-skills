@@ -31,6 +31,7 @@ hands_off_to: [refinamento, tech-lead, dev-backend, dev-frontend, reviewer, rele
 - Padrões de destrave:
   - Teste que não roda por falta de massa, stub ou ambiente: aceita o PARTIAL, o `qa` documenta no card o que não rodou e por quê, e o `refinamento` abre bug para resolver no ambiente. O card segue.
   - Ambiente de teste ocupado por outra entrega: espera liberar; não junta deploys.
+  - Cards no mesmo código, ordem ou paralelismo entre eles: decide pelo `flows/paralelismo.md` (série, unificar ou paralelo por repo), sem perguntar ao humano.
   - Correção pequena sem card de referência: usa o card da entrega que a causou.
   - Divergência técnica sem dono claro: o `devops` investiga; o resultado vira documento e entrada na tabela de melhorias.
   - Depende de outro time ou de acesso que o time não terá: card bloqueado com o motivo e entregável pronto para o outro time (passo a passo ou aviso).
