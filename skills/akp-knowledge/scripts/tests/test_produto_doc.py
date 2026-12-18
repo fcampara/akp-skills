@@ -468,6 +468,8 @@ def test_explicit_tag_is_one_error_at_its_line(tmp_path: Path, linha: str, monke
     path = root / "docs" / "produto" / "alpha.md"
     warns = [w for f in lk.lint(root, links=False) if f.path == path and "invalid_frontmatter" in f.codes for w in f.warns]
     assert len(warns) == 1 and f"(linha {numero})" in warns[0]
+    if linha not in SINTAXE:
+        assert warns[0] == f"frontmatter YAML inválido (linha {numero}): tag YAML explícita não permitida"
 
 
 @pytest.mark.parametrize("linha", TAG_ACEITA)

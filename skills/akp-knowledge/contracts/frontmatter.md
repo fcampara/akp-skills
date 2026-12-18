@@ -32,6 +32,16 @@ Contrato da Abordagem A. O **corpo Markdown** é a definição humana; o
 SSOT de arestas: `architecture/graph/edges.yaml`.
 Ver schema [`sdg.schema.json`](sdg.schema.json) e regras de `rel` abaixo.
 
+## Limites do YAML
+
+- **Teto de 100 níveis de coleção** (mapa ou lista, bloco ou fluxo; o mapa raiz
+  conta como nível 1) em **todo** frontmatter lido pelo engine. Acima disso o
+  arquivo é recusado antes de construir os valores, com a mensagem
+  `aninhamento de YAML acima do teto (100 níveis), linha N` (linha do 101º
+  início): um erro por arquivo, os demais seguem. Frontmatter real usa 3 níveis.
+- Valor que o PyYAML não constrói (data impossível, tipo inválido) não derruba
+  a ferramenta: o arquivo é recusado com arquivo:linha e os demais seguem.
+
 ## Tipos (`type`)
 
 `concept` · `service` · `library` · `api` · `event` · `topic` · `subscription` · `database` · `domain` · `participant` · `external_system` · `adr` · `document` · `activity` · `layout` · `product`
@@ -87,7 +97,11 @@ coluna `pendente` ou `resolvida`).
     não é UTF-8), `produto-sem-ficha`, `produto-regra-sem-evidencia`,
     `produto-id-duplicado`, `produto-validacao-invalida`,
     `produto-frontmatter-invalido` (YAML recusado, inclusive data impossível como
-    `2024-13-45`: um erro com arquivo:linha, os outros produtos seguem),
+    `2024-13-45`: um erro com arquivo:linha, os outros produtos seguem; tag
+    YAML explícita `!`/`!!` em qualquer nó, inclusive com âncora ou em fluxo,
+    é proibida no produto: "tag YAML explícita não permitida (linha N)", linha
+    da primeira tag; `!` dentro de texto, aspas ou comentário não é tag;
+    aninhamento acima de 100 níveis, ver Limites do YAML),
     `produto-validado-sem-quem`, `produto-confianca-incoerente` (Confirmado com
     🔴; `confidence: validated` sem estado validado ou sem `validado_por`;
     `Estado: validado` digitado com linhas que não fecham), `produto-segredo`

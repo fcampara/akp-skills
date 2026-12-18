@@ -312,6 +312,27 @@ de fechar o STACK.
          `## Divergências da reanálise` (ID da regra). Linha `Inferido` pode
          ser reescrita; se a regra sumiu, fica `Obsoleta`. Nunca apagar linha
          nem renumerar ID.
+- [ ] 8e. ANTES DE ENTREGAR (pedido de review ou Saída), item a item, com a
+         evidência aceita:
+         1. "mitigado" (SSRF, path traversal, auth…) só com `arquivo:linha`
+            **de cada rota coberta**; rota sem linha = não mitigada (catch-all
+            `[...path]` conta como rota própria).
+         2. Contagem (rotas, arestas, pacotes, variáveis) refeita por busca no
+            código (`rg`/`grep`, padrão citado ao lado do número), nunca
+            copiada de doc, README ou memória.
+         3. Suposição escrita como `Inferido`, com o motivo em uma frase
+            (ex.: ConfigMap ou pacote que o repo não mostra não vira fato).
+         4. `.env*` versionados (`git ls-files '.env*' '**/.env*'`) varridos
+            para §17 (segredos) e §20 (riscos): só `arquivo:linha` e nome da
+            chave, **nunca o valor**.
+         Depois: python3 {engine_root}/skills/akp-analyse/scripts/check_analysis.py \
+           --context {context_root} --app <app>
+         `analise-secao-sem-pack` → omitir a seção H2 `## 7.5`/`## 7.6` sem
+         playbook/pack (fluxo `### 7.x` da §7 não conta e fica).
+         `analise-api-sem-owns` → o passo 9 escreve `apis/<slug>.md` e a
+         aresta `svc:<slug> owns api:<slug>`; repetir após o passo 9 até exit 0.
+         A superfície conta até a §5 (`BFF-proxy` ou `app/api/**/route.ts`);
+         ausência se escreve sem o termo ("sem Route Handler"), senão acusa.
 - [ ] 9. Knowledge write (akp-knowledge — pular se modo `dry-run`): `services/` (1 ficha por app com runtime), `topics/`, `databases/` (com tabelas/collections), `integrations/`;
          arestas só em `edges.yaml` (serviços ↔ serviços, auth, bancos, tópicos, integrações); seguir restrições do playbook (stack vs grafo)
          Se estrutura mudou:
