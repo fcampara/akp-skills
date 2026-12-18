@@ -8,13 +8,14 @@
 // `validado_por` escalar com strip, espaço do `str.isspace`). O que o `check` de lá recusa no
 // formato (bloco faltando, repetido, fora de ordem, Divergências fora do lugar, cabeçalho fora
 // do contrato, arquivo grande) aqui cai no fallback. Prova: fixtures/paridade (mesmos .md, resumo
-// e recusa gerados pelo python com gerar_esperado.py). Fora do parser e não espelhado: a
-// decodificação do arquivo (o `fetch` tira o BOM e troca UTF-8 inválido por U+FFFD) e o YAML
-// (lib `yaml`, não o PyYAML). Tabela de Divergências com mais de MAX_COLUNAS_TABELA colunas cai
-// no fallback (lá não tem teto). Parser de tabela à mão, e não remark-gfm, porque a aba precisa
-// das células cruas (ID, Validação) e não de HTML. Sem regex com retrocesso em linha de entrada.
-import { parse as parseYaml } from 'yaml'
-import { fmText } from './docs'
+// e recusa gerados pelo python com gerar_esperado.py). O frontmatter usa a lib `yaml` (1.2) e
+// espelha o que o `load_yaml` de lá recusa: tag explícita (nó com tag, CONTRATO §2 19h55/20h35),
+// mais de 100 níveis de coleção (21h40), data impossível sem aspas, caractere fora do NON_PRINTABLE, âncora repetida, chave que é lista
+// ou mapa, merge de algo que não é mapa. Os desvios que ficam são só os da tabela do CONTRATO §4
+// (BOM no loader, tab depois do `:`, dois `<<`, Divergências com mais de MAX_COLUNAS_TABELA
+// colunas etc.). Parser de tabela à mão, e não remark-gfm, porque a aba precisa das células cruas
+// (ID, Validação) e não de HTML. Sem regex com retrocesso em linha de entrada.
+import { isAlias, isMap, isNode, isPair, isSeq, parseDocument, visit } from 'yaml'
 import { normalizeText } from './search'
 import type { ProdutoEstado } from '../types'
 
@@ -299,25 +300,126 @@ export function tituloDe(line: string, marcador: '#' | '##'): string | null {
 const CERCA = new RegExp(`^[${ESPACO_PY}]*(?:\`\`\`|~~~)`)
 
 /**
+ * Valor sem aspas que o resolvedor do PyYAML lê como data (`timestamp`): só a data com 4-2-2
+ * dígitos, ou data com hora. Âncoras e sem quantificador aninhado (linear).
+ * São duas regex porque lá também são duas: a do resolvedor (`Resolver`, decide se é data; data
+ * sem hora exige 2 dígitos) e a do construtor (`timestamp_regexp`, separa as partes; aceita 1
+ * dígito). Juntar numa só mudaria o caso `2024-1-5` (texto para o resolvedor).
+ */
+const DATA_PY =
+  /^(?:\d{4}-\d\d-\d\d|\d{4}-\d\d?-\d\d?(?:[Tt]|[ \t]+)\d\d?:\d\d:\d\d(?:\.\d*)?(?:[ \t]*(?:Z|[-+]\d\d?(?::\d\d)?))?)$/
+/** Partes da data como o `timestamp_regexp` do construtor do PyYAML. */
+const DATA_PY_PARTES = /^(\d{4})-(\d\d?)-(\d\d?)(?:(?:[Tt]|[ \t]+)(\d\d?):(\d\d):(\d\d)(?:\.\d*)?(?:[ \t]*(?:Z|[-+](\d\d?)(?::(\d\d))?))?)?$/
+
+/**
+ * Data que o `datetime` do python recusa (ValueError no `safe_load`): ano 0, mês fora de 1-12,
+ * dia fora do mês, hora/minuto/segundo fora da faixa, fuso de 24 h ou mais.
+ */
+export function dataImpossivelPy(valor: string): boolean {
+  if (!DATA_PY.test(valor)) return false
+  const m = DATA_PY_PARTES.exec(valor)
+  if (!m) return false
+  const [ano, mes, dia] = [m[1], m[2], m[3]].map(Number)
+  const bissexto = (ano % 4 === 0 && ano % 100 !== 0) || ano % 400 === 0
+  const diasNoMes = [31, bissexto ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][mes - 1]
+  if (ano < 1 || diasNoMes === undefined || dia < 1 || dia > diasNoMes) return true
+  if (m[4] === undefined) return false
+  if (Number(m[4]) > 23 || Number(m[5]) > 59 || Number(m[6]) > 59) return true
+  return m[7] !== undefined && Number(m[7]) * 60 + Number(m[8] ?? 0) >= 24 * 60
+}
+
+/**
+ * Teto de aninhamento do frontmatter de produto (CONTRATO §2, adendo 21h40): níveis de coleção
+ * (mapa ou lista, bloco ou fluxo), a raiz conta 1, como os `MappingStart`/`SequenceStart` abertos
+ * na varredura de eventos de lá. Acima → fallback, igual ao `produto-frontmatter-invalido`.
+ */
+export const MAX_NIVEIS_FRONTMATTER = 100
+
+/**
+ * Uma visita só para tag YAML explícita e teto de aninhamento; para no primeiro acerto.
+ * Tag (`!x`, `!!int`, `!<…>`, CONTRATO §2 19h55/20h35): a lib `yaml` só põe `tag` no nó quando
+ * ela está no texto, como os eventos do `yaml.parse` de lá; pega tag depois de âncora, em chave
+ * `?`, em qualquer indentação. Nível: coleções no caminho + 1 (o caminho tem no máximo
+ * ~2 × MAX_NIVEIS_FRONTMATTER itens antes do corte). Alias não abre nível, como lá.
+ */
+function tagOuAninhamentoRecusado(doc: ReturnType<typeof parseDocument>): boolean {
+  let recusa = false
+  visit(doc, (_, node, path) => {
+    if (isNode(node) && !isAlias(node) && node.tag !== undefined) recusa = true
+    else if (isMap(node) || isSeq(node)) {
+      let nivel = 1
+      for (const ancestral of path) if (isMap(ancestral) || isSeq(ancestral)) nivel++
+      if (nivel > MAX_NIVEIS_FRONTMATTER) recusa = true
+    }
+    return recusa ? visit.BREAK : undefined
+  })
+  return recusa
+}
+/** Fora do `NON_PRINTABLE` do `Reader` do PyYAML (ReaderError no texto todo do frontmatter). */
+const NAO_IMPRIMIVEL_PY = /[^\t\n\r\x20-\x7e\x85\xa0-\ufffd]/
+
+/** Âncora repetida (ComposerError lá) ou chave que é lista/mapa, direta ou por alias (lá: unhashable). */
+function estruturaRecusadaPy(doc: ReturnType<typeof parseDocument>): boolean {
+  const ancoras = new Set<string>()
+  let recusa = false
+  visit(doc, (_, node) => {
+    if (isPair(node)) {
+      const chave = isAlias(node.key) ? node.key.resolve(doc) : node.key
+      if (isMap(chave) || isSeq(chave)) recusa = true
+    } else if (isNode(node) && !isAlias(node) && node.anchor !== undefined) {
+      if (ancoras.has(node.anchor)) recusa = true
+      ancoras.add(node.anchor)
+    }
+    return recusa ? visit.BREAK : undefined
+  })
+  return recusa
+}
+
+/**
+ * Frontmatter como o `load_yaml` (`yaml.safe_load`) do produto_doc.py: chave repetida vale a
+ * última (sem `uniqueKeys` o yaml joga DUPLICATE_KEY) e `<<` mescla o mapa. Tag explícita, mais de
+ * MAX_NIVEIS_FRONTMATTER níveis de coleção, YAML com erro, data impossível sem aspas, caractere fora do NON_PRINTABLE, âncora repetida, chave
+ * lista/mapa ou `<<` de algo que não é mapa → `null` (lá: `produto-frontmatter-invalido`, produto
+ * não conferido). Diferenças que ficam: as da tabela do CONTRATO §4 (ex.: dois `<<` no mesmo
+ * mapa, tab depois do `:`).
+ */
+function lerFrontmatter(texto: string): Record<string, unknown> | null {
+  if (NAO_IMPRIMIVEL_PY.test(texto)) return null
+  const doc = parseDocument(texto, { uniqueKeys: false, merge: true })
+  if (doc.errors.length > 0) return null
+  if (tagOuAninhamentoRecusado(doc) || estruturaRecusadaPy(doc)) return null
+  let dataRuim = false
+  visit(doc, {
+    Scalar(_, node) {
+      // Sem tag (recusada acima), só o valor sem aspas passa pelo resolvedor de data de lá.
+      if (node.type === 'PLAIN' && typeof node.value === 'string' && dataImpossivelPy(node.value)) {
+        dataRuim = true
+        return visit.BREAK
+      }
+    },
+  })
+  if (dataRuim) return null
+  try {
+    const data = doc.toJS() as unknown
+    return data && typeof data === 'object' && !Array.isArray(data) ? (data as Record<string, unknown>) : {}
+  } catch {
+    return null // `<<: 5`, `<<: [5]`, `<<: *lista` (lá ConstructorError) e alias que não resolve
+  }
+}
+
+/**
  * Linhas e frontmatter como o `parse` de produto_doc.py: `splitlines()`; frontmatter só quando a
  * 1ª linha, com strip, é `---` (BOM não é espaço lá) e há outra `---` depois; YAML que não é mapa
- * ou inválido fica vazio e o corpo começa depois do fechamento.
+ * fica vazio e o corpo começa depois do fechamento; YAML inválido → `frontmatter: null`.
  */
-function linhasEFrontmatter(raw: string): { frontmatter: Record<string, unknown>; linhas: string[] } {
+function linhasEFrontmatter(raw: string): { frontmatter: Record<string, unknown> | null; linhas: string[] } {
   const linhas = raw.split(QUEBRA_PY)
   if (linhas.at(-1) === '') linhas.pop() // `splitlines` não cria a linha vazia depois da última quebra
   if (linhas.length === 0 || stripPy(linhas[0]) !== '---') return { frontmatter: {}, linhas }
   let fim = 1
   while (fim < linhas.length && stripPy(linhas[fim]) !== '---') fim++
   if (fim >= linhas.length) return { frontmatter: {}, linhas }
-  let frontmatter: Record<string, unknown> = {}
-  try {
-    const data = parseYaml(linhas.slice(1, fim).join('\n')) as unknown
-    if (data && typeof data === 'object' && !Array.isArray(data)) frontmatter = data as Record<string, unknown>
-  } catch {
-    // YAML inválido: sem frontmatter (o validate acusa), corpo depois do fechamento.
-  }
-  return { frontmatter, linhas: linhas.slice(fim + 1) }
+  return { frontmatter: lerFrontmatter(linhas.slice(1, fim).join('\n')), linhas: linhas.slice(fim + 1) }
 }
 
 /** Separa o corpo em blocos por H2, ignorando títulos dentro de bloco de código. */
@@ -382,14 +484,17 @@ function codePoints(s: string): number {
 const MUITO_GRANDE = { ok: false as const, reason: `arquivo maior que ${MAX_PRODUTO_CHARS} caracteres` }
 
 export function parseProduto(original: string): ProdutoParse {
-  // Teto antes de qualquer cópia: acima de 4× o teto em unidades UTF-16, nenhuma conversão volta
-  // para baixo dele (code point ≥ metade das unidades; `\r\n` → `\n` no máximo pela metade).
-  if (original.length > 4 * MAX_PRODUTO_CHARS) return MUITO_GRANDE
+  // Teto antes de qualquer cópia: cada code point depois do `\r\n` → `\n` usa no máximo 2 unidades
+  // UTF-16 (par substituto ou `\r\n`, nunca os dois), então acima de 2× o teto em unidades o texto
+  // passa do teto de qualquer jeito.
+  if (original.length > 2 * MAX_PRODUTO_CHARS) return MUITO_GRANDE
   // Quebra de linha universal, como o produto_doc.py (`\r\n` e `\r` sozinho viram `\n`); o teto
   // vale depois, em code points, como o `len(text)` de lá.
   const raw = original.replace(/\r\n?/g, '\n')
   if (raw.length > MAX_PRODUTO_CHARS && codePoints(raw) > MAX_PRODUTO_CHARS) return MUITO_GRANDE
   const { frontmatter, linhas } = linhasEFrontmatter(raw)
+  // Como o `check` (`produto-frontmatter-invalido`, CONTRATO §2 18h05): o produto não é conferido.
+  if (!frontmatter) return { ok: false, reason: 'frontmatter YAML inválido' }
   const { titulo, blocks } = splitBlocks(linhas)
 
   const known = new Set<string>([...BLOCOS_PRODUTO, BLOCO_DIVERGENCIAS])
@@ -453,8 +558,9 @@ export function parseProduto(original: string): ProdutoParse {
     : 0
 
   const validacao = toValidacaoBloco(byTitle.get('Validação')!)
-  const validadoPor = fmText(frontmatter, 'validado_por')?.trim() || validacao.validadoPor
-  const validadoEm = fmText(frontmatter, 'validado_em')?.trim() || validacao.validadoEm
+  // Mesmo `fm_str` do estado: lista ou mapa no frontmatter não conta como "validado por".
+  const validadoPor = fmEscalar(frontmatter, 'validado_por') || validacao.validadoPor
+  const validadoEm = fmEscalar(frontmatter, 'validado_em') || validacao.validadoEm
   const blocosMd = Object.fromEntries(BLOCOS_PRODUTO.map((t) => [t, joinMd(byTitle.get(t)!)])) as Record<
     BlocoProduto,
     string

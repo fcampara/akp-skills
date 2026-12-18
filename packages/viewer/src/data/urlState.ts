@@ -77,11 +77,11 @@ export function selectionNeedsCompleta(
 export function selecionarNo(
   s: ViewState,
   no: { id: string; type: string },
-  ctx: { validTypes: ReadonlySet<string>; noFoco: boolean; viewIds: ReadonlySet<string> | null },
+  ctx: { validTypes: ReadonlySet<string>; dentroDoFoco: boolean; viewIds: ReadonlySet<string> | null },
   extra: Partial<ViewState> = {},
 ): ViewState {
   const types = s.types.has(no.type) || !ctx.validTypes.has(no.type) ? s.types : new Set([...s.types, no.type])
-  const focus = s.focus && !ctx.noFoco ? null : s.focus
+  const focus = s.focus && !ctx.dentroDoFoco ? null : s.focus
   const modo: ViewModo = selectionNeedsCompleta({ sel: no.id, focus, modo: s.modo }, ctx.viewIds) ? 'completa' : s.modo
   return { ...s, aba: null, ...extra, types, sel: no.id, focus, modo, ...trocarVisao(s, 'grafo') }
 }

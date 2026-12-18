@@ -235,7 +235,7 @@ function ViewerApp() {
           node,
           {
             validTypes: URL_DEFAULTS.validTypes,
-            noFoco: !!s.focus && !!ego?.nodes.some((n) => n.id === id),
+            dentroDoFoco: !!s.focus && !!ego?.nodes.some((n) => n.id === id),
             viewIds: loadedViewIds,
           },
           extra,
