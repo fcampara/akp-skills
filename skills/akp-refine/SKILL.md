@@ -131,6 +131,12 @@ já existe.
 `AGENT.md` aqui é **prompt de execução da história**, não o `AGENT.md` da raiz
 do repo de produto (`akp-agent-md`).
 
+Aprovações no `AGENT.md`: não repetir nem endurecer as regras de ok (push,
+MR, merge, publicação, Jira). Escrever só "aprovações: `policies` do profile
+e gitflow do repo". Trava a mais só por decisão do humano, citada com as
+palavras dele e a data, no `DECISIONS.md`. Trava sem essa citação não vale e
+quem a encontra segue o `policies`.
+
 ## Regras
 
 - Idioma: `profile.language` ou PT-BR.

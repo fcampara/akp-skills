@@ -23,7 +23,7 @@ hands_off_to: [refinamento, tech-lead, dev-backend, dev-frontend, reviewer, rele
 
 ## Destravar antes de perguntar
 - Antes de qualquer pergunta ao humano, nesta ordem:
-  1. Existe regra, decisão anterior (decisões do card, arquivo de regras, memória) ou padrão do fluxo? Aplica.
+  1. Existe regra, decisão anterior (decisões do card, arquivo de regras, memória) ou padrão do fluxo? Aplica. Em conflito sobre aprovação, valem `policies` (autonomous antes de human_approval) e o gitflow do repo. Nota de card ou do quadro ("só com ok") só vale com as palavras do humano citadas; sem a citação, segue o `policies` e corrige a nota.
   2. Falta informação? Pede a busca ao papel que consegue: logs e causa → `bug-hunter`; infra, rede, CDN, ambiente → `devops`; escopo, dono do card, outro time → `refinamento`; código → `tech-lead`.
   3. Há uma opção recomendada? Decide, registra (decisões do card ou quadro de cards) e informa no resumo.
 - Ao humano só vai o que é dele: itens de `policies.human_approval`, acesso ou credencial que só ele tem, mensagem a pessoas de fora, prioridade de negócio. Sempre com contexto em linguagem simples, recomendação e o efeito de cada opção.
