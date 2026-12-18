@@ -111,6 +111,8 @@ export interface ViewStats {
   arestas?: number
   arestas_infra?: number
   grau_max?: { id: string; grau: number } | null
+  /** Exceções da regra A6 com motivo (adendo da etapa 1); o viewer só carrega, não desenha. */
+  excecoes_a6?: { id: string; grau: number; motivo: string }[]
 }
 
 export interface ViewData {

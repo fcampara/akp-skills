@@ -208,7 +208,7 @@ export function buildViewElements(data: ViewData, mode: ViewMode, f: ViewFilter)
   }
 }
 
-/** Busca que destaca: substring sem caixa em `label` ou `full`. */
+/** Busca que destaca: substring sem caixa em `label` ou `full`. Passe só os nós visíveis. */
 export function viewSearch(nodes: ViewNode[], q: string): Set<string> {
   const t = q.trim().toLowerCase()
   if (!t) return new Set()
@@ -224,17 +224,23 @@ export function libUsers(data: ViewData, libId: string | null): ViewNode[] {
   return lib.servicos.map((id) => byId.get(id)).filter((n): n is ViewNode => !!n)
 }
 
-/** Vizinhos no view.json: quem o nó chama e quem o chama (sem infra quando a plataforma está oculta). */
-export function viewNeighbors(
-  data: ViewData,
-  id: string,
-  showPlatform: boolean,
-): { calls: ViewNode[]; calledBy: ViewNode[] } {
-  const byId = new Map(data.nodes.map((n) => [n.id, n]))
-  const ok = (e: ViewEdge) => showPlatform || !e.infra
+/**
+ * Vizinhos do nó no grafo desenhado: quem ele chama e quem o chama, só entre os nós e
+ * arestas visíveis com os controles atuais (plataforma e legenda), como na tela.
+ */
+export function viewNeighbors(data: ViewData, id: string, f: ViewFilter): { calls: ViewNode[]; calledBy: ViewNode[] } {
+  const { nodes, edges } = visibleView(data, f)
+  const byId = new Map(nodes.map((n) => [n.id, n]))
   const uniq = (ids: string[]) => [...new Set(ids)].map((x) => byId.get(x)).filter((n): n is ViewNode => !!n)
   return {
-    calls: uniq(data.edges.filter((e) => ok(e) && e.source === id).map((e) => e.target)),
-    calledBy: uniq(data.edges.filter((e) => ok(e) && e.target === id).map((e) => e.source)),
+    calls: uniq(edges.filter((e) => e.source === id).map((e) => e.target)),
+    calledBy: uniq(edges.filter((e) => e.target === id).map((e) => e.source)),
   }
+}
+
+/** Nós em destaque: "Quem usa a lib" vence a busca; sem nenhum dos dois, nada em destaque. */
+export function emphasisFor(libNodes: ViewNode[] | null, hl: string, hits: ReadonlySet<string>): Set<string> | null {
+  if (libNodes) return new Set(libNodes.map((n) => n.id))
+  if (hl.trim()) return new Set(hits)
+  return null
 }

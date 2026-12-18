@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { defaultViewState, parseViewState, serializeViewState, type ViewState } from './urlState'
+import {
+  defaultViewState,
+  parseViewState,
+  selectionNeedsCompleta,
+  serializeViewState,
+  type ViewState,
+} from './urlState'
 
 const D = {
   types: new Set(['service', 'topic', 'api']),
@@ -85,5 +91,28 @@ describe('urlState', () => {
     expect(parseViewState(q, D)).toEqual(s)
     expect(serializeViewState({ ...defaultViewState(D), modo: 'completa' }, D)).toBe('?modo=completa')
     expect(parseViewState('?modo=outro&plat=x', D)).toMatchObject({ modo: 'camadas', plat: false })
+  })
+})
+
+describe('selectionNeedsCompleta', () => {
+  const ids = new Set(['svc:a'])
+  const s = (o: Partial<Pick<ViewState, 'sel' | 'focus' | 'modo'>>) => ({
+    sel: null,
+    focus: null,
+    modo: 'camadas' as const,
+    ...o,
+  })
+  it('sel fora do view.json na visão por camada/domínio vai para a completa', () => {
+    expect(selectionNeedsCompleta(s({ sel: 'lib:x' }), ids)).toBe(true)
+    expect(selectionNeedsCompleta(s({ sel: 'lib:x', modo: 'dominios' }), ids)).toBe(true)
+    // Sem view.json válido (conjunto vazio): só a completa desenha.
+    expect(selectionNeedsCompleta(s({ sel: 'svc:a' }), new Set())).toBe(true)
+  })
+  it('fica onde está: nó do view.json, sem seleção, já na completa, em Focus ou view.json carregando', () => {
+    expect(selectionNeedsCompleta(s({ sel: 'svc:a' }), ids)).toBe(false)
+    expect(selectionNeedsCompleta(s({}), ids)).toBe(false)
+    expect(selectionNeedsCompleta(s({ sel: 'lib:x', modo: 'completa' }), ids)).toBe(false)
+    expect(selectionNeedsCompleta(s({ sel: 'lib:x', focus: 'svc:a' }), ids)).toBe(false)
+    expect(selectionNeedsCompleta(s({ sel: 'lib:x' }), null)).toBe(false)
   })
 })

@@ -33,6 +33,17 @@ export type ViewModo = 'camadas' | 'dominios' | 'completa'
 export const DEFAULT_MODO: ViewModo = 'camadas'
 const MODOS = new Set<string>(['camadas', 'dominios', 'completa'])
 
+/**
+ * Seleção que só a visão completa desenha: nó fora do view.json (ex.: lib, conceito) fora do
+ * Focus. `viewIds` null = view.json ainda carregando (decide quando chegar, não antes).
+ */
+export function selectionNeedsCompleta(
+  s: Pick<ViewState, 'sel' | 'focus' | 'modo'>,
+  viewIds: ReadonlySet<string> | null,
+): boolean {
+  return !!s.sel && !s.focus && s.modo !== 'completa' && viewIds !== null && !viewIds.has(s.sel)
+}
+
 export type ViewDefaults = {
   types: ReadonlySet<string>
   /** Tipos aceitos em `types=` (o resto é ignorado). */

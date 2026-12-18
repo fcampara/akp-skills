@@ -105,6 +105,22 @@ describe('tela Por camada', () => {
     expect(html).toContain('<option value="lib:http-client" selected="">http-client (3)</option>')
   })
 
+  it('"Destacar" conta só o que está desenhado (plataforma oculta e legenda desligada não contam)', () => {
+    expect(text(screen({ hl: 'consul' }))).toContain('· 0 destacados')
+    expect(text(screen({ hl: 'consul', plat: true }))).toContain('· 1 destacados')
+    expect(text(screen({ hl: 'loja' }))).toContain('· 2 destacados')
+    expect(text(screen({ hl: 'loja', off: new Set(['bff']) }))).toContain('· 1 destacados')
+  })
+
+  it('ficha lista só vizinhos desenhados: coluna desligada na legenda sai de Chama / É chamado por', () => {
+    const cheia = text(screen({ sel: 'svc:pedidos-api' }))
+    expect(cheia).toContain('Chama (3)')
+    expect(cheia).toContain('É chamado por (1)')
+    const t = text(screen({ sel: 'svc:pedidos-api', off: new Set(['banco', 'bff', 'sem-analise']) }))
+    expect(t).toContain('Chama (1)')
+    expect(t).not.toContain('É chamado por')
+  })
+
   it('legenda desligada some da tela e oferece "Todos"', () => {
     const html = screen({ off: new Set(['terceiro']) })
     expect(ariaOf(html)).not.toContain('Terceiros')

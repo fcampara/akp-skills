@@ -1,12 +1,14 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { parseView } from '../data/view'
-import type { ViewData } from '../types'
+import type { ViewData, ViewNode } from '../types'
 import {
   buildViewElements,
   domainBoxId,
+  emphasisFor,
   headerId,
   layerColumns,
+  layerPositions,
   legendCounts,
   libUsers,
   STUB_KEY,
@@ -130,10 +132,73 @@ describe('controles', () => {
     expect([...viewSearch(data.nodes, 'api de pedidos')]).toEqual(['svc:pedidos-api'])
     expect(viewSearch(data.nodes, '  ').size).toBe(0)
   })
+  it('busca nos nós visíveis: plataforma oculta e coluna desligada na legenda não acendem', () => {
+    expect(viewSearch(visibleView(data, { showPlatform: false }).nodes, 'consul').size).toBe(0)
+    expect([...viewSearch(visibleView(data, { showPlatform: true }).nodes, 'consul')]).toEqual(['ext:consul'])
+    const semBff = visibleView(data, { showPlatform: false, off: new Set(['bff']) }).nodes
+    expect([...viewSearch(semBff, 'loja')]).toEqual(['svc:fe-loja'])
+  })
   it('vizinhos: Chama / É chamado por, infra só com a plataforma ligada', () => {
-    const n = viewNeighbors(data, 'svc:pedidos-api', false)
+    const n = viewNeighbors(data, 'svc:pedidos-api', { showPlatform: false })
     expect(n.calls.map((x) => x.id)).toEqual(['db:compartilhado', 'topic:pedido-criado', 'ext:estoque-legado'])
     expect(n.calledBy.map((x) => x.id)).toEqual(['svc:bff-loja'])
-    expect(viewNeighbors(data, 'svc:pedidos-api', true).calls.map((x) => x.id)).toContain('ext:consul')
+    expect(viewNeighbors(data, 'svc:pedidos-api', { showPlatform: true }).calls.map((x) => x.id)).toContain(
+      'ext:consul',
+    )
+  })
+  it('vizinhos respeitam a legenda: coluna ou "sem análise" desligados saem da ficha', () => {
+    const n = viewNeighbors(data, 'svc:pedidos-api', { showPlatform: false, off: new Set(['banco', 'bff', STUB_KEY]) })
+    expect(n.calls.map((x) => x.id)).toEqual(['topic:pedido-criado'])
+    expect(n.calledBy).toEqual([])
+  })
+  it('destaque: "Quem usa a lib" vence a busca; busca vazia não destaca', () => {
+    const users = libUsers(data, 'lib:ui-kit')
+    expect([...emphasisFor(users, 'pedidos', new Set(['svc:pedidos-api']))!].sort()).toEqual([
+      'svc:bff-loja',
+      'svc:fe-loja',
+    ])
+    expect([...emphasisFor(null, 'pedidos', new Set(['svc:pedidos-api']))!]).toEqual(['svc:pedidos-api'])
+    expect(emphasisFor(null, '  ', new Set(['svc:pedidos-api']))).toBeNull()
+    expect(emphasisFor(null, 'nada', new Set())!.size).toBe(0)
+  })
+})
+
+describe('ordem dentro da coluna e subcolunas', () => {
+  const base = data.nodes.find((n) => n.id === 'svc:pagamentos')!
+  const svc = (id: string, domain: string, stub = false): ViewNode => ({
+    ...base,
+    id,
+    label: id,
+    full: id,
+    domain,
+    status: stub ? 'sem análise' : base.status,
+  })
+  const deg = (pairs: [string, number][]) => new Map(pairs)
+
+  it('sem análise vai depois dos analisados mesmo com grau maior no mesmo domínio', () => {
+    const cols = layerColumns([svc('svc:stub', 'pedidos', true), svc('svc:ok', 'pedidos')], deg([['svc:stub', 9]]))
+    expect(cols[0].nodeIds).toEqual(['svc:ok', 'svc:stub'])
+  })
+  it('dois analisados no mesmo domínio: grau maior primeiro', () => {
+    const cols = layerColumns(
+      [svc('svc:pouco', 'pedidos'), svc('svc:muito', 'pedidos'), svc('svc:outro', 'loja')],
+      deg([
+        ['svc:pouco', 1],
+        ['svc:muito', 5],
+        ['svc:outro', 0],
+      ]),
+    )
+    expect(cols[0].nodeIds).toEqual(['svc:outro', 'svc:muito', 'svc:pouco'])
+  })
+  it('17 nós na coluna: o 17º abre a 2ª subcoluna; cabeçalho no meio; próxima coluna depois das duas', () => {
+    const ids = Array.from({ length: 17 }, (_, i) => `svc:n${i}`)
+    const pos = layerPositions([
+      { column: 'backend', title: 'Backend', nodeIds: ids },
+      { column: 'api', title: 'API compartilhada', nodeIds: ['api:x'] },
+    ])
+    expect(pos.get('svc:n15')).toEqual({ x: 0, y: 70 + 15 * 58 })
+    expect(pos.get('svc:n16')).toEqual({ x: 190, y: 70 })
+    expect(pos.get(headerId('backend'))).toEqual({ x: 95, y: 0 })
+    expect(pos.get('api:x')).toEqual({ x: 2 * 190 + 90, y: 70 })
   })
 })

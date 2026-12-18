@@ -24,6 +24,7 @@ Abre http://localhost:5177
 | `graph/{nodes,edges,metadata}.json` | `python3 skills/akp-knowledge/scripts/build_graph.py --context <raiz>` | o app não abre |
 | `graph/search-index.json` | `python3 skills/akp-knowledge/scripts/build_search_index.py --context <raiz>` | a pesquisa mostra o comando |
 | `graph/lint.json` | `python3 skills/akp-knowledge/scripts/lint_knowledge.py --context <raiz> --write` | sem selos; a Saúde mostra o comando |
+| `graph/view.json` | `python3 skills/akp-knowledge/scripts/build_graph.py --context <raiz>` (sai junto do grafo) | a visão Por camada/Por domínio mostra o comando e oferece a visão completa |
 
 ## Rotas locais (`/knowledge`, só leitura, nada sai da máquina)
 
@@ -36,4 +37,5 @@ Abre http://localhost:5177
 
 O estado fica na URL (Voltar e Avançar funcionam): `?focus=` e `?sel=` (nó), `?types=`, `?gcp=`,
 `?flow=1`, `?runtime=`, `?hl=` (filtros), `?doc=` e `?sec=` (leitura), `?q=`, `?tipo=`, `?dominio=`
-(pesquisa) e `?view=saude`.
+(pesquisa), `?view=saude` e, na visão geral, `?modo=dominios|completa` (padrão Por camada), `?plat=1`
+(mostrar plataforma) e `?lib=` (quem usa a lib).

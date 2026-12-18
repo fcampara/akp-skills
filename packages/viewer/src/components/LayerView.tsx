@@ -4,12 +4,14 @@ import type { ViewModo } from '../data/urlState'
 import {
   buildViewElements,
   COLUMN_TITLE,
+  emphasisFor,
   legendCounts,
   libUsers,
   STUB_KEY,
   VIEW_COLUMNS,
   viewNeighbors,
   viewSearch,
+  visibleView,
 } from '../graph/viewElements'
 import type { DrawInfo } from './CyGraph'
 import { LayerGraph } from './LayerGraph'
@@ -70,24 +72,20 @@ export function LayerView(p: Props) {
   const [draw, setDraw] = useState<DrawInfo | null>(null)
   const data = p.view?.status === 'ok' ? p.view.data : null
 
-  const elements = useMemo(
-    () => (data ? buildViewElements(data, p.modo, { showPlatform: p.plat, off: p.off }) : null),
-    [data, p.modo, p.plat, p.off],
-  )
+  const filter = useMemo(() => ({ showPlatform: p.plat, off: p.off }), [p.plat, p.off])
+  const elements = useMemo(() => (data ? buildViewElements(data, p.modo, filter) : null), [data, p.modo, filter])
+  const visibleNodes = useMemo(() => (data ? visibleView(data, filter).nodes : []), [data, filter])
   const counts = useMemo(() => (data ? legendCounts(data, p.plat) : new Map<string, number>()), [data, p.plat])
   const byId = useMemo(() => new Map((data?.nodes ?? []).map((n) => [n.id, n])), [data])
   const lib = data && p.lib ? data.libs.find((l) => l.id === p.lib) ?? null : null
   const libNodes = useMemo(() => (data && lib ? libUsers(data, lib.id) : []), [data, lib])
-  const hits = useMemo(() => (data ? viewSearch(data.nodes, p.hl) : new Set<string>()), [data, p.hl])
-  const emphasis = useMemo(() => {
-    if (lib) return new Set(libNodes.map((n) => n.id))
-    if (p.hl.trim()) return hits
-    return null
-  }, [lib, libNodes, p.hl, hits])
+  // Busca só no que está desenhado: nó oculto (plataforma ou legenda) não conta nem acende.
+  const hits = useMemo(() => viewSearch(visibleNodes, p.hl), [visibleNodes, p.hl])
+  const emphasis = useMemo(() => emphasisFor(lib ? libNodes : null, p.hl, hits), [lib, libNodes, p.hl, hits])
   const selected = p.sel ? byId.get(p.sel) ?? null : null
   const neighbors = useMemo(
-    () => (data && selected ? viewNeighbors(data, selected.id, p.plat) : { calls: [], calledBy: [] }),
-    [data, selected, p.plat],
+    () => (data && selected ? viewNeighbors(data, selected.id, filter) : { calls: [], calledBy: [] }),
+    [data, selected, filter],
   )
   const legendKeys = [...VIEW_COLUMNS.filter((c) => counts.get(c)), ...(counts.get(STUB_KEY) ? [STUB_KEY] : [])]
 
@@ -171,7 +169,7 @@ export function LayerView(p: Props) {
       </div>
 
       <main className="main view-grafo" id="conteudo" tabIndex={-1}>
-        {!data ? (
+        {!data || !elements ? (
           <div className="canvas-wrap">
             <div className="graph-unavailable" role={p.view ? 'alert' : 'status'}>
               {!p.view && <p>Carregando visão por camada…</p>}
@@ -198,7 +196,7 @@ export function LayerView(p: Props) {
             <div className="canvas-wrap">
               <LayerGraph
                 mode={p.modo}
-                elements={elements!}
+                elements={elements}
                 selectedId={selected?.id ?? null}
                 emphasis={emphasis}
                 onSelect={p.onSelect}

@@ -18,7 +18,13 @@ import { relationsOf } from './data/relations'
 import { docPathForId, documentedBy, findNode, nodeForDoc, type Resolver } from './data/resolve'
 import { slugify } from './data/docs'
 import { loadCorpusSearch, type CorpusSearch, type SearchHit } from './data/search'
-import { parseViewState, serializeViewState, type ViewModo, type ViewState } from './data/urlState'
+import {
+  parseViewState,
+  selectionNeedsCompleta,
+  serializeViewState,
+  type ViewModo,
+  type ViewState,
+} from './data/urlState'
 import { loadView, type ViewLoad } from './data/view'
 import { countByType, GRAPH_TYPES, HIDDEN_EDGE_TYPES, isDrawable } from './graph/cyElements'
 import { CyGraph, canFocusId, type DrawInfo } from './components/CyGraph'
@@ -127,8 +133,9 @@ function ViewerApp() {
   useEffect(() => {
     loadView().then(setView)
   }, [])
-  const viewIds = useMemo(
-    () => new Set(view?.status === 'ok' ? view.data.nodes.map((n) => n.id) : []),
+  /** Ids do view.json; null enquanto carrega (sem view.json válido: conjunto vazio). */
+  const loadedViewIds = useMemo(
+    () => (view ? new Set(view.status === 'ok' ? view.data.nodes.map((n) => n.id) : []) : null),
     [view],
   )
   /** Legenda da visão por camada desligada (colunas e "sem análise"); não vai para a URL. */
@@ -223,13 +230,22 @@ function ViewerApp() {
         const inFocus = s.focus && ego?.nodes.some((n) => n.id === id)
         const focus = s.focus && !inFocus ? null : s.focus
         // Fora do view.json (ex.: lib, conceito) só a visão completa desenha o nó.
-        const modo: ViewModo = !focus && s.modo !== 'completa' && !viewIds.has(id) ? 'completa' : s.modo
+        const modo: ViewModo = selectionNeedsCompleta({ sel: id, focus, modo: s.modo }, loadedViewIds)
+          ? 'completa'
+          : s.modo
         return { ...s, ...extra, types, sel: id, focus, modo, view: 'grafo' }
       })
       if (push) pushNext.current = true
     },
-    [nodesById, ego, viewIds],
+    [nodesById, ego, loadedViewIds],
   )
+
+  // Mesma regra para `sel` vindo da URL (entrada ou Voltar) e para quando o view.json chega.
+  // Trocar de modo limpa `sel` (setModo), então não volta sozinho para a completa.
+  useEffect(() => {
+    if (selectionNeedsCompleta({ sel: vs.sel, focus: vs.focus, modo: vs.modo }, loadedViewIds))
+      update({ modo: 'completa' })
+  }, [vs.sel, vs.focus, vs.modo, loadedViewIds, update])
 
   const opener = useRef<HTMLElement | null>(null)
   const openDoc = useCallback(
