@@ -33,6 +33,8 @@ const minimo = (over: Partial<Record<string, string>> = {}, fm = '') => {
       '| ID | Regra | Evidência | Confiança | Validação |\n|---|---|---|---|---|\n| R1 | Quando a, b. | `a.ts:1` | 🟢 | Inferido |',
     'O que não faz': '- Preço',
     'Dúvidas para produto': '| ID | Pergunta | Por que importa | Origem |\n|---|---|---|---|\n| D1 | P? | Q | O |',
+    // Divergências só entra quando passada, no lugar do contrato (entre Dúvidas e Validação).
+    'Divergências da reanálise': undefined,
     Validação: '- Estado: inferido',
     ...over,
   }
@@ -213,17 +215,112 @@ describe('parseProduto: fora do contrato → fallback', () => {
   })
 })
 
-describe('parseProduto: leitura tolerante', () => {
-  it('cabeçalho sem acento ou em negrito é aceito; bloco sem tabela tem 0 regras', () => {
-    const d = ok(
-      minimo({
-        'Regras de negócio': '| ID | Regra | Evidencia | **Confianca** | validacao |\n|:--|---|---|---|---|\n| R1 | a | b | 🟡 | confirmado |',
-        'Dúvidas para produto': 'Nenhuma por enquanto.',
-      }),
-    )
-    expect(d.regras[0]).toMatchObject({ id: 'R1', confianca: '🟡', validacao: 'Confirmado' })
+describe('parseProduto: leitura estrita como o produto_doc.py (CONTRATO §4)', () => {
+  const R = '| ID | Regra | Evidência | Confiança | Validação |'
+  const linha = '| R1 | a | `a.ts:1` | 🟡 | Confirmado |'
+  const comRegras = (cab: string, sep = '|---|---|---|---|---|') => minimo({ 'Regras de negócio': `${cab}\n${sep}\n${linha}` })
+
+  it.each([
+    ['sem acento', '| ID | Regra | Evidencia | Confiança | Validação |'],
+    ['em minúsculas', '| ID | Regra | Evidência | Confiança | validação |'],
+    ['com coluna a mais', '| ID | Regra | Evidência | Confiança | Validação | Nota |'],
+    ['com coluna a menos', '| ID | Regra | Evidência | Confiança |'],
+    ['com sublinhado', '| _ID_ | Regra | Evidência | Confiança | Validação |'],
+    ['em NFD', '| ID | Regra | Evide\u0302ncia | Confiança | Validação |'],
+  ])('cabeçalho de regras %s → fallback', (_, cab) => {
+    const r = parseProduto(comRegras(cab))
+    expect(r.ok).toBe(false)
+    if (!r.ok) expect(r.reason).toContain('tabela de regras')
+  })
+
+  it('cabeçalho com negrito e crase vale (o _clean_header tira * e `)', () => {
+    expect(ok(comRegras('| **ID** | `Regra` | Evidência | **Confiança** | Validação |')).regras).toHaveLength(1)
+  })
+
+  it('separador com menos de 3 hífens não abre tabela: 0 regras e o texto fica no resto', () => {
+    const d = ok(comRegras(R, '|:--|---|---|---|---|'))
+    expect(d.regras).toEqual([])
+    expect(d.regrasResto).toContain('| R1 |')
+  })
+
+  it('separador alinhado (:---:, ---:) abre tabela', () => {
+    expect(ok(comRegras(R, '|:---|:---:|---:|---|---|')).regras).toHaveLength(1)
+  })
+
+  it(`separador com célula ruim depois da ${MAX_COLUNAS_TABELA}ª coluna não abre tabela`, () => {
+    expect(ok(comRegras(R, `|${'---|'.repeat(MAX_COLUNAS_TABELA)} x |`)).regras).toEqual([])
+    expect(ok(comRegras(R, `|${'---|'.repeat(MAX_COLUNAS_TABELA + 3)}`)).regras).toHaveLength(1)
+  })
+
+  it.each([
+    ['**Confirmado**', null],
+    ['confirmado', null],
+    ['Confirmado\x1f', 'Confirmado'],
+    [' Corrigido ', 'Corrigido'],
+  ])('célula Validação %j → %s (valor exato depois do strip do python)', (cel, esperado) => {
+    const d = ok(minimo({ 'Regras de negócio': regras([`| R1 | a | \`a.ts:1\` | 🟢 | ${cel} |`]) }))
+    expect(d.regras[0].validacao).toBe(esperado)
+  })
+
+  it('bloco sem tabela tem 0 dúvidas e o texto fica no resto', () => {
+    const d = ok(minimo({ 'Dúvidas para produto': 'Nenhuma por enquanto.' }))
     expect(d.duvidas).toEqual([])
     expect(d.duvidasResto).toBe('Nenhuma por enquanto.')
+  })
+
+  it('blocos fora da ordem do contrato → fallback', () => {
+    const r = parseProduto(`${minimo({ 'O que é': undefined })}\n## O que é\nFaz x.\n`)
+    expect(r).toEqual({ ok: false, reason: 'blocos fora da ordem do contrato' })
+  })
+
+  it('Divergências fora do lugar (depois de Validação) → fallback; no lugar vale', () => {
+    const div = '| ID | Mudança | Situação |\n|---|---|---|\n| R1 | saiu | pendente |'
+    const r = parseProduto(`${minimo()}\n## Divergências da reanálise\n${div}\n`)
+    expect(r.ok).toBe(false)
+    if (!r.ok) expect(r.reason).toContain('Divergências')
+    expect(ok(minimo({ 'Divergências da reanálise': div })).divergenciasPendentes).toBe(1)
+  })
+
+  it(`tabela de divergências com mais de ${MAX_COLUNAS_TABELA} colunas → fallback (contagem não espelhada)`, () => {
+    const n = MAX_COLUNAS_TABELA + 1
+    const div = `|${' c |'.repeat(n)}\n|${'---|'.repeat(n)}\n|${' x |'.repeat(n - 1)} pendente |`
+    expect(parseProduto(minimo({ 'Divergências da reanálise': div })).ok).toBe(false)
+  })
+
+  it('divergência com cabeçalho repetido: uma coluna só, com a última célula (dict do python)', () => {
+    const div = '| ID | Situação | Situação |\n|---|---|---|\n| R1 | pendente | |\n| R2 | resolvido | pendente |'
+    expect(ok(minimo({ 'Divergências da reanálise': div })).divergenciasPendentes).toBe(1)
+  })
+
+  it('título de bloco em NFD não é o do contrato → falta o bloco', () => {
+    const r = parseProduto(minimo().replace('## Regras de negócio', '## Regras de nego\u0301cio'))
+    expect(r).toEqual({ ok: false, reason: 'falta o bloco "## Regras de negócio"' })
+  })
+
+  it('BOM antes do "---": sem frontmatter (validado_por não fecha validado)', () => {
+    const todas = regras(['| R1 | a | `a.ts:1` | 🟢 | Confirmado |'])
+    const raw = minimo({ 'Regras de negócio': todas, Validação: 'Sem estado.' }, 'validado_por: "Time X"\n')
+    expect(ok(raw).estado).toBe('validado')
+    expect(ok(`\uFEFF${raw}`).estado).toBe('parcial')
+  })
+
+  it('"--- " com espaço abre e fecha o frontmatter (strip do python)', () => {
+    const todas = regras(['| R1 | a | `a.ts:1` | 🟢 | Confirmado |'])
+    const raw = minimo({ 'Regras de negócio': todas, Validação: 'Sem estado.' }, 'validado_por: "Time X"\n')
+    const comEspaco = raw.replace('---\n', '--- \n').replace('\n---\n\n# x', '\n---  \n\n# x')
+    expect(comEspaco).not.toBe(raw)
+    expect(ok(comEspaco).estado).toBe('validado')
+    expect(ok(comEspaco).titulo).toBe('x (produto)')
+  })
+
+  it.each([
+    ['\u2028', 'U+2028'],
+    ['\x85', 'NEL'],
+    ['\v', 'VT'],
+    ['\x1e', 'RS'],
+  ])('%j (%s) quebra linha como o splitlines', (q) => {
+    const d = ok(minimo({ Validação: `- Comentários: ok${q}- Estado: validado` }))
+    expect(d.estado).toBe('validado')
   })
 
   it('"## " dentro de bloco de código não abre bloco; H2 fora do contrato vai para extras', () => {
@@ -247,24 +344,72 @@ describe('parseProduto: leitura tolerante', () => {
 
 describe('paridade com o produto_doc.py (mesmos .md nos dois parsers)', () => {
   const pasta = new URL('./fixtures/paridade/', import.meta.url)
-  /** Resumo do python (`summary`) para cada .md; gerado na árvore E1, não editado à mão. */
-  const esperado = JSON.parse(readFileSync(new URL('esperado.json', pasta), 'utf8')) as Record<string, unknown>
+  /**
+   * Resumo (`summary`) e recusa de formato (`check`) do python para cada .md, gerados por
+   * gerar_casos.mjs + gerar_esperado.py nesta pasta; não editados à mão.
+   */
+  type Esperado = { formato_ok: boolean } & Record<string, unknown>
+  const esperado = JSON.parse(readFileSync(new URL('esperado.json', pasta), 'utf8')) as Record<string, Esperado>
   const casosMd = readdirSync(pasta).filter((f) => f.endsWith('.md'))
 
   it('todo .md da pasta tem resumo do python, e vice-versa', () => {
     expect(casosMd.map((f) => f.slice(0, -3)).sort()).toEqual(Object.keys(esperado).filter((k) => k !== '_origem').sort())
   })
 
-  it.each(casosMd)('%s: estado e contagens iguais ao python', (arquivo) => {
-    const d = ok(readFileSync(new URL(arquivo, pasta), 'utf8'))
-    const confirmadas = d.regras.filter((r) => r.validacao === 'Confirmado' || r.validacao === 'Corrigido').length
+  it('a pasta tem casos dos dois lados (formato aceito e recusado)', () => {
+    const lados = casosMd.map((f) => esperado[f.slice(0, -3)].formato_ok)
+    expect(lados.filter(Boolean).length).toBeGreaterThan(10)
+    expect(lados.filter((x) => !x).length).toBeGreaterThan(5)
+  })
+
+  it.each(casosMd)('%s: mesma recusa de formato, estado e contagens do python', (arquivo) => {
+    const { formato_ok, ...resumo } = esperado[arquivo.slice(0, -3)]
+    const r = parseProduto(readFileSync(new URL(arquivo, pasta), 'utf8'))
+    expect(r.ok).toBe(formato_ok)
+    if (!r.ok) return
+    const d = r.doc
+    const confirmadas = d.regras.filter((x) => x.validacao === 'Confirmado' || x.validacao === 'Corrigido').length
     expect({
       validacao: d.estado,
       regras: d.regras.length,
       confirmadas,
       duvidas: d.duvidas.length,
       divergencias: d.divergenciasPendentes,
-    }).toEqual(esperado[arquivo.slice(0, -3)])
+    }).toEqual(resumo)
+  })
+})
+
+describe('mutantes do Reviewer (E3.1)', () => {
+  const todas = regras(['| R1 | a | `a.ts:1` | 🟢 | Confirmado |', '| R2 | b | `a.ts:2` | 🟢 | Corrigido |'])
+
+  it('T3: "Estado: `validado`" com crase vale validado (strip de "*_ `" antes da palavra)', () => {
+    const d = ok(minimo({ Validação: '- Estado: `validado`' }))
+    expect(d.validacao.estado).toBe('validado')
+    expect(d.estado).toBe('validado')
+  })
+
+  it('T5: "##Regras de negócio" sem espaço não abre bloco → falta o bloco', () => {
+    const r = parseProduto(minimo().replace('## Regras de negócio', '##Regras de negócio'))
+    expect(r).toEqual({ ok: false, reason: 'falta o bloco "## Regras de negócio"' })
+  })
+
+  it.each([
+    ['lista', 'validado_por: [Time X]\n'],
+    ['mapa', 'validado_por: {nome: Time X}\n'],
+  ])('T13: validado_por em %s não fecha validado → parcial', (_, fm) => {
+    const d = ok(minimo({ 'Regras de negócio': todas, Validação: 'Sem estado.' }, fm))
+    expect(d.estado).toBe('parcial')
+  })
+
+  it('T13 (controle): validado_por escalar, inclusive número, fecha validado', () => {
+    expect(ok(minimo({ 'Regras de negócio': todas, Validação: 'Sem estado.' }, 'validado_por: Time X\n')).estado).toBe('validado')
+    expect(ok(minimo({ 'Regras de negócio': todas, Validação: 'Sem estado.' }, 'validado_por: 0\n')).estado).toBe('validado')
+  })
+
+  it('T20: H1 dentro de um bloco fica no conteúdo e não troca o título', () => {
+    const d = ok(minimo({ 'O que é': 'Faz x.\n# Outro título' }))
+    expect(d.titulo).toBe('x (produto)')
+    expect(d.blocos['O que é']).toBe('Faz x.\n# Outro título')
   })
 })
 
@@ -345,6 +490,31 @@ describe('tetos de entrada', () => {
     const r = parseProduto(minimo({ 'O que é': 'x'.repeat(MAX_PRODUTO_CHARS) }))
     expect(r.ok).toBe(false)
     if (!r.ok) expect(r.reason).toContain(String(MAX_PRODUTO_CHARS))
+  })
+
+  it(`acima de 4× o teto nem converte: volta na hora, sem copiar o texto`, () => {
+    const enorme = 'x'.repeat(4 * MAX_PRODUTO_CHARS + 1)
+    const t0 = performance.now()
+    const r = parseProduto(enorme)
+    expect(performance.now() - t0).toBeLessThan(50)
+    expect(r.ok).toBe(false)
+    if (!r.ok) expect(r.reason).toContain(String(MAX_PRODUTO_CHARS))
+  })
+
+  it('teto em code points (len do python): emoji conta 1, não 2', () => {
+    const k = MAX_PRODUTO_CHARS / 2 + 1000
+    const raw = minimo({ 'O que é': '😀'.repeat(k) })
+    expect(raw.length).toBeGreaterThan(MAX_PRODUTO_CHARS)
+    expect(parseProduto(raw).ok).toBe(true)
+    expect(parseProduto(minimo({ 'O que é': '😀'.repeat(MAX_PRODUTO_CHARS) })).ok).toBe(false)
+  })
+
+  it('teto depois de "\\r\\n" → "\\n" (como o python): CRLF não conta em dobro', () => {
+    const base = minimo({ 'O que é': 'a\n'.repeat(MAX_PRODUTO_CHARS / 2 - 1000) })
+    expect(base.length).toBeLessThan(MAX_PRODUTO_CHARS)
+    const crlf = base.replace(/\n/g, '\r\n')
+    expect(crlf.length).toBeGreaterThan(MAX_PRODUTO_CHARS)
+    expect(parseProduto(crlf).ok).toBe(true)
   })
 
   it(`tabela corta em ${MAX_LINHAS_TABELA} linhas e informa quantas ficaram de fora`, () => {

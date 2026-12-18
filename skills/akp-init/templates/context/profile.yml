@@ -38,3 +38,25 @@ git:
 #   agent_names: {}         # nome local por papel, ex.: {orquestrador: Maestro}; vazio = name do ROLE.md
 #   board_table: akp_cards
 #   improvements_table: akp_melhorias
+# --- Arquivo de produto (docs/produto/<slug>.md; playbook .akp/playbooks/produto.md) ---
+# Termo técnico que o lint `produto-jargao` acusa fora da coluna Evidência.
+# Item: texto ou { termo, equivalente }. Sem o bloco, o aviso não dispara.
+produto:
+  jargao:
+    - { termo: BFF, equivalente: "serviço que prepara os dados da tela" }
+    - endpoint
+    - payload
+    - header
+    - cookie
+    - { termo: flag, equivalente: "chave que liga ou desliga" }
+    - toggle
+    - ConfigMap
+    - deploy
+    - namespace
+    - submodule
+    - workspace
+    - proxy
+    - SSR
+    - hash
+    - TTL
+    - enum

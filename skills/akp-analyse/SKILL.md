@@ -44,6 +44,11 @@ Sua missão é mapear o sistema o suficiente para qualquer engenheiro entender
 
 Aja como quem assume um legado — com evidência, sem romance.
 
+**Segunda passada: tradutor de produto (passo 9b).** Depois da ficha, você lê
+a análise já pronta e escreve para quem não programa: o que o serviço faz,
+para quem e com quais regras. Não abre código novo; faltou fato → volte e
+corrija a análise.
+
 ## Mapa sob demanda (quando rodar)
 
 O corpus cresce pelo trabalho, não em lote. Nenhuma análise roda sozinha.
@@ -64,6 +69,10 @@ Esta seção é a fonte da regra; papéis e fluxos só apontam para ela.
   `build_view`. Formato:
   - `## Abertos`: `| Item | Tipo | Camada | Evidência | Quem | Data |`
   - `## Fechados`: `| Item | Card | Data |` (o item sai de Abertos e vem para cá)
+  - Tipo `produto`: serviço **com** análise e **sem** arquivo de produto
+    (`docs/produto/<slug>.md`). Evidência = `lint: produto-sem-arquivo`.
+    Fecha quando o passo 9b grava o arquivo. Nada é gerado em lote: entra
+    pelo mesmo gatilho acima.
 - **Fora de card:** `bug-hunter` e `devops` só acrescentam uma linha em
   Abertos, com a evidência; o `bug-hunter` pode rodar esta skill em modo
   `dry-run` (sem gravar no corpus) quando a investigação precisar. O
@@ -85,8 +94,11 @@ Um artefato, um template:
 | Artefato | Path | Template |
 |---|---|---|
 | Análise completa | `{knowledge}/analyses/<app>.md` | **packs ativos** → `python3 {engine_root}/skills/akp-analyse/scripts/render.py --skill analyse --context {context_root}` (template desta skill + `report-section.md`); senão playbook `report-template.md`; senão [report-template.md](report-template.md) |
+| Arquivo de produto (1 por serviço) | `{knowledge}/../produto/<slug>.md` (`docs/produto/` no default) | `python3 {engine_root}/skills/akp-analyse/scripts/render.py --skill produto --context {context_root}` ([produto-template.md](produto-template.md)) |
 
 `knowledge` = `{context_root}/{paths.knowledge}` (default `docs/architecture`).
+O arquivo de produto fica na pasta irmã de `knowledge` (`produto/`), onde o
+`validate_knowledge` e o `build_graph` o procuram.
 
 - Entendimento **completo** (todas as seções do template que tiverem evidência).
 - Sem evidência → omitir ou `Não encontrado.` — **proibido** inventar auth/cache/CORS/Circuit Breaker só porque o capítulo existe.
@@ -158,6 +170,7 @@ Playbooks (opt-in, todos relativos a `{context_root}/.akp/playbooks/`):
 | `errors-mapping.md` | Códigos de erro de domínio → glossary |
 | `evidence.md` | Confiança / tipos de afirmação |
 | `report-template.md` | Fallback se **não** houver packs; com packs, **não** substitui o `render.py` |
+| `produto.md` | Como traduzir a análise no passo 9b (o que é regra, o que é dúvida, linguagem, glossário de jargão) |
 
 Ausente = desligado. Não executar passo de empresa que não está no playbook.
 
@@ -294,6 +307,11 @@ de fechar o STACK.
          reanálise" (antes, agora com arquivo:linha @ commit, `pendente`).
          Não apagar o apêndice antigo: marcar `conferido` o que o humano já
          confirmou.
+         Arquivo de produto (se existir): linha `Confirmado`/`Corrigido` nunca
+         é reescrita; o que mudou ou sumiu no código vira linha `pendente` em
+         `## Divergências da reanálise` (ID da regra). Linha `Inferido` pode
+         ser reescrita; se a regra sumiu, fica `Obsoleta`. Nunca apagar linha
+         nem renumerar ID.
 - [ ] 9. Knowledge write (akp-knowledge — pular se modo `dry-run`): `services/` (1 ficha por app com runtime), `topics/`, `databases/` (com tabelas/collections), `integrations/`;
          arestas só em `edges.yaml` (serviços ↔ serviços, auth, bancos, tópicos, integrações); seguir restrições do playbook (stack vs grafo)
          Se estrutura mudou:
@@ -308,6 +326,20 @@ de fechar o STACK.
          validate emite WARN (exit 0) se `services/` sem `kind` **ou** serviço
          K8s sem `deploy_namespace` — preencher no analyse novo; não é falha
          de catálogo.
+- [ ] 9b. PRODUTO (pular se modo `dry-run`): gerar ou atualizar
+         `{knowledge}/../produto/<slug>.md` (1 por serviço com ficha) a partir
+         da **análise já escrita**, pelo template de produto (tabela
+         "Relatório") e pelo playbook `produto.md` do contexto, se existir.
+         Não abrir código novo: faltou fato → corrigir a análise antes.
+         `domain` = o da ficha. Toda regra nova entra `Inferido`, com evidência
+         (`arquivo:linha`, `arquivo:função` ou `analysis:<app>#<seção>`);
+         `validado_por`/`validado_em` ficam vazios. Arquivo existente: seguir
+         a regra de reanálise do 8d. Depois:
+         python3 {engine_root}/skills/akp-knowledge/scripts/validate_knowledge.py \
+           --context {context_root} --forbid-related &&
+         python3 {engine_root}/skills/akp-knowledge/scripts/lint_knowledge.py \
+           --context {context_root} --app <app>
+         Erro `produto-*` bloqueia; aviso não bloqueia (citar na Saída).
 - [ ] 10. Resposta no formato "Saída" (incluir diagrama textual enxuto de fluxo quando ajudar a visualizar)
 ```
 
@@ -404,6 +436,7 @@ Lacunas críticas: <lista ou "nenhuma">
 - queues/integrations/databases: <resumo>
 - enums/: <hub criado|enriquecido|n/a>
 - errors/: <lista | n/a>
+- produto/<slug>.md: <criado|atualizado|n/a> (N regras, M dúvidas, tudo Inferido; divergências pendentes: K)
 - Lacunas abertas: <lista>
 ```
 
@@ -448,3 +481,10 @@ No chat: resumo + mapa. Não colar o arquivo inteiro salvo pedido.
 - Deixar lacuna de borda/proxy/HTTP se o retrieve ou o analyse do vizinho
   já cobre o fato.
 - Sinônimo de `kind` (`edge`, `gateway`, `front`). O canvas só honra o enum.
+- Arquivo de produto que copia o §1 da análise sem traduzir para quem não
+  programa (nome de classe, rota, fila no lugar do comportamento).
+- Regra de produto sem evidência.
+- Regra que explica a intenção ("para evitar fraude") em vez do comportamento
+  observado ("pedido acima de X fica em análise").
+- Marcar `Confirmado`/`Corrigido` ou preencher `validado_por`/`validado_em`:
+  só pessoa de produto valida.

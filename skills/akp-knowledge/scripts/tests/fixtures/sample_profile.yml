@@ -6,3 +6,7 @@ paths:
 git:
   delivery_comment:
     enabled: false
+produto:
+  jargao:
+    - BFF
+    - { termo: endpoint, equivalente: "endereço do serviço" }

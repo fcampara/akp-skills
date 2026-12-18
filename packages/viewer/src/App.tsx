@@ -21,6 +21,7 @@ import { loadCorpusSearch, type CorpusSearch, type SearchHit } from './data/sear
 import {
   DEFAULT_MODO,
   parseViewState,
+  selecionarNo,
   selectionNeedsCompleta,
   serializeViewState,
   trocarVisao,
@@ -228,18 +229,18 @@ function ViewerApp() {
     (id: string, extra: Partial<ViewState> = {}, push = false) => {
       const node = nodesById.get(id)
       if (!node) return
-      setVs((s) => {
-        const types = s.types.has(node.type) || !URL_DEFAULTS.validTypes.has(node.type) ? s.types : new Set([...s.types, node.type])
-        const inFocus = s.focus && ego?.nodes.some((n) => n.id === id)
-        const focus = s.focus && !inFocus ? null : s.focus
-        // Fora do view.json (ex.: lib, conceito) só a visão completa desenha o nó.
-        const modo: ViewModo = selectionNeedsCompleta({ sel: id, focus, modo: s.modo }, loadedViewIds)
-          ? 'completa'
-          : s.modo
-        // Outro nó: a aba volta ao padrão dele (o `extra` ainda pode fixar uma). Vindo do Produto
-        // (lista do domínio, busca), `trocarVisao` solta o domínio, que é o filtro da busca.
-        return { ...s, aba: null, ...extra, types, sel: id, focus, modo, ...trocarVisao(s, 'grafo') }
-      })
+      setVs((s) =>
+        selecionarNo(
+          s,
+          node,
+          {
+            validTypes: URL_DEFAULTS.validTypes,
+            noFoco: !!s.focus && !!ego?.nodes.some((n) => n.id === id),
+            viewIds: loadedViewIds,
+          },
+          extra,
+        ),
+      )
       if (push) pushNext.current = true
     },
     [nodesById, ego, loadedViewIds],

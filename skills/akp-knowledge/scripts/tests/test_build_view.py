@@ -120,13 +120,16 @@ def _nodes(view: dict) -> dict[str, dict]:
 
 
 def test_top_level_contract(view):
-    assert list(view) == ["schema_version", "generated_at", "nodes", "edges", "domains", "libs", "stats", "avisos"]
+    assert list(view) == [
+        "schema_version", "generated_at", "nodes", "edges", "domains", "dominios", "libs", "stats", "avisos",
+    ]
     assert view["schema_version"] == 1 and view["generated_at"] == GEN
     row = _nodes(view)["svc:api-orders"]
     assert list(row) == [
         "id", "label", "full", "kind", "camada", "camada_fonte", "classe", "classe_fonte",
-        "dono", "domain", "status", "hidden", "source", "meta", "ficha",
+        "dono", "domain", "status", "hidden", "source", "meta", "ficha", "produto",
     ]
+    assert "produto" not in _nodes(view)["external_system:acme"]
     json.dumps(view, ensure_ascii=False)
 
 
@@ -484,3 +487,183 @@ def test_context_without_graph_block_builds_and_validates(tmp_path: Path, monkey
     nodes = json.loads((root / "graph" / "nodes.json").read_text(encoding="utf-8"))
     services = [x for x in nodes if x["type"] == "service"]
     assert services and all(x["attrs"].get("camada") and x["attrs"].get("camada_fonte") for x in services)
+
+
+# --- aba Produto (AKP-ABA-PRODUTO §3) ------------------------------------------
+
+def _prod(domain: str | None = "shop", validacao: str = "inferido", regras: int = 2, confirmadas: int = 0,
+          duvidas: int = 1, divergencias: int = 0, slug: str = "api-orders") -> dict:
+    return {"source": f"docs/produto/{slug}.md", "domain": domain, "validacao": validacao, "regras": regras,
+            "confirmadas": confirmadas, "duvidas": duvidas, "divergencias": divergencias}
+
+
+def _view_with(produtos: dict | None, extra_nodes: list[dict] | None = None) -> dict:
+    nodes, edges = fixture()
+    return bv.build_view(nodes + (extra_nodes or []), edges, PROFILE, generated_at=GEN, produtos=produtos)
+
+
+def test_service_row_gets_produto_or_null():
+    rows = _nodes(_view_with({"api-orders": _prod(), "legacy-crm": _prod(slug="legacy-crm")}))
+    assert rows["svc:api-orders"]["produto"] == {
+        "source": "docs/produto/api-orders.md", "validacao": "inferido",
+        "regras": 2, "confirmadas": 0, "duvidas": 1, "divergencias": 0,
+    }
+    assert rows["svc:fe-shop"]["produto"] is None
+    # externo `interno` vira kind service, mas não é `svc:` e não tem arquivo de produto
+    assert rows["external_system:legacy-crm"]["kind"] == "service"
+    assert rows["external_system:legacy-crm"]["produto"] is None
+
+
+def test_without_produtos_every_service_is_null_and_domains_untouched(view):
+    rows = [r for r in view["nodes"] if r["kind"] == "service"]
+    assert rows and all(r["produto"] is None for r in rows)
+    assert view["domains"] == ["shop"]  # `domains` continua a lista simples (modo "Por domínio")
+    assert view["stats"]["produto"]["com_produto"] == 0
+
+
+def test_dominios_block():
+    extra = [
+        {"id": "domain:shop", "type": "domain", "label": "shop", "domain": "shop",
+         "source": "docs/domains/shop/README.md", "tags": [], "attrs": {}},
+        {"id": "domain:solo", "type": "domain", "label": "solo", "domain": "solo",
+         "source": "docs/domains/solo/README.md", "tags": [], "attrs": {}},
+        {"id": "domain:vazio", "type": "domain", "label": "vazio", "domain": "vazio",
+         "source": "docs/domains/vazio/", "tags": [], "attrs": {}},
+        {"id": "concept:Zeta", "type": "concept", "label": "Zeta", "domain": "shop",
+         "source": "docs/domains/shop/concepts/zeta.md", "tags": [], "attrs": {}},
+        {"id": "concept:Orfao", "type": "concept", "label": "Orfao", "domain": "vazio",
+         "source": "docs/domains/vazio/concepts/orfao.md", "tags": [], "attrs": {}},
+    ]
+    nodes_view = _view_with({"api-orders": _prod(), "core-pay": _prod(domain="pay", slug="core-pay", regras=3)}, extra)
+    dom = {d["id"]: d for d in nodes_view["dominios"]}
+    # só domínio com serviço ou README: `vazio` (só conceito, sem README) fica fora; `solo` (só README) entra
+    assert list(dom) == ["shop", "solo"]  # `pay` só existia no arquivo de produto
+    assert dom["shop"]["readme"] == "docs/domains/shop/README.md"
+    assert dom["solo"] == {"id": "solo", "readme": "docs/domains/solo/README.md", "conceitos": [], "servicos": []}
+    assert dom["shop"]["conceitos"] == ["concept:OrderStatus", "concept:Zeta"]
+    # domain da ficha vence o do arquivo de produto (CONTRATO §3, adendo 18/12)
+    shop = {s["slug"]: s for s in dom["shop"]["servicos"]}
+    assert shop["core-pay"]["produto"] is True and shop["core-pay"]["regras"] == 3
+    assert list(shop) == sorted(shop)
+    assert shop["api-orders"] == {"slug": "api-orders", "produto": True, "validacao": "inferido",
+                                  "regras": 2, "confirmadas": 0, "duvidas": 1}
+    assert shop["fe-shop"] == {"slug": "fe-shop", "produto": False, "validacao": None,
+                               "regras": 0, "confirmadas": 0, "duvidas": 0}
+    assert all(not s["slug"].startswith("external_system") for d in dom.values() for s in d["servicos"])
+    assert list(dom["shop"]) == ["id", "readme", "conceitos", "servicos"]
+    assert nodes_view["domains"] == ["shop"]
+
+
+def test_dominio_readme_needs_canonical_path_and_skips_sem_dominio():
+    nodes, edges = fixture()
+    nodes = [dict(x, domain=None) if x["id"] == "svc:fe-shop" else x for x in nodes]
+    view = bv.build_view(nodes, edges, PROFILE, generated_at=GEN)
+    assert "sem-dominio" not in [d["id"] for d in view["dominios"]]
+    assert all(d["readme"] is None for d in view["dominios"])  # domain:shop aponta para docs/architecture/shop.md
+
+
+def test_stats_produto():
+    s = _view_with({
+        "api-orders": _prod(validacao="validado", regras=4, confirmadas=4, duvidas=0),
+        "core-pay": _prod(slug="core-pay", validacao="parcial", regras=3, confirmadas=1, duvidas=2),
+        "fe-shop": _prod(slug="fe-shop"),
+        "nao-existe": _prod(slug="nao-existe", regras=9),
+    })["stats"]
+    servicos = sum(1 for r in _view_with(None)["nodes"] if r["kind"] == "service" and r["id"].startswith("svc:"))
+    # 3 produtos, 1 validado: `==` e `!=` dariam números diferentes
+    assert s["produto"] == {"servicos": servicos, "com_produto": 3, "validados": 1,
+                            "regras": 9, "confirmadas": 5, "duvidas": 3}
+
+
+def test_dominio_readme_of_stub_node_is_null():
+    stub = {"id": "domain:shop", "type": "domain", "label": "shop", "domain": "shop",
+            "source": "docs/domains/shop/README.md", "tags": [], "attrs": {"stub": True}}
+    dom = {d["id"]: d for d in _view_with(None, [stub])["dominios"]}
+    assert dom["shop"]["readme"] is None
+
+
+def _mini(tmp_path: Path) -> tuple[Path, Path]:
+    root = tmp_path / "ctx"
+    shutil.copytree(Path(__file__).parent / "fixtures" / "mini_docs", root / "docs")
+    return root, root / "docs" / "architecture"
+
+
+def test_produto_entries_skips_too_big_and_keeps_missing_domain_as_none(tmp_path: Path, monkeypatch):
+    import produto_doc as pd
+
+    root, arch = _mini(tmp_path)
+    alpha = root / "docs" / "produto" / "alpha.md"
+    sem_dominio = alpha.read_text(encoding="utf-8").replace("domain: platform\n", "", 1)
+    (root / "docs" / "produto" / "beta.md").write_text(sem_dominio, encoding="utf-8")
+    entries = bv.produto_entries(arch, root)
+    assert entries["beta"]["domain"] is None and entries["alpha"]["domain"] == "platform"
+    monkeypatch.setattr(pd, "MAX_PRODUTO_CHARS", len(alpha.read_text(encoding="utf-8")) - 1)
+    assert "alpha" not in bv.produto_entries(arch, root)
+
+
+def test_build_graph_survives_unreadable_or_secret_produto(tmp_path: Path, monkeypatch):
+    import uuid
+
+    import build_graph as bg
+
+    root, _ = _mini(tmp_path)
+    produto = root / "docs" / "produto"
+    texto = (produto / "alpha.md").read_text(encoding="utf-8")
+    (produto / "ansi.md").write_bytes(texto.replace("alpha", "ansi").encode("cp1252", errors="replace"))
+    (produto / "utf16.md").write_bytes(texto.replace("alpha", "utf16").encode("utf-16"))
+    valor = uuid.uuid4().hex
+    (produto / "vaza.md").write_text(texto.replace("alpha", "vaza") + f"\nacesso: tok" + f"en={valor}\n",
+                                     encoding="utf-8")
+    assert {"ansi", "utf16"}.isdisjoint(bv.produto_entries(root / "docs" / "architecture", root))
+    monkeypatch.setattr(sys, "argv", ["build_graph.py", "--context", str(root)])
+    assert bg.main() == 0
+    graph = root / "graph"
+    view = json.loads((graph / "view.json").read_text(encoding="utf-8"))
+    assert (graph / "metadata.json").is_file()
+    assert _nodes(view)["svc:alpha"]["produto"] is not None
+    index_text = (graph / "search-index.json").read_text(encoding="utf-8")
+    assert valor not in index_text
+    paths = {Path(c["path"]).name for c in json.loads(index_text)["chunks"]}
+    assert "alpha.md" in paths and not paths & {"ansi.md", "utf16.md", "vaza.md"}
+
+
+def test_produto_view_is_pure_and_deterministic():
+    nodes, edges = fixture()
+    produtos = {"api-orders": _prod(), "core-pay": _prod(slug="core-pay", domain=None)}
+    before = copy.deepcopy((nodes, edges, produtos))
+    first = bv.build_view(nodes, edges, PROFILE, generated_at=GEN, produtos=produtos)
+    assert (nodes, edges, produtos) == before
+    again = bv.build_view(list(reversed(nodes)), list(reversed(edges)), PROFILE, generated_at=GEN,
+                          produtos=dict(reversed(list(produtos.items()))))
+    assert json.dumps(first["dominios"], sort_keys=False) == json.dumps(again["dominios"], sort_keys=False)
+    assert first["stats"]["produto"] == again["stats"]["produto"]
+    assert {r["id"]: r.get("produto") for r in first["nodes"]} == {r["id"]: r.get("produto") for r in again["nodes"]}
+    # domain None no produto: vale o da ficha
+    assert "core-pay" in [s["slug"] for d in first["dominios"] if d["id"] == "shop" for s in d["servicos"]]
+
+
+def test_build_graph_writes_produto_from_disk(tmp_path: Path, monkeypatch):
+    import build_graph as bg
+
+    root = tmp_path / "ctx"
+    shutil.copytree(Path(__file__).parent / "fixtures" / "mini_docs", root / "docs")
+    monkeypatch.setattr(sys, "argv", ["build_graph.py", "--context", str(root)])
+    assert bg.main() == 0
+    first = (root / "graph" / "view.json").read_text(encoding="utf-8")
+    view = json.loads(first)
+    alpha = _nodes(view)["svc:alpha"]["produto"]
+    assert alpha == {"source": "docs/produto/alpha.md", "validacao": "inferido",
+                     "regras": 2, "confirmadas": 0, "duvidas": 1, "divergencias": 0}
+    platform = next(d for d in view["dominios"] if d["id"] == "platform")
+    assert {"slug": "alpha", "produto": True, "validacao": "inferido",
+            "regras": 2, "confirmadas": 0, "duvidas": 1} in platform["servicos"]
+    assert view["stats"]["produto"]["com_produto"] == 1
+    assert not any(r["id"].startswith("product:") for r in view["nodes"])
+    # determinismo: mesma entrada → mesmo view.json (fora o carimbo de hora)
+    assert bg.main() == 0
+    strip = lambda t: {k: v for k, v in json.loads(t).items() if k != "generated_at"}  # noqa: E731
+    assert strip(first) == strip((root / "graph" / "view.json").read_text(encoding="utf-8"))
+    index = json.loads((root / "graph" / "search-index.json").read_text(encoding="utf-8"))
+    chunks = [c for c in index["chunks"] if c["id"] == "product:alpha"]
+    assert chunks and {c["type"] for c in chunks} == {"product"}
+    assert {Path(c["path"]).as_posix() for c in chunks} == {"docs/produto/alpha.md"}  # separador do SO (igual aos outros chunks)

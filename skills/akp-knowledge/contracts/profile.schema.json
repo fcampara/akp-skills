@@ -394,6 +394,31 @@
         }
       }
     },
+    "produto": {
+      "type": "object",
+      "description": "Arquivo de produto (docs/produto/<slug>.md, type: product): listas usadas pelo lint.",
+      "additionalProperties": false,
+      "properties": {
+        "jargao": {
+          "type": "array",
+          "description": "Termos técnicos que não podem aparecer no texto para leitor de negócio (fora da coluna Evidência); lint `produto-jargao`. Sem o bloco, o aviso não dispara. Match sem diferenciar maiúsculas, palavra inteira, plural com 's'.",
+          "items": {
+            "oneOf": [
+              { "type": "string", "minLength": 1 },
+              {
+                "type": "object",
+                "required": ["termo"],
+                "additionalProperties": false,
+                "properties": {
+                  "termo": { "type": "string", "minLength": 1 },
+                  "equivalente": { "type": "string", "minLength": 1, "description": "Troca sugerida em português simples" }
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
     "stacks": {
       "type": "object",
       "description": "Opcional. Famílias de repos com a mesma stack -> guia curto de decisões do local (modelo em templates/stack.md). Sem stacks, nenhum papel lê guia.",

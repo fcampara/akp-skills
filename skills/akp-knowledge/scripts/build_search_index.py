@@ -7,7 +7,10 @@ Fora do índice, de propósito:
 - documento sem `id` no frontmatter fora de `docs/domains/` (ex.: post-mortems sem frontmatter);
 - `README.md`, `_index.md` e arquivos que começam com `_`;
 - frontmatter YAML inválido (o lint marca `invalid_frontmatter`);
-- pastas fora de `_iter_targets()` e dos padrões de `docs/domains/`.
+- pastas fora de `_iter_targets()`, de `docs/produto/` e dos padrões de `docs/domains/`.
+
+`docs/produto/<slug>.md` entra com `type: product` (filtro `--type product` do retrieve),
+menos o que o validate barra sem ler valor: arquivo não UTF-8, acima do teto ou com segredo.
 """
 
 from __future__ import annotations
@@ -27,6 +30,7 @@ from context_root import (
     bind_context_root,
     graph_dir,
 )
+from produto_doc import NOT_UTF8, iter_products, parse, secret_lines
 from retrieval_common import (
     coerce_string_list,
     fingerprint_files,
@@ -113,6 +117,17 @@ def _md_files(folder: Path, recursive: bool) -> list[Path]:
     return files
 
 
+def _indexable_products() -> list[Path]:
+    """`docs/produto/<slug>.md` com o mesmo teto do validate; ilegível ou com segredo fica fora."""
+    out = []
+    for path in iter_products(ARCH):
+        doc = parse(path)
+        if doc.too_big or doc.fm_error == NOT_UTF8 or secret_lines(doc):
+            continue  # o validate reporta (produto-bloco-faltando / produto-segredo)
+        out.append(path)
+    return out
+
+
 def iter_source_files() -> list[Path]:
     files: set[Path] = set()
     for folder, recursive in _iter_targets():
@@ -120,6 +135,7 @@ def iter_source_files() -> list[Path]:
     for path in ARCH.glob("*.md"):
         if not path.name.startswith("_"):
             files.add(path)
+    files.update(_indexable_products())
     if DOMAINS.is_dir():
         files.update(DOMAINS.glob("**/README.md"))
         files.update(DOMAINS.glob("**/concepts/**/*.md"))

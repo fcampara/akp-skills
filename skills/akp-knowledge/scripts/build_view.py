@@ -11,6 +11,11 @@ Regras genéricas do motor. Listas de um cliente ficam no contexto:
 `team.repo_ownership` (dono). Contrato: `view.json` v1 (spec 2026-12-18
 "AKP grafo por camadas").
 
+Aba Produto (contrato AKP-ABA-PRODUTO §3): nó `kind: service` ganha `produto`
+(resumo de `docs/produto/<slug>.md` ou `null`), o bloco `dominios` fica ao lado
+de `domains` (intocado) e `stats.produto` soma as contagens. Os resumos chegam
+prontos em `produtos=` (`produto_entries()` lê os arquivos com `produto_doc`).
+
 `build_view()` é pura: não lê disco nem altera os dicts recebidos.
 `annotate_nodes()` é o passo do `build_graph.py` que grava `camada`,
 `camada_fonte`, `dono`, `classe` e `classe_fonte` nos `attrs` de `nodes.json`.
@@ -21,6 +26,7 @@ import fnmatch
 import re
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Iterable
 
 SCHEMA_VERSION = 1
@@ -51,6 +57,8 @@ KIND_CAMADA = {
 }
 CLASSES = frozenset({"terceiro", "interno", "plataforma"})
 DEPOIS_TIPOS = ("service", "service-sem-analise", "terceiro", "plataforma", "banco", "api", "topico")
+PRODUTO_CAMPOS = ("source", "validacao", "regras", "confirmadas", "duvidas", "divergencias")
+CONTAGENS = ("regras", "confirmadas", "duvidas")
 
 META_ORDER = (
     "Camada", "Dono", "Stack", "Repo", "Onde roda", "Namespace", "Ambiente",
@@ -367,7 +375,9 @@ def build_view(
     profile: dict | None,
     *,
     generated_at: str | None = None,
+    produtos: dict[str, dict] | None = None,
 ) -> dict:
+    """`produtos`: slug → resumo do arquivo de produto (`produto_entries`)."""
     d = derive(nodes, edges, profile)
     by, elist, ty = d["by"], d["edges"], d["ty"]
     classe, camada, dono = d["classe"], d["camada"], d["dono"]
@@ -514,6 +524,8 @@ def build_view(
     for nid, row in vis.items():
         items = ficha.get(nid, {})
         row["ficha"] = {k: list(items[k]) for k in FICHA_ORDER if items.get(k)}
+        if row["kind"] == "service":
+            row["produto"] = _produto_row(nid, produtos)
 
     # arestas de fluxo
     seen: set[tuple[str, str]] = set()
@@ -544,10 +556,83 @@ def build_view(
         "nodes": list(vis.values()),
         "edges": out_edges,
         "domains": sorted({r["domain"] for r in vis.values()} - {"sem-dominio"}),
+        "dominios": _dominios(by, vis, produtos),
         "libs": libs,
         "stats": _stats(by, vis, out_edges, excecoes_grau(profile)),
         "avisos": _avisos(d),
     }
+
+
+def produto_entries(arch: Path, root: Path) -> dict[str, dict]:
+    """slug → resumo para `build_view(produtos=...)` (lê disco; `build_view` segue pura).
+
+    Usa `produto_doc` (mesmo parser e teto de arquivos do validate). Arquivo grande
+    demais ou não UTF-8 fica de fora (o validate já dá erro). `domain` vem do frontmatter do
+    produto (None se faltar); só informativo: o agrupamento usa o da ficha.
+    """
+    from produto_doc import NOT_UTF8, iter_products, parse, summary
+
+    out: dict[str, dict] = {}
+    for path in iter_products(arch):
+        doc = parse(path)
+        if doc.too_big or doc.fm_error == NOT_UTF8:
+            continue
+        dom = doc.fm_str("domain") if doc.fm else ""
+        try:
+            source = path.resolve().relative_to(root.resolve()).as_posix()
+        except ValueError:
+            source = path.as_posix()
+        out[doc.slug] = {"source": source, "domain": dom or None, **summary(doc)}
+    return out
+
+
+def _produto_row(nid: str, produtos: dict[str, dict] | None) -> dict | None:
+    """Resumo do produto de um nó `svc:<slug>`; outros ids (externo interno) não têm arquivo."""
+    if not nid.startswith("svc:"):
+        return None
+    entry = (produtos or {}).get(_bare(nid))
+    return {k: entry[k] for k in PRODUTO_CAMPOS} if entry else None
+
+
+def _dominios(by: dict, vis: dict, produtos: dict[str, dict] | None) -> list[dict]:
+    """Bloco `dominios`: README, conceitos e serviços de cada domínio.
+
+    Serviço = nó `svc:` visível, no `domain` da ficha (vence o do arquivo de
+    produto, CONTRATO §3). Só domínio com serviço ou README; sem `sem-dominio`.
+    """
+    readme: dict[str, str] = {}
+    conceitos: dict[str, list[str]] = defaultdict(list)
+    for nid, node in by.items():
+        dom = str(node.get("domain") or "").strip()
+        if not dom:
+            continue
+        if node.get("type") == "domain":
+            src = str(node.get("source") or "")
+            if src == f"docs/domains/{dom}/README.md" and not _attrs(node).get("stub"):
+                readme[dom] = src
+        elif node.get("type") == "concept":
+            conceitos[dom].append(nid)
+    servicos: dict[str, list[dict]] = defaultdict(list)
+    for nid, row in vis.items():
+        if row["kind"] != "service" or not nid.startswith("svc:"):
+            continue
+        slug = _bare(nid)
+        entry = (produtos or {}).get(slug)
+        dom = str(row["domain"])
+        item = {"slug": slug, "produto": entry is not None,
+                "validacao": entry["validacao"] if entry else None}
+        item.update({k: entry[k] if entry else 0 for k in CONTAGENS})
+        servicos[dom].append(item)
+    ids = (set(servicos) | set(readme)) - {"sem-dominio"}
+    return [
+        {
+            "id": dom,
+            "readme": readme.get(dom),
+            "conceitos": sorted(conceitos.get(dom, [])),
+            "servicos": sorted(servicos.get(dom, []), key=lambda x: x["slug"]),
+        }
+        for dom in sorted(ids)
+    ]
 
 
 def _doc_source(node: dict) -> str:
@@ -599,6 +684,13 @@ def _stats(by: dict, vis: dict, out_edges: list[dict], excecoes: list[tuple[str,
             grau[e["source"]] += 1
             grau[e["target"]] += 1
     top = min(grau.items(), key=lambda kv: (-kv[1], kv[0])) if grau else (None, 0)
+    com = [r["produto"] for r in vis.values() if r["kind"] == "service" and r["id"].startswith("svc:")]
+    produto = {
+        "servicos": len(com),
+        "com_produto": sum(1 for p in com if p),
+        "validados": sum(1 for p in com if p and p["validacao"] == "validado"),
+        **{k: sum(p[k] for p in com if p) for k in CONTAGENS},
+    }
     return {
         "antes": sum(antes.values()),
         "depois": len(vis),
@@ -613,6 +705,7 @@ def _stats(by: dict, vis: dict, out_edges: list[dict], excecoes: list[tuple[str,
             {"id": nid, "grau": grau.get(nid, 0), "motivo": motivo}
             for nid, motivo in (excecoes or []) if nid in vis
         ],
+        "produto": produto,
     }
 
 

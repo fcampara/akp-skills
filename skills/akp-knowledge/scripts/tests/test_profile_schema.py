@@ -80,3 +80,30 @@ def test_invalid_capability_level_is_rejected():
     errors = list(_validator().iter_errors(profile))
     assert errors
     assert any("mandatory" in e.message or "level" in e.message for e in errors)
+
+
+def test_template_profile_validates_with_produto_jargao():
+    template = _load_yaml(TEMPLATE_PATH)
+    assert template["produto"]["jargao"], "template traz a lista genérica de jargão"
+    errors = list(_validator().iter_errors(template))
+    assert errors == [], [e.message for e in errors]
+
+
+def test_produto_jargao_accepts_text_and_term_with_equivalent():
+    profile = _load_yaml(SAMPLE_PROFILE)
+    profile["produto"] = {"jargao": ["BFF", {"termo": "flag", "equivalente": "chave que liga ou desliga"}, {"termo": "SSR"}]}
+    assert list(_validator().iter_errors(profile)) == []
+
+
+def test_produto_jargao_rejects_invalid_items():
+    validator = _validator()
+    base = _load_yaml(SAMPLE_PROFILE)
+    for bad in (
+        {"jargao": [""]},
+        {"jargao": [{"equivalente": "sem termo"}]},
+        {"jargao": [{"termo": "BFF", "outro": "x"}]},
+        {"jargao": "BFF"},
+        {"lista": ["BFF"]},
+    ):
+        profile = dict(base, produto=bad)
+        assert list(validator.iter_errors(profile)), bad

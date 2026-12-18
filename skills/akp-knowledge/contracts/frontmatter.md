@@ -34,7 +34,66 @@ Ver schema [`sdg.schema.json`](sdg.schema.json) e regras de `rel` abaixo.
 
 ## Tipos (`type`)
 
-`concept` · `service` · `library` · `api` · `event` · `topic` · `subscription` · `database` · `domain` · `participant` · `external_system` · `adr` · `document` · `activity` · `layout`
+`concept` · `service` · `library` · `api` · `event` · `topic` · `subscription` · `database` · `domain` · `participant` · `external_system` · `adr` · `document` · `activity` · `layout` · `product`
+
+### Produto (`type: product`)
+
+Pasta: `docs/produto/<slug>.md` (irmã de `architecture/`), **um por serviço**
+(lib, banco e tópico não têm). `<slug>` = slug da ficha `services/<slug>.md`.
+Texto para quem não programa: o que o serviço entrega, quem usa, regras de
+negócio observadas no código e dúvidas para produto. Gerado pelo `akp-analyse`
+a partir da análise (tudo `Inferido`); só pessoa de produto confirma.
+**Não vira nó** do grafo (`build_graph.py` ignora `type: product`, mesmo com
+`sdg_include: true`); relação nenhuma no frontmatter — a ficha é achada por `service:`.
+
+| Campo | Tipo | Descrição |
+|-------|------|-----------|
+| `id` | string | `product:<slug>` (mesmo slug do arquivo e da ficha) |
+| `type` | string | `product` |
+| `service` | string | `svc:<slug>` da ficha (ponteiro de leitura, não aresta) |
+| `domain` | string | Domínio do serviço (agrupa a visão por domínio) |
+| `label` | string | `"<slug>: produto"` |
+| `status` | string | `active` · `deprecated` · `draft` |
+| `confidence` | string | `inferred` · `validated` (`validated` só com Estado `validado` e `validado_por`) |
+| `generated_by` | string | `akp-analyse` |
+| `fonte_analise` | string | `analysis:<app>` — análise de origem |
+| `analyzed_commit` | string | Commit da análise de origem (lint `produto-defasado` compara) |
+| `analyzed_ref` | string | Branch da análise de origem |
+| `updated` | date | AAAA-MM-DD |
+| `validado_por` | string | Time ou papel de produto da última rodada; `""` até alguém de produto validar |
+| `validado_em` | date \| string | AAAA-MM-DD da última rodada; `""` até validar |
+| `sdg_include` | boolean | `false` |
+
+Corpo: títulos H2 fixos, nesta ordem (achados pelo título, não pela posição):
+`## O que é`, `## Quem usa`, `## O que atende`, `## Regras de negócio`,
+`## O que não faz`, `## Dúvidas para produto`, `## Validação`. Opcional
+`## Divergências da reanálise` entre Dúvidas e Validação (tabela com última
+coluna `pendente` ou `resolvida`).
+
+- Regras: `| ID | Regra | Evidência | Confiança | Validação |`; ID `R<slug-curto>-NN`
+  (ex.: `RSHOP-01`, estável, não renumera); Evidência `arquivo:linha`,
+  `arquivo:função` ou `analysis:<app>#<seção>`; Confiança 🟢/🟡/🔴; Validação
+  `Inferido` · `Confirmado` · `Corrigido` · `Obsoleta`.
+- Dúvidas: `| ID | Pergunta | Por que importa | Origem |`; ID `D<slug-curto>-NN`.
+- Bloco Validação: linhas `Estado: inferido|parcial|validado`, `Validado por:`,
+  `Validado em:`, `Comentários:` (opcional). Estado derivado das linhas:
+  `inferido` (0 Confirmado/Corrigido), `parcial` (≥1 e < total), `validado`
+  (todas Confirmado/Corrigido/Obsoleta e `validado_por` preenchido).
+- Checagem: `validate_knowledge.py` (erros `produto-*`) e `lint_knowledge.py`
+  (avisos `produto-*`, info `produto-sem-arquivo`, métricas `produto_*`).
+  - Erros: `produto-bloco-faltando` (frontmatter, bloco ausente, fora de ordem
+    ou repetido, tabela fora do molde; também arquivo acima de 300 000
+    caracteres, tabela acima de 500 linhas, mais de 2000 arquivos e arquivo que
+    não é UTF-8), `produto-sem-ficha`, `produto-regra-sem-evidencia`,
+    `produto-id-duplicado`, `produto-validacao-invalida`,
+    `produto-validado-sem-quem`, `produto-confianca-incoerente` (Confirmado com
+    🔴; `confidence: validated` sem estado validado ou sem `validado_por`;
+    `Estado: validado` digitado com linhas que não fecham), `produto-segredo`
+    (só arquivo:linha; nenhuma mensagem `produto-*` imprime o valor).
+  - Avisos: `produto-jargao`, `produto-defasado`, `produto-divergencia-pendente`,
+    `produto-regra-repetida`, `produto-confianca-sobe`.
+  Template `skills/akp-analyse/produto-template.md`; regras de escrita no
+  playbook `.akp/playbooks/produto.md`.
 
 ### APIs HTTP (`type: api`)
 
@@ -111,6 +170,19 @@ quando o dono já tem dono→Y com o mesmo `rel` (a cópia vem do lift da fachad
 Nó central confirmado por evidência entra em `profile.yml` →
 `graph.excecoes_grau: [{id, motivo}]` e sai em `view.json` →
 `stats.excecoes_a6` com o grau medido.
+
+Produto no `view.json` (lido de `docs/produto/`, sem mudar `schema_version`):
+- `nodes[].produto` (só nós `svc:<slug>`): `{source, validacao, regras,
+  confirmadas, duvidas, divergencias}` ou `null` sem arquivo. Arquivo acima do
+  teto ou não UTF-8 fica `null` (o validate dá o erro).
+- `dominios`: `[{id, readme, conceitos, servicos}]`, ao lado de `domains` (que
+  segue a lista simples). `readme` só com `docs/domains/<id>/README.md` de nó
+  não stub; `servicos` = `{slug, produto, validacao, regras, confirmadas,
+  duvidas}`. Vale o `domain` da ficha (o do arquivo de produto não muda o grupo).
+- `stats.produto`: `{servicos, com_produto, validados, regras, confirmadas,
+  duvidas}`.
+- Índice de busca: produto entra como `type: product`, menos arquivo acima do
+  teto, não UTF-8 ou com `produto-segredo`.
 
 ### Família / variante (monorepo multi-deploy)
 

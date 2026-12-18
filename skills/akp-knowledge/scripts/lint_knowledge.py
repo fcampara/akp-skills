@@ -11,7 +11,10 @@ Para cada `analyses/<app>.md`:
 - links markdown relativos quebrados (corpus inteiro);
 - frontmatter que o parser YAML recusa (`invalid_frontmatter`, corpus inteiro);
 - avisos da visão por camadas lidos de `graph/view.json` (`camada-por-regra`,
-  `dono-ausente`, `externo-duplicado-de-servico`, `classe-por-regra`).
+  `dono-ausente`, `externo-duplicado-de-servico`, `classe-por-regra`);
+- arquivos de produto `docs/produto/<slug>.md` (`produto-jargao`,
+  `produto-defasado`, `produto-divergencia-pendente`, `produto-regra-repetida`,
+  `produto-confianca-sobe`; info `produto-sem-arquivo`) e métricas `produto_*`.
 
 `--write` grava o resultado em `graph/lint.json` (lido pelo viewer); com
 `--app`, atualiza só aquela análise no arquivo existente.
@@ -34,7 +37,8 @@ from pathlib import Path
 
 import yaml
 
-from context_root import ContextRootError, architecture_dir, bind_context_root, graph_dir, repos_root
+from context_root import ContextRootError, architecture_dir, bind_context_root, graph_dir, load_profile, repos_root
+from produto_doc import MAX_PRODUTO_CHARS, ProductDoc, confianca_of, iter_products, parse, redact, summary
 from sdg_catalog import _load_frontmatter  # noqa: SLF001 — mesmo parser das fichas
 from sdg_catalog import iter_md_files
 
@@ -318,6 +322,220 @@ def view_findings(root: Path) -> list[Finding]:
     return list(by_path.values())
 
 
+# --- arquivo de produto (docs/produto/<slug>.md) -------------------------------
+
+PRODUTO_TEXTO = ("O que é", "Quem usa", "O que atende", "O que não faz")  # + coluna Regra
+SEM_ARQUIVO = "produto-sem-arquivo"
+MAX_JARGAO = 500  # termos de `produto.jargao` lidos do profile (entrada externa)
+ANALYSIS_ANCHOR = re.compile(r"analysis:([\w.-]+)#([^\s`|),;]+)")
+
+
+def jargon_terms(profile: dict) -> list[tuple[str, str]]:
+    """`produto.jargao` do profile: item texto ou `{termo, equivalente}`."""
+    raw = ((profile.get("produto") or {}) if isinstance(profile.get("produto"), dict) else {}).get("jargao")
+    out: list[tuple[str, str]] = []
+    for item in raw if isinstance(raw, list) else []:
+        if isinstance(item, dict):
+            term, equiv = str(item.get("termo") or "").strip(), str(item.get("equivalente") or "").strip()
+        else:
+            term, equiv = str(item or "").strip(), ""
+        if term:
+            out.append((term, equiv))
+    return out[: MAX_JARGAO + 1]  # +1: quem chama sabe que passou do teto
+
+
+def _term_pattern(term: str) -> re.Pattern:
+    body = r"\s+".join(re.escape(part) for part in term.split())
+    return re.compile(rf"(?<![\w-]){body}s?(?![\w-])", re.IGNORECASE)
+
+
+def _looks_separator(text: str) -> bool:
+    """Começo de `|---` / `:---` (string, sem regex com retrocesso em linha longa)."""
+    return text.lstrip().lstrip("|").lstrip().lstrip(":").startswith("---")
+
+
+def _plain_lines(doc: ProductDoc) -> list[tuple[int, str]]:
+    """Texto para leitor de negócio: 4 blocos + coluna Regra (Evidência fica de fora)."""
+    out: list[tuple[int, str]] = []
+    for title in PRODUTO_TEXTO:
+        out += [(n, t) for n, t in doc.section_lines(title) if not _looks_separator(t)]
+    out += [(r.line, r.cells.get("Regra", "")) for r in doc.rules]
+    return sorted(out)
+
+
+def normalize_rule(text: str) -> str:
+    import unicodedata
+
+    plain = unicodedata.normalize("NFKD", text.lower())
+    plain = "".join(c for c in plain if not unicodedata.combining(c))
+    plain = re.sub(r"[^\w\s]", " ", plain)
+    return re.sub(r"\s+", " ", plain).strip()
+
+
+def _heading_slug(text: str) -> str:
+    return re.sub(r"[^\w-]", "", re.sub(r"\s+", "-", text.strip().lower()))
+
+
+def _analysis_section(analysis_text: str, anchor: str) -> str | None:
+    """Trecho da análise cujo título bate com a âncora (slug ou número `7`/`7.5`)."""
+    lines = analysis_text.splitlines()
+    want = anchor.lower().lstrip("§")
+    for i, line in enumerate(lines):
+        m = re.match(r"^(#{1,6})\s", line)
+        title = line[m.end():].strip() if m else ""
+        if not title:
+            continue
+        number = re.match(r"^§?\s*(\d+(?:\.\d+)*)", title)
+        if _heading_slug(title) != want and not (number and number.group(1) == want):
+            continue
+        level = len(m.group(1))
+        end = next(
+            (j for j in range(i + 1, len(lines)) if (h := re.match(r"^(#{1,6})\s", lines[j])) and len(h.group(1)) <= level),
+            len(lines),
+        )
+        return "\n".join(lines[i:end])
+    return None
+
+
+APP_SLUG = re.compile(r"\w[\w.-]*")  # `fonte_analise` vem do arquivo: nada de `../` nem caminho
+
+
+def _app_of(doc: ProductDoc) -> str:
+    fonte = doc.fm_str("fonte_analise")
+    app = fonte.split(":", 1)[1].strip() if fonte.startswith("analysis:") else ""
+    return app if APP_SLUG.fullmatch(app) else ""
+
+
+def _inside(path: Path, folder: Path) -> bool:
+    try:
+        return path.resolve().is_relative_to(folder.resolve())
+    except OSError:
+        return False
+
+
+def _ficha_analysis(arch: Path, ficha: Path, fm: dict) -> Path | None:
+    cand = arch / "analyses" / f"{ficha.stem}.md"
+    if cand.is_file():
+        return cand
+    raw = str(fm.get("analysis") or "").strip()
+    if raw:
+        target = (arch / raw) if not raw.startswith("analysis:") else arch / "analyses" / f"{raw.split(':', 1)[1]}.md"
+        if target.suffix != ".md":
+            target = target.with_suffix(".md")
+        if target.is_file() and _inside(target, arch):
+            return target
+    return None
+
+
+def _read_analysis(path: Path) -> str | None:
+    """Texto da análise; None se não existe, passa do teto ou não é UTF-8 (o lint segue sem ela)."""
+    try:
+        if not path.is_file() or path.stat().st_size > 4 * MAX_PRODUTO_CHARS:
+            return None
+        return path.read_bytes().decode("utf-8")
+    except (OSError, UnicodeDecodeError):
+        return None
+
+
+def produto_findings(root: Path, arch: Path, *, app: str | None = None) -> list[Finding]:
+    """Avisos `produto-*`, métricas por arquivo e info `produto-sem-arquivo`."""
+    out: list[Finding] = []
+    listed = jargon_terms(load_profile(root))
+    if len(listed) > MAX_JARGAO:
+        over = Finding(root / ".akp" / "profile.yml")
+        over.warn("produto-jargao", f"`produto.jargao` passa de {MAX_JARGAO} termos; só os {MAX_JARGAO} primeiros contam")
+        out.append(over)
+    terms = [(t, e, _term_pattern(t)) for t, e in listed[:MAX_JARGAO]]
+    docs = [d for d in (parse(p) for p in iter_products(arch)) if not d.too_big]  # grande demais: erro no validate
+    picked = [d for d in docs if not app or d.slug == app or _app_of(d) == app]
+    by_text: dict[tuple[str, str], list[tuple[str, str]]] = defaultdict(list)
+    for doc in docs:
+        domain = doc.fm_str("domain")
+        for row in doc.rules:
+            text = normalize_rule(row.cells.get("Regra", ""))
+            if domain and text and row.cells.get("Validação", "").strip() != "Obsoleta":
+                by_text[(domain, text)].append((doc.slug, row.cells.get("ID", "").strip()))
+    for doc in picked:
+        f = Finding(doc.path)
+        s = summary(doc)
+        f.metrics.update(
+            produto_validacao=s["validacao"], produto_regras=s["regras"], produto_confirmadas=s["confirmadas"],
+            produto_duvidas=s["duvidas"], produto_divergencias=s["divergencias"],
+        )
+        for term, equiv, pattern in terms:
+            hits = [n for n, text in _plain_lines(doc) if pattern.search(text)]
+            if hits:
+                tip = f" — trocar por \"{equiv}\"" if equiv else " — ver glossário em `.akp/playbooks/produto.md`"
+                f.warn("produto-jargao", f"jargão `{term}` fora da Evidência (linha {', '.join(map(str, hits[:5]))}){tip}")
+        analysis = arch / "analyses" / f"{_app_of(doc)}.md" if _app_of(doc) else None
+        analysis_text = ""
+        if analysis and analysis.is_file():
+            analysis_text = _read_analysis(analysis)
+            if analysis_text is None:
+                f.warn("analise-ilegivel", f"análise `{analysis.name}` ilegível (não UTF-8 ou acima do limite) — conferência com a análise pulada")
+                analysis_text = ""
+            try:
+                a_commit = (read_stamp(_load_frontmatter(analysis) or {}).commit or "") if analysis_text else ""
+            except (yaml.YAMLError, OSError, UnicodeDecodeError):
+                a_commit = ""
+            p_commit = doc.fm_str("analyzed_commit")
+            if a_commit and p_commit and not (a_commit.startswith(p_commit) or p_commit.startswith(a_commit)):
+                f.warn("produto-defasado", f"analyzed_commit {p_commit[:12]} ≠ {a_commit[:12]} da análise — revisar com a análise nova")
+        if s["divergencias"]:
+            f.warn("produto-divergencia-pendente", f"{s['divergencias']} divergência(s) da reanálise `pendente` — produto decide")
+        for row in doc.rules:
+            rid = row.cells.get("ID", "").strip() or "?"
+            twins = sorted({slug for slug, _ in by_text.get((doc.fm_str("domain"), normalize_rule(row.cells.get("Regra", ""))), [])} - {doc.slug})
+            if twins and row.cells.get("Validação", "").strip() != "Obsoleta":
+                f.warn("produto-regra-repetida", f"regra `{rid}` repete texto de {', '.join(twins)} no domínio `{doc.fm_str('domain')}` — promover para o README do domínio")
+            if confianca_of(row.cells.get("Confiança", "")) != "🟢":
+                continue
+            evid = row.cells.get("Evidência", "")
+            source_inferred = bool(re.search(r"\binferid", evid, re.IGNORECASE))
+            for a_app, anchor in ANALYSIS_ANCHOR.findall(evid):
+                a_path = arch / "analyses" / f"{a_app}.md"
+                text = analysis_text if a_path == analysis else (_read_analysis(a_path) or "")
+                section = _analysis_section(text, anchor) if text else None
+                if section and INFERRED.search(section) and not CONFIRMED.search(section):
+                    source_inferred = True
+            if source_inferred:
+                f.warn("produto-confianca-sobe", f"regra `{rid}` está 🟢, mas a fonte na análise é Inferido — usar 🟡")
+        out.append(f)
+    have = {d.slug for d in docs}
+    by_analysis: dict[Path, Finding] = {}
+    for ficha in iter_md_files(arch / "services"):
+        try:
+            fm = _load_frontmatter(ficha) or {}
+        except yaml.YAMLError:
+            continue
+        if not (fm.get("type") == "service" or str(fm.get("id") or "").startswith("svc:")):
+            continue
+        if str(fm.get("kind") or "").strip().lower() == "lib" or ficha.stem in have:
+            continue
+        analysis = _ficha_analysis(arch, ficha, fm)
+        if analysis is None or (app and app not in (ficha.stem, analysis.stem)):
+            continue
+        found = by_analysis.setdefault(analysis, Finding(analysis))
+        found.info.append(f"{SEM_ARQUIVO}: serviço `{ficha.stem}` tem análise e não tem `docs/produto/{ficha.stem}.md` — fila do akp-analyse (Tipo = produto)")
+    out.extend(by_analysis.values())
+    for f in out:  # ID, domínio, termo e commit vêm do arquivo: nunca imprimir credencial
+        f.warns = [redact(w) for w in f.warns]
+        f.info = [redact(i) for i in f.info]
+    return out
+
+
+def produto_metrics(docs: dict[str, dict]) -> dict:
+    """Agregado do relatório: `produto_total`, `_regras`, `_confirmadas`, `_duvidas`, `_sem_arquivo`."""
+    prods = [e.get("metrics") or {} for k, e in docs.items() if k.startswith("docs/produto/")]
+    return {
+        "produto_total": len(prods),
+        "produto_regras": sum(int(m.get("produto_regras") or 0) for m in prods),
+        "produto_confirmadas": sum(int(m.get("produto_confirmadas") or 0) for m in prods),
+        "produto_duvidas": sum(int(m.get("produto_duvidas") or 0) for m in prods),
+        "produto_sem_arquivo": sum(1 for e in docs.values() for i in e.get("info") or [] if str(i).startswith(SEM_ARQUIVO + ":")),
+    }
+
+
 def lint(
     root: Path,
     *,
@@ -335,7 +553,12 @@ def lint(
     for path in iter_md_files(arch / "analyses"):
         if app and path.stem != app:
             continue
-        text = path.read_text(encoding="utf-8")
+        text = _read_analysis(path)
+        if text is None:
+            finding = Finding(path)
+            finding.warn("analise-ilegivel", "análise não é UTF-8, não abre ou passa do limite — salvar em UTF-8; não conferida")
+            findings.append(finding)
+            continue
         try:
             fm = _load_frontmatter(path) or {}
         except yaml.YAMLError:
@@ -344,6 +567,7 @@ def lint(
         text_checks(path, text, finding, max_inferred_ratio)
         git_checks(path, text, fm, repos, finding, max_behind=max_behind, max_days=max_days, today=today)
         findings.append(finding)
+    findings.extend(produto_findings(root, arch, app=app))
     if not app:
         findings.extend(invalid_frontmatter(arch.parent))
     if links and not app:
@@ -383,6 +607,7 @@ def to_report(findings: list[Finding], root: Path, *, previous: dict | None = No
         "schema_version": 1,
         "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
         "generator": "akp-knowledge/lint_knowledge.py",
+        "metrics": produto_metrics(docs),
         "docs": dict(sorted(docs.items())),
     }
 

@@ -1,115 +1,371 @@
 {
-  "_origem": "produto_doc.summary da árvore E1 9b1ac327 (gerar_esperado.py); não editar à mão",
+  "_origem": "produto_doc.summary + check (gerar_esperado.py nesta pasta); não editar à mão",
   "p01_estado_citacao": {
     "validacao": "validado",
     "regras": 2,
     "confirmadas": 1,
     "duvidas": 1,
-    "divergencias": 0
+    "divergencias": 0,
+    "formato_ok": true
   },
   "p02_estado_hifen_sem_espaco": {
     "validacao": "validado",
     "regras": 2,
     "confirmadas": 1,
     "duvidas": 1,
-    "divergencias": 0
+    "divergencias": 0,
+    "formato_ok": true
   },
   "p03_estado_sublinhado": {
     "validacao": "validado",
     "regras": 2,
     "confirmadas": 1,
     "duvidas": 1,
-    "divergencias": 0
+    "divergencias": 0,
+    "formato_ok": true
   },
   "p04_estado_rotulo_negrito": {
     "validacao": "validado",
     "regras": 2,
     "confirmadas": 1,
     "duvidas": 1,
-    "divergencias": 0
+    "divergencias": 0,
+    "formato_ok": true
   },
   "p05_estado_marcador_negrito": {
     "validacao": "parcial",
     "regras": 2,
     "confirmadas": 1,
     "duvidas": 1,
-    "divergencias": 0
+    "divergencias": 0,
+    "formato_ok": true
   },
   "p06_estado_caixa_alta": {
     "validacao": "validado",
     "regras": 2,
     "confirmadas": 1,
     "duvidas": 1,
-    "divergencias": 0
+    "divergencias": 0,
+    "formato_ok": true
   },
   "p07_estado_nao_validado": {
     "validacao": "parcial",
     "regras": 2,
     "confirmadas": 1,
     "duvidas": 1,
-    "divergencias": 0
+    "divergencias": 0,
+    "formato_ok": true
   },
   "p08_dois_estados_1o_invalido": {
     "validacao": "parcial",
     "regras": 2,
     "confirmadas": 1,
     "duvidas": 1,
-    "divergencias": 0
+    "divergencias": 0,
+    "formato_ok": true
   },
   "p09_divergencia_ultima_celula": {
     "validacao": "inferido",
     "regras": 2,
     "confirmadas": 1,
     "duvidas": 1,
-    "divergencias": 1
+    "divergencias": 1,
+    "formato_ok": true
   },
   "p10_validado_por_espacos": {
     "validacao": "parcial",
     "regras": 3,
     "confirmadas": 2,
     "duvidas": 1,
-    "divergencias": 0
+    "divergencias": 0,
+    "formato_ok": true
   },
   "p11_h2_indentado_nao_abre": {
     "validacao": "validado",
     "regras": 2,
     "confirmadas": 1,
     "duvidas": 1,
-    "divergencias": 0
+    "divergencias": 0,
+    "formato_ok": true
   },
   "p12_h2_com_fechamento": {
     "validacao": "parcial",
     "regras": 2,
     "confirmadas": 1,
     "duvidas": 1,
-    "divergencias": 0
+    "divergencias": 0,
+    "formato_ok": true
   },
   "p13_cerca_indentada": {
     "validacao": "inferido",
     "regras": 2,
     "confirmadas": 1,
     "duvidas": 1,
-    "divergencias": 0
+    "divergencias": 0,
+    "formato_ok": true
   },
   "p14_cr_sozinho": {
     "validacao": "validado",
     "regras": 2,
     "confirmadas": 1,
     "duvidas": 1,
-    "divergencias": 0
+    "divergencias": 0,
+    "formato_ok": true
   },
   "p15_todas_fechadas_com_quem": {
     "validacao": "validado",
     "regras": 3,
     "confirmadas": 2,
     "duvidas": 1,
-    "divergencias": 0
+    "divergencias": 0,
+    "formato_ok": true
   },
   "p16_quem_so_no_bloco": {
     "validacao": "parcial",
     "regras": 3,
     "confirmadas": 2,
     "duvidas": 1,
-    "divergencias": 0
+    "divergencias": 0,
+    "formato_ok": true
+  },
+  "p17_t3_estado_crase": {
+    "validacao": "validado",
+    "regras": 2,
+    "confirmadas": 1,
+    "duvidas": 1,
+    "divergencias": 0,
+    "formato_ok": true
+  },
+  "p18_t5_h2_sem_espaco": {
+    "validacao": "inferido",
+    "regras": 0,
+    "confirmadas": 0,
+    "duvidas": 1,
+    "divergencias": 0,
+    "formato_ok": false
+  },
+  "p19_t13_validado_por_lista": {
+    "validacao": "parcial",
+    "regras": 3,
+    "confirmadas": 2,
+    "duvidas": 1,
+    "divergencias": 0,
+    "formato_ok": true
+  },
+  "p20_t13_validado_por_mapa": {
+    "validacao": "parcial",
+    "regras": 3,
+    "confirmadas": 2,
+    "duvidas": 1,
+    "divergencias": 0,
+    "formato_ok": true
+  },
+  "p21_t20_h1_dentro_de_bloco": {
+    "validacao": "parcial",
+    "regras": 2,
+    "confirmadas": 1,
+    "duvidas": 1,
+    "divergencias": 0,
+    "formato_ok": true
+  },
+  "p22_cabecalho_sem_acento": {
+    "validacao": "inferido",
+    "regras": 0,
+    "confirmadas": 0,
+    "duvidas": 1,
+    "divergencias": 0,
+    "formato_ok": false
+  },
+  "p23_cabecalho_coluna_extra": {
+    "validacao": "inferido",
+    "regras": 0,
+    "confirmadas": 0,
+    "duvidas": 1,
+    "divergencias": 0,
+    "formato_ok": false
+  },
+  "p24_cabecalho_negrito_crase": {
+    "validacao": "inferido",
+    "regras": 1,
+    "confirmadas": 1,
+    "duvidas": 1,
+    "divergencias": 0,
+    "formato_ok": true
+  },
+  "p25_cabecalho_sublinhado": {
+    "validacao": "inferido",
+    "regras": 0,
+    "confirmadas": 0,
+    "duvidas": 1,
+    "divergencias": 0,
+    "formato_ok": false
+  },
+  "p26_cabecalho_caixa": {
+    "validacao": "inferido",
+    "regras": 2,
+    "confirmadas": 1,
+    "duvidas": 0,
+    "divergencias": 0,
+    "formato_ok": false
+  },
+  "p27_separador_dois_hifens": {
+    "validacao": "inferido",
+    "regras": 0,
+    "confirmadas": 0,
+    "duvidas": 1,
+    "divergencias": 0,
+    "formato_ok": true
+  },
+  "p28_separador_celula_ruim_depois_da_12a": {
+    "validacao": "inferido",
+    "regras": 0,
+    "confirmadas": 0,
+    "duvidas": 1,
+    "divergencias": 0,
+    "formato_ok": true
+  },
+  "p29_separador_alinhado": {
+    "validacao": "inferido",
+    "regras": 1,
+    "confirmadas": 1,
+    "duvidas": 1,
+    "divergencias": 0,
+    "formato_ok": true
+  },
+  "p30_validacao_negrito": {
+    "validacao": "inferido",
+    "regras": 2,
+    "confirmadas": 1,
+    "duvidas": 1,
+    "divergencias": 0,
+    "formato_ok": true
+  },
+  "p31_validacao_minuscula": {
+    "validacao": "inferido",
+    "regras": 2,
+    "confirmadas": 0,
+    "duvidas": 1,
+    "divergencias": 0,
+    "formato_ok": true
+  },
+  "p32_validacao_espaco_py": {
+    "validacao": "inferido",
+    "regras": 2,
+    "confirmadas": 1,
+    "duvidas": 1,
+    "divergencias": 0,
+    "formato_ok": true
+  },
+  "p33_bom_sem_frontmatter": {
+    "validacao": "parcial",
+    "regras": 3,
+    "confirmadas": 2,
+    "duvidas": 1,
+    "divergencias": 0,
+    "formato_ok": true
+  },
+  "p34_quebra_u2028": {
+    "validacao": "validado",
+    "regras": 2,
+    "confirmadas": 1,
+    "duvidas": 1,
+    "divergencias": 0,
+    "formato_ok": true
+  },
+  "p35_quebra_x85": {
+    "validacao": "validado",
+    "regras": 2,
+    "confirmadas": 1,
+    "duvidas": 1,
+    "divergencias": 0,
+    "formato_ok": true
+  },
+  "p36_titulo_nfd": {
+    "validacao": "inferido",
+    "regras": 0,
+    "confirmadas": 0,
+    "duvidas": 1,
+    "divergencias": 0,
+    "formato_ok": false
+  },
+  "p37_frontmatter_com_espaco": {
+    "validacao": "validado",
+    "regras": 3,
+    "confirmadas": 2,
+    "duvidas": 1,
+    "divergencias": 0,
+    "formato_ok": true
+  },
+  "p38_validado_por_numero": {
+    "validacao": "validado",
+    "regras": 3,
+    "confirmadas": 2,
+    "duvidas": 1,
+    "divergencias": 0,
+    "formato_ok": true
+  },
+  "p39_estado_s_longo": {
+    "validacao": "validado",
+    "regras": 2,
+    "confirmadas": 1,
+    "duvidas": 1,
+    "divergencias": 0,
+    "formato_ok": true
+  },
+  "p40_blocos_fora_de_ordem": {
+    "validacao": "inferido",
+    "regras": 2,
+    "confirmadas": 1,
+    "duvidas": 1,
+    "divergencias": 0,
+    "formato_ok": false
+  },
+  "p41_bloco_repetido": {
+    "validacao": "inferido",
+    "regras": 2,
+    "confirmadas": 1,
+    "duvidas": 1,
+    "divergencias": 0,
+    "formato_ok": false
+  },
+  "p42_bloco_faltando": {
+    "validacao": "inferido",
+    "regras": 2,
+    "confirmadas": 1,
+    "duvidas": 1,
+    "divergencias": 0,
+    "formato_ok": false
+  },
+  "p43_divergencias_depois_de_validacao": {
+    "validacao": "inferido",
+    "regras": 2,
+    "confirmadas": 1,
+    "duvidas": 1,
+    "divergencias": 1,
+    "formato_ok": false
+  },
+  "p44_divergencias_no_lugar": {
+    "validacao": "inferido",
+    "regras": 2,
+    "confirmadas": 1,
+    "duvidas": 1,
+    "divergencias": 1,
+    "formato_ok": true
+  },
+  "p45_divergencias_cabecalho_repetido": {
+    "validacao": "inferido",
+    "regras": 2,
+    "confirmadas": 1,
+    "duvidas": 1,
+    "divergencias": 1,
+    "formato_ok": true
+  },
+  "p46_extra_antes_dos_blocos": {
+    "validacao": "inferido",
+    "regras": 2,
+    "confirmadas": 1,
+    "duvidas": 1,
+    "divergencias": 0,
+    "formato_ok": true
   }
 }

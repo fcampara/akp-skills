@@ -43,7 +43,7 @@ from context_root import (
     graph_dir,
     load_profile,
 )
-from build_view import annotate_nodes, build_view
+from build_view import annotate_nodes, build_view, produto_entries
 from sdg_catalog import EDGE_ID, load_edges_yaml
 
 ROOT = DOCS = ARCH = GLOSSARY = DOMAINS = QUEUES = GRAPH = LAYOUTS = None
@@ -462,6 +462,8 @@ ATTR_PROMOTE = {
 
 def should_include_in_sdg(fm: dict) -> bool:
     """ADR-003: variantes de deploy ficam no knowledge mas fora do grafo default."""
+    if fm.get("type") == "product":
+        return False  # arquivo de produto nunca vira nó, nem com sdg_include: true
     if fm.get("sdg_include") is False:
         return False
     if fm.get("sdg_include") is True:
@@ -782,7 +784,10 @@ def main() -> int:
         json.dumps(edges_list, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     write_edges_csv(edges, GRAPH / "edges.csv")
-    view = build_view(nodes_list, edges_list, load_profile(), generated_at=meta["generated_at"])
+    view = build_view(
+        nodes_list, edges_list, load_profile(), generated_at=meta["generated_at"],
+        produtos=produto_entries(ARCH, ROOT),
+    )
     (GRAPH / "view.json").write_text(
         json.dumps(view, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )

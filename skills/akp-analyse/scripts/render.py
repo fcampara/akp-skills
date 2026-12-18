@@ -18,7 +18,10 @@ SKILL_DIR = Path(__file__).resolve().parent.parent
 SKILL_TEMPLATES = {
     "analyse": SKILL_DIR / "report-template.md",
     "akp-analyse": SKILL_DIR / "report-template.md",
+    "produto": SKILL_DIR / "produto-template.md",
 }
+# report-section.md dos packs só entra no relatório da análise.
+PACK_SKILLS = frozenset({"analyse", "akp-analyse"})
 
 _HEADING_RE = re.compile(r"^(#{1,6})\s+")
 
@@ -68,7 +71,8 @@ def render_template(skill: str, context_root: Path | str) -> str:
         raise SystemExit(f"skill sem template de composição: {skill}")
     text = template_path.read_text(encoding="utf-8").rstrip() + "\n"
     extras: list[str] = []
-    for pack in load_active_packs(context_root):
+    packs = load_active_packs(context_root) if key in PACK_SKILLS else []
+    for pack in packs:
         section = Path(pack["path"]) / "report-section.md"
         if not section.is_file():
             continue

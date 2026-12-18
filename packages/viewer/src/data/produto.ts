@@ -2,15 +2,19 @@
 // Puro, sem React. Blocos localizados pelo título H2 literal, não pela posição.
 // Fora do contrato → { ok: false } e a aba mostra o documento inteiro (MarkdownView).
 //
-// Espelha skills/akp-knowledge/scripts/produto_doc.py (árvore E1 9b1ac327) no que decide o
-// estado e as contagens: linha `Estado:`, título H2, cerca de código, quebras de linha, última
-// célula da divergência e `validado_por` com strip. Prova: fixtures/paridade (mesmos .md, resumo
-// gerado pelo python). Divergências de propósito (leitura tolerante; o selo vem do view.json):
-// cabeçalho de tabela sem acento/caixa ou com coluna extra, Validação sem acento/caixa,
-// separador com 1 hífen e bloco repetido (aqui cai no fallback). Parser de tabela à mão, e não
-// remark-gfm, porque a aba precisa das células cruas (ID, Validação) e não de HTML.
-// Sem regex com retrocesso em linha de entrada: o arquivo vem do corpus.
-import { fmText, splitFrontmatter } from './docs'
+// Paridade estrita com skills/akp-knowledge/scripts/produto_doc.py (CONTRATO §4): lê como o
+// `parse`/`summary` de lá (frontmatter, quebras de linha, cerca, título H2, tabela, cabeçalho
+// exato, separador com 3+ hífens, Validação exata, linha `Estado:`, última célula da divergência,
+// `validado_por` escalar com strip, espaço do `str.isspace`). O que o `check` de lá recusa no
+// formato (bloco faltando, repetido, fora de ordem, Divergências fora do lugar, cabeçalho fora
+// do contrato, arquivo grande) aqui cai no fallback. Prova: fixtures/paridade (mesmos .md, resumo
+// e recusa gerados pelo python com gerar_esperado.py). Fora do parser e não espelhado: a
+// decodificação do arquivo (o `fetch` tira o BOM e troca UTF-8 inválido por U+FFFD) e o YAML
+// (lib `yaml`, não o PyYAML). Tabela de Divergências com mais de MAX_COLUNAS_TABELA colunas cai
+// no fallback (lá não tem teto). Parser de tabela à mão, e não remark-gfm, porque a aba precisa
+// das células cruas (ID, Validação) e não de HTML. Sem regex com retrocesso em linha de entrada.
+import { parse as parseYaml } from 'yaml'
+import { fmText } from './docs'
 import { normalizeText } from './search'
 import type { ProdutoEstado } from '../types'
 
@@ -91,18 +95,43 @@ export type ProdutoDoc = {
 
 export type ProdutoParse = { ok: true; doc: ProdutoDoc } | { ok: false; reason: string }
 
-const nfc = (s: string) => s.normalize('NFC')
-/** Cabeçalho de coluna comparável: sem acento, minúsculo, sem marcação. */
-const colKey = (s: string) => normalizeText(s.replace(/[*_`]/g, '')).replace(/\s+/g, ' ').trim()
+/**
+ * Espaço do `str.isspace`/`str.strip()`/`\s` do python. O `trim` e o `\s` do JS diferem: tiram
+ * U+FEFF (BOM) e não tiram \x1c-\x1f nem \x85.
+ */
+const ESPACO_PY =
+  '\t\n\v\f\r\x1c\x1d\x1e\x1f \x85\xa0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000'
+/** Quebras do `str.splitlines()` do python (depois de `\r\n` e `\r` virarem `\n`). */
+const QUEBRA_PY = /[\n\v\f\x1c\x1d\x1e\x85\u2028\u2029]/
 
-const COLS_REGRAS = ['id', 'regra', 'evidencia', 'confianca', 'validacao']
-const COLS_DUVIDAS = ['id', 'pergunta', 'por que importa', 'origem']
+/** Tira do começo e do fim só os caracteres de `chars` (o `str.strip(chars)` do python). */
+function stripChars(s: string, chars: string): string {
+  let a = 0
+  let b = s.length
+  while (a < b && chars.includes(s[a])) a++
+  while (b > a && chars.includes(s[b - 1])) b--
+  return s.slice(a, b)
+}
+const stripPy = (s: string) => stripChars(s, ESPACO_PY)
+const rstripPy = (s: string) => {
+  let b = s.length
+  while (b > 0 && ESPACO_PY.includes(s[b - 1])) b--
+  return s.slice(0, b)
+}
+const ehEspacoPy = (c: string) => c.length === 1 && ESPACO_PY.includes(c)
+
+/** Como `_clean_header`: sem `*` e sem crase, com strip (acento, caixa e `_` contam). */
+const limparCabecalho = (s: string) => stripPy(s.replace(/[*`]/g, ''))
+
+/** `RULE_HEADERS` e `DOUBT_HEADERS` de produto_doc.py: cabeçalho exato, na ordem, sem coluna a mais. */
+const COLS_REGRAS = ['ID', 'Regra', 'Evidência', 'Confiança', 'Validação']
+const COLS_DUVIDAS = ['ID', 'Pergunta', 'Por que importa', 'Origem']
 
 type Table = { header: string[]; rows: string[][]; cortadas: number; before: string[]; after: string[] }
 
-/** Células de uma linha `| a | b |` (aceita `\|` dentro da célula). */
-export function splitRow(line: string): string[] {
-  let s = line.trim()
+/** Células de uma linha `| a | b |` (aceita `\|` dentro da célula), no máximo `max`. */
+export function splitRow(line: string, max = MAX_COLUNAS_TABELA): string[] {
+  let s = stripPy(line)
   if (s.startsWith('|')) s = s.slice(1)
   if (s.endsWith('|') && !s.endsWith('\\|')) s = s.slice(0, -1)
   const cells: string[] = []
@@ -113,31 +142,33 @@ export function splitRow(line: string): string[] {
       cur += '|'
       i++
     } else if (c === '|') {
-      cells.push(cur.trim())
+      cells.push(stripPy(cur))
       cur = ''
-      if (cells.length >= MAX_COLUNAS_TABELA) return cells
+      if (cells.length >= max) return cells
     } else cur += c
   }
-  cells.push(cur.trim())
-  return cells.slice(0, MAX_COLUNAS_TABELA)
+  cells.push(stripPy(cur))
+  return cells.slice(0, max)
 }
 
-/** Tira do começo e do fim só os caracteres de `chars` (o `str.strip(chars)` do python). */
-function stripChars(s: string, chars: string): string {
-  let a = 0
-  let b = s.length
-  while (a < b && chars.includes(s[a])) a++
-  while (b > a && chars.includes(s[b - 1])) b--
-  return s.slice(a, b)
+const SEPARADOR_CELULA = /^:?-{3,}:?$/
+/**
+ * Como `is_separator`: toda célula com 3+ hífens e dois-pontos opcionais, sem teto de colunas
+ * (uma célula ruim depois da 12ª também recusa). Percorre a linha uma vez, sem guardar as células.
+ */
+function isSeparator(line: string): boolean {
+  let s = stripPy(line)
+  if (s.startsWith('|')) s = s.slice(1)
+  if (s.endsWith('|') && !s.endsWith('\\|')) s = s.slice(0, -1)
+  let ini = 0
+  for (let i = 0; i <= s.length; i++) {
+    if (i < s.length && (s[i] !== '|' || s[i - 1] === '\\')) continue
+    if (!SEPARADOR_CELULA.test(stripPy(s.slice(ini, i)))) return false
+    ini = i + 1
+  }
+  return true
 }
-
-const SEPARADOR_CELULA = /^:?-+:?$/
-/** Linha separadora GFM: cada célula só hífens, com dois-pontos opcionais. Por célula (linear). */
-const isSeparator = (line: string) => {
-  const cells = splitRow(line)
-  return cells.length > 0 && cells.every((c) => SEPARADOR_CELULA.test(c))
-}
-const isTableLine = (line: string) => line.trim().startsWith('|')
+const isTableLine = (line: string) => stripPy(line).startsWith('|')
 
 /** Primeira tabela GFM do bloco (cabeçalho + separador + linhas), com o texto antes e depois. */
 function firstTable(lines: string[]): Table | null {
@@ -147,8 +178,9 @@ function firstTable(lines: string[]): Table | null {
     while (end < lines.length && isTableLine(lines[end])) end++
     const body = lines.slice(i + 2, end)
     return {
-      header: splitRow(lines[i]),
-      rows: body.slice(0, MAX_LINHAS_TABELA).map(splitRow),
+      // Uma coluna além do teto: o chamador sabe que o cabeçalho passou (python não corta).
+      header: splitRow(lines[i], MAX_COLUNAS_TABELA + 1),
+      rows: body.slice(0, MAX_LINHAS_TABELA).map((l) => splitRow(l)),
       cortadas: Math.max(0, body.length - MAX_LINHAS_TABELA),
       before: lines.slice(0, i),
       after: lines.slice(end),
@@ -157,8 +189,9 @@ function firstTable(lines: string[]): Table | null {
   return null
 }
 
+/** `table.headers == RULE_HEADERS` do python: mesmo número de colunas, cada uma igual depois da limpeza. */
 const sameCols = (header: string[], want: string[]) =>
-  header.length >= want.length && want.every((w, i) => colKey(header[i]) === w)
+  header.length === want.length && want.every((w, i) => limparCabecalho(header[i]) === w)
 
 const joinMd = (lines: string[]) => lines.join('\n').trim()
 
@@ -177,16 +210,25 @@ function toConfianca(cell: string): { confianca: Confianca | null; nota: string 
   return { confianca: null, nota: t }
 }
 
+/** Como `cells.get("Validação").strip() in VALIDACOES`: valor exato (caixa, acento e sem negrito). */
 function toValidacao(cell: string): ValidacaoRegra | null {
-  const k = colKey(cell)
-  return VALIDACOES.find((v) => colKey(v) === k) ?? null
+  const v = stripPy(cell)
+  return VALIDACOES.find((x) => x === v) ?? null
 }
 
 /** Espelha `ESTADOS` de produto_doc.py. */
 const ESTADOS_DIGITADOS = new Set<string>(['inferido', 'parcial', 'validado'])
 
-/** Espelha `ESTADO_LINE` de produto_doc.py (mesma regex); o valor sai com strip no código. */
-const ESTADO_LINE = /^[\s*_>-]*estado[*_]*\s*:\s*[*_]*\s*([\s\S]*)$/i
+/**
+ * Espelha `ESTADO_LINE` de produto_doc.py (`\s` do python, IGNORECASE com Unicode: `ſ` casa `s`);
+ * o valor sai com strip no código.
+ */
+const ESTADO_LINE = new RegExp(
+  `^[${ESPACO_PY}*_>-]*estado[*_]*[${ESPACO_PY}]*:[${ESPACO_PY}]*[*_]*[${ESPACO_PY}]*([\\s\\S]*)$`,
+  'iu',
+)
+/** `[\wÀ-ÿ]+` do python: letra, número, `_` e o bloco À-ÿ inteiro (inclui × e ÷). */
+const PALAVRA_PY = /^[\p{L}\p{N}_\u00C0-\u00FF]+/u
 /** Outras etiquetas do bloco (só para mostrar), sobre a linha normalizada e sem espaço inicial. */
 const LINHA_VALIDACAO = /^(?:[-*+](?=\s))?[\s*]*(validado por|validado em|comentarios)[\s*]*:/
 
@@ -201,7 +243,7 @@ function toValidacaoBloco(lines: string[]): ProdutoValidacao {
       // (fora de inferido|parcial|validado → derivado). As linhas seguintes não vão ao resto.
       if (!estadoLido) {
         estadoLido = true
-        const palavra = (/^[\p{L}\p{N}_]+/u.exec(stripChars(e[1], '*_ `'))?.[0] ?? '').toLowerCase()
+        const palavra = (PALAVRA_PY.exec(stripChars(e[1], '*_ `'))?.[0] ?? '').toLowerCase()
         out.estado = ESTADOS_DIGITADOS.has(palavra) ? (palavra as ProdutoEstado) : null
       }
       continue
@@ -246,28 +288,50 @@ export function estadoDerivado(regras: Pick<ProdutoRegra, 'validacao'>[], valida
  * de espaço; sai sem `#` de fechamento. Operação de texto: regex com retrocesso travava em linha longa.
  */
 export function tituloDe(line: string, marcador: '#' | '##'): string | null {
-  if (!line.startsWith(marcador) || !/\s/.test(line.charAt(marcador.length))) return null
-  const t = line.slice(marcador.length).trim()
+  if (!line.startsWith(marcador) || !ehEspacoPy(line.charAt(marcador.length))) return null
+  const t = stripPy(line.slice(marcador.length))
   let fim = t.length
   while (fim > 0 && t[fim - 1] === '#') fim--
-  return t.slice(0, fim).trimEnd() || null
+  return rstripPy(t.slice(0, fim)) || null
 }
 
 /** Espelha `FENCE` de produto_doc.py: qualquer linha que abre com ``` ou ~~~ liga/desliga a cerca. */
-const CERCA = /^\s*(?:```|~~~)/
+const CERCA = new RegExp(`^[${ESPACO_PY}]*(?:\`\`\`|~~~)`)
+
+/**
+ * Linhas e frontmatter como o `parse` de produto_doc.py: `splitlines()`; frontmatter só quando a
+ * 1ª linha, com strip, é `---` (BOM não é espaço lá) e há outra `---` depois; YAML que não é mapa
+ * ou inválido fica vazio e o corpo começa depois do fechamento.
+ */
+function linhasEFrontmatter(raw: string): { frontmatter: Record<string, unknown>; linhas: string[] } {
+  const linhas = raw.split(QUEBRA_PY)
+  if (linhas.at(-1) === '') linhas.pop() // `splitlines` não cria a linha vazia depois da última quebra
+  if (linhas.length === 0 || stripPy(linhas[0]) !== '---') return { frontmatter: {}, linhas }
+  let fim = 1
+  while (fim < linhas.length && stripPy(linhas[fim]) !== '---') fim++
+  if (fim >= linhas.length) return { frontmatter: {}, linhas }
+  let frontmatter: Record<string, unknown> = {}
+  try {
+    const data = parseYaml(linhas.slice(1, fim).join('\n')) as unknown
+    if (data && typeof data === 'object' && !Array.isArray(data)) frontmatter = data as Record<string, unknown>
+  } catch {
+    // YAML inválido: sem frontmatter (o validate acusa), corpo depois do fechamento.
+  }
+  return { frontmatter, linhas: linhas.slice(fim + 1) }
+}
 
 /** Separa o corpo em blocos por H2, ignorando títulos dentro de bloco de código. */
-function splitBlocks(body: string): { titulo: string; blocks: { titulo: string; lines: string[] }[] } {
+function splitBlocks(linhas: string[]): { titulo: string; blocks: { titulo: string; lines: string[] }[] } {
   const blocks: { titulo: string; lines: string[] }[] = []
   let titulo = ''
   let current: { titulo: string; lines: string[] } | null = null
   let naCerca = false
-  for (const line of body.split('\n')) {
+  for (const line of linhas) {
     if (CERCA.test(line)) naCerca = !naCerca
     else if (!naCerca) {
       const h2 = tituloDe(line, '##')
       if (h2) {
-        current = { titulo: nfc(h2), lines: [] }
+        current = { titulo: h2, lines: [] }
         blocks.push(current)
         continue
       }
@@ -286,22 +350,47 @@ function splitBlocks(body: string): { titulo: string; blocks: { titulo: string; 
 function fmEscalar(fm: Record<string, unknown>, key: string): string | null {
   const v = fm[key]
   if (v == null || typeof v === 'object') return null
-  return String(v).trim() || null
+  return stripPy(String(v)) || null
 }
 
-/** Como `_last_cell` de produto_doc.py: última célula não vazia (até o número de colunas do cabeçalho). */
-const ultimaCelula = (cells: string[], colunas: number) =>
-  cells
-    .slice(0, colunas)
-    .filter((c) => c.trim() !== '')
-    .at(-1) ?? ''
+/**
+ * Como `_last_cell` de produto_doc.py: última célula não vazia de `dict(zip(cabeçalho, células))`.
+ * Cabeçalho repetido (depois da limpeza) fica uma chave só, na 1ª posição, com a última célula.
+ */
+function ultimaCelula(cells: string[], header: string[]): string {
+  const porColuna = new Map<string, string>()
+  header.forEach((h, i) => porColuna.set(limparCabecalho(h), cells[i] ?? ''))
+  return [...porColuna.values()].filter((c) => stripPy(c) !== '').at(-1) ?? ''
+}
+
+/** Tamanho em code points (o `len` do python); o `length` do JS conta emoji como 2. */
+function codePoints(s: string): number {
+  let n = s.length
+  for (let i = 0; i + 1 < s.length; i++) {
+    const c = s.charCodeAt(i)
+    if (c >= 0xd800 && c <= 0xdbff) {
+      const d = s.charCodeAt(i + 1)
+      if (d >= 0xdc00 && d <= 0xdfff) {
+        n--
+        i++
+      }
+    }
+  }
+  return n
+}
+
+const MUITO_GRANDE = { ok: false as const, reason: `arquivo maior que ${MAX_PRODUTO_CHARS} caracteres` }
 
 export function parseProduto(original: string): ProdutoParse {
-  // Quebra de linha universal, como o produto_doc.py (`\r\n` e `\r` sozinho viram `\n`), antes do teto.
+  // Teto antes de qualquer cópia: acima de 4× o teto em unidades UTF-16, nenhuma conversão volta
+  // para baixo dele (code point ≥ metade das unidades; `\r\n` → `\n` no máximo pela metade).
+  if (original.length > 4 * MAX_PRODUTO_CHARS) return MUITO_GRANDE
+  // Quebra de linha universal, como o produto_doc.py (`\r\n` e `\r` sozinho viram `\n`); o teto
+  // vale depois, em code points, como o `len(text)` de lá.
   const raw = original.replace(/\r\n?/g, '\n')
-  if (raw.length > MAX_PRODUTO_CHARS) return { ok: false, reason: `arquivo maior que ${MAX_PRODUTO_CHARS} caracteres` }
-  const { frontmatter, body } = splitFrontmatter(raw)
-  const { titulo, blocks } = splitBlocks(body)
+  if (raw.length > MAX_PRODUTO_CHARS && codePoints(raw) > MAX_PRODUTO_CHARS) return MUITO_GRANDE
+  const { frontmatter, linhas } = linhasEFrontmatter(raw)
+  const { titulo, blocks } = splitBlocks(linhas)
 
   const known = new Set<string>([...BLOCOS_PRODUTO, BLOCO_DIVERGENCIAS])
   const byTitle = new Map<string, string[]>()
@@ -316,6 +405,14 @@ export function parseProduto(original: string): ProdutoParse {
   }
   const faltando = BLOCOS_PRODUTO.find((t) => !byTitle.has(t))
   if (faltando) return { ok: false, reason: `falta o bloco "## ${faltando}"` }
+  // Como o `check`: os 7 na ordem do contrato (posição entre todos os H2) e Divergências entre
+  // Dúvidas e Validação.
+  const ordem = blocks.map((b) => b.titulo)
+  const pos = BLOCOS_PRODUTO.map((t) => ordem.indexOf(t))
+  if (pos.some((p, i) => i > 0 && p < pos[i - 1])) return { ok: false, reason: 'blocos fora da ordem do contrato' }
+  const posDiv = ordem.indexOf(BLOCO_DIVERGENCIAS)
+  if (posDiv >= 0 && !(pos[5] < posDiv && posDiv < pos[6]))
+    return { ok: false, reason: `"## ${BLOCO_DIVERGENCIAS}" fora do lugar (entre Dúvidas e Validação)` }
 
   const regrasLines = byTitle.get('Regras de negócio')!
   const tRegras = firstTable(regrasLines)
@@ -347,9 +444,12 @@ export function parseProduto(original: string): ProdutoParse {
 
   const divLines = byTitle.get(BLOCO_DIVERGENCIAS)
   const tDiv = divLines ? firstTable(divLines) : null
+  // Lá não há teto de colunas; aqui as linhas param em MAX_COLUNAS_TABELA, então a contagem
+  // só vale com o cabeçalho dentro dele.
+  if (tDiv && tDiv.header.length > MAX_COLUNAS_TABELA)
+    return { ok: false, reason: `tabela de divergências com mais de ${MAX_COLUNAS_TABELA} colunas` }
   const divergenciasPendentes = tDiv
-    ? tDiv.rows.filter((c) => stripChars(ultimaCelula(c, tDiv.header.length), '`*_ ').toLowerCase() === 'pendente')
-        .length
+    ? tDiv.rows.filter((c) => stripChars(ultimaCelula(c, tDiv.header), '`*_ ').toLowerCase() === 'pendente').length
     : 0
 
   const validacao = toValidacaoBloco(byTitle.get('Validação')!)

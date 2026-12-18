@@ -151,7 +151,12 @@ Client HTTP cujo **host** não está no git: ainda assim cruzar o path com
 ### 5.5 Exposição HTTP / frontend
 
 Route Handlers Next / Express no **mesmo** processo: listar aqui e na ficha do
-`svc`. **Não** criar `api:<app>` nem aresta `owns` por causa disso.
+`svc`. Só SSR ou health: **não** criar `api:<app>` nem aresta `owns`.
+
+**BFF-proxy** (handlers que fazem proxy HTTP para outro `svc`/`api`/
+`external_system`, com kind `frontend`/`bff` ou `api:<app>` já no corpus):
+`svc` `owns` `api:<app>` e as `integrates_with` de saída saem do `api:`
+(regra "BFF-proxy" do `SKILL.md`). Sem isso o canvas isola o `svc`.
 
 Pack do contexto injeta protocolo extra (`report-section.md`). Sem pack: não
 inventar proxy/HPA de outra nuvem.

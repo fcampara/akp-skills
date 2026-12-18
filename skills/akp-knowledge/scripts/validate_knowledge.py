@@ -9,6 +9,7 @@ from pathlib import Path
 from jsonschema import Draft202012Validator
 
 from context_root import ContextRootError, architecture_dir, bind_context_root
+from produto_doc import iter_products, validate_products
 from sdg_catalog import (
     collect_node_ids_with_errors,
     edges_yaml,
@@ -111,6 +112,8 @@ def iter_entity_mds(arch: Path) -> list[Path]:
             posix = str(path).replace("\\", "/")
             if "/concepts/" in posix or path.name.startswith("how-to-"):
                 out.append(path)
+    # arquivos de produto (type: product) em docs/produto/, irmã de architecture/
+    out.extend(iter_products(arch))
     # document:capability-map etc. na raiz de architecture/
     for path in arch.glob("*.md"):
         if path.name.startswith("_"):
@@ -161,6 +164,7 @@ def main() -> int:
             md_paths=iter_entity_mds(arch),
         )
     )
+    errs.extend(validate_products(arch, root))
     for error in errs:
         print(f"ERROR: {error}", file=sys.stderr)
     warns = warn_missing_kind(arch) + warn_missing_deploy_namespace(arch)

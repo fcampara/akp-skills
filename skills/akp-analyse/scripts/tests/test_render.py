@@ -71,3 +71,35 @@ def test_render_unknown_skill_exits() -> None:
         assert "sem template" in str(exc)
     else:
         raise AssertionError("expected SystemExit")
+
+
+def _context_with_pack(tmp_path: Path) -> Path:
+    akp = tmp_path / ".akp"
+    pack = akp / "packs" / "http-proxy-routes"
+    pack.mkdir(parents=True)
+    (pack / "pack.yml").write_text("skill: akp-analyse\n", encoding="utf-8")
+    (pack / "report-section.md").write_text("### 5.5 Exposição HTTP\n\nCruzar rotas.\n", encoding="utf-8")
+    (akp / "profile.yml").write_text(
+        "schema_version: 1\ncontext: t\nlabel: T\npaths:\n  repos_root: /tmp\npacks: [http-proxy-routes]\n",
+        encoding="utf-8",
+    )
+    return tmp_path
+
+
+def test_render_produto_uses_produto_template_without_packs(tmp_path: Path) -> None:
+    out = rd.render_template("produto", _context_with_pack(tmp_path))
+    assert rd.SKILL_TEMPLATES["produto"].name == "produto-template.md"
+    assert out == rd.SKILL_TEMPLATES["produto"].read_text(encoding="utf-8").rstrip() + "\n"
+    assert "<!-- pack:" not in out
+    for title in (
+        "## O que é", "## Quem usa", "## O que atende", "## Regras de negócio",
+        "## O que não faz", "## Dúvidas para produto", "## Validação",
+    ):
+        assert f"\n{title}\n" in out
+    assert "| ID | Regra | Evidência | Confiança | Validação |" in out
+    assert "| ID | Pergunta | Por que importa | Origem |" in out
+
+
+def test_render_cli_skill_produto(tmp_path: Path, capsys) -> None:
+    assert rd.main(["--skill", "produto", "--context", str(_context_with_pack(tmp_path))]) == 0
+    assert "type: product" in capsys.readouterr().out

@@ -4,6 +4,7 @@ import {
   abaGravada,
   defaultViewState,
   parseViewState,
+  selecionarNo,
   selectionNeedsCompleta,
   serializeViewState,
   trocarVisao,
@@ -154,6 +155,32 @@ describe('aba da ficha (aba=produto|tecnico)', () => {
     // Volta com serialize: a URL da ficha aberta pelo Produto não carrega `dominio`.
     const ficha = { ...defaultViewState(D), ...trocarVisao({ view: 'produto', dominio: 'loja' }, 'grafo'), sel: 'svc:a' }
     expect(serializeViewState(ficha, D)).not.toContain('dominio')
+  })
+
+  it('selecionarNo: Produto → busca → Grafo solta o domínio e abre a ficha; no Grafo o filtro fica', () => {
+    const ctx = { validTypes: D.validTypes, noFoco: false, viewIds: new Set(['svc:a']) }
+    const produto: ViewState = { ...defaultViewState(D), view: 'produto', dominio: 'loja', q: 'pag', aba: 'tecnico' }
+    const s = selecionarNo(produto, { id: 'svc:a', type: 'service' }, ctx, { doc: null, sec: null })
+    expect(s).toMatchObject({ view: 'grafo', dominio: null, sel: 'svc:a', q: 'pag', aba: null, modo: 'camadas' })
+    expect(serializeViewState(s, D)).toBe('?sel=svc%3Aa&q=pag')
+    // Já no Grafo, `dominio` é o filtro da busca e continua.
+    const grafo: ViewState = { ...defaultViewState(D), dominio: 'loja', q: 'pag' }
+    expect(selecionarNo(grafo, { id: 'svc:a', type: 'service' }, ctx)).toMatchObject({ view: 'grafo', dominio: 'loja' })
+  })
+
+  it('selecionarNo: liga o tipo do nó, sai do Focus que não o contém e vai à completa fora do view.json', () => {
+    const ctx = { validTypes: D.validTypes, noFoco: false, viewIds: new Set(['svc:a']) }
+    const base: ViewState = { ...defaultViewState(D), focus: 'svc:b' }
+    const s = selecionarNo(base, { id: 'db:x', type: 'database' }, ctx)
+    expect([...s.types].sort()).toEqual(['api', 'database', 'service', 'topic'])
+    expect(s).toMatchObject({ focus: null, sel: 'db:x', modo: 'completa' })
+    // No Focus que contém o nó: Focus e modo ficam.
+    expect(selecionarNo(base, { id: 'db:x', type: 'database' }, { ...ctx, noFoco: true })).toMatchObject({
+      focus: 'svc:b',
+      modo: 'camadas',
+    })
+    // Tipo fora dos válidos não entra no filtro de tipos.
+    expect(selecionarNo(base, { id: 'lib:x', type: 'lib' }, ctx).types).toBe(base.types)
   })
 
   it('abaGravada: a aba padrão do nó vira null (não vai à URL); a outra fica', () => {

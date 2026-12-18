@@ -268,3 +268,42 @@ role: egress
     bg.ingest_entity_file(path, nodes, edges, include_md_related=False)
     assert nodes["topic:out"]["attrs"]["hub"] is True
     assert nodes["topic:out"]["attrs"]["role"] == "egress"
+
+
+PRODUCT_MD = """---
+id: product:alpha
+type: product
+service: svc:alpha
+domain: platform
+label: "alpha: produto"
+sdg_include: {include}
+---
+# alpha (produto)
+"""
+
+
+def test_product_never_becomes_node_even_in_scanned_folder(tmp_path: Path, monkeypatch) -> None:
+    architecture = tmp_path / "architecture"
+    services = architecture / "services"
+    services.mkdir(parents=True)
+    (services / "alpha.md").write_text(
+        "---\nid: svc:alpha\ntype: service\ndomain: platform\n---\n# alpha\n", encoding="utf-8"
+    )
+    monkeypatch.setattr(bg, "GLOSSARY", architecture / "glossary")
+    monkeypatch.setattr(bg, "DOCS", tmp_path)
+    monkeypatch.setattr(bg, "DOMAINS", tmp_path / "domains")
+    monkeypatch.setattr(bg, "ARCH", architecture)
+    monkeypatch.setattr(bg, "QUEUES", architecture / "queues.md")
+    monkeypatch.setattr(bg, "load_edges_yaml", lambda: [])
+    before_nodes, before_edges, _ = bg.build()
+
+    # lugar certo (docs/produto/) e, de propósito, pasta escaneada com sdg_include: true
+    (tmp_path / "produto").mkdir()
+    (tmp_path / "produto" / "alpha.md").write_text(PRODUCT_MD.format(include="false"), encoding="utf-8")
+    (services / "alpha-produto.md").write_text(PRODUCT_MD.format(include="true"), encoding="utf-8")
+    nodes, edges, _ = bg.build()
+
+    assert set(nodes) == set(before_nodes)
+    assert set(edges) == set(before_edges)
+    assert not any(str(nid).startswith("product:") for nid in nodes)
+    assert bg.should_include_in_sdg({"type": "product", "sdg_include": True}) is False
