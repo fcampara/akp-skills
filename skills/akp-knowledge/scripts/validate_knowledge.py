@@ -6,6 +6,7 @@ import argparse
 import sys
 from pathlib import Path
 
+import yaml
 from jsonschema import Draft202012Validator
 
 from context_root import ContextRootError, architecture_dir, bind_context_root
@@ -17,7 +18,7 @@ from sdg_catalog import (
     load_schema,
     validate_catalog,
 )
-from sdg_catalog import _load_frontmatter  # noqa: SLF001 — mesmo parser das fichas
+from sdg_catalog import _frontmatter_or_none, _load_frontmatter  # noqa: SLF001 — mesmo parser das fichas
 
 
 K8S_RUNTIMES = frozenset(
@@ -51,7 +52,7 @@ def warn_missing_kind(arch: Path) -> list[str]:
     warns: list[str] = []
     folder = arch / "services"
     for path in iter_md_files(folder, recursive=False):
-        fm = _load_frontmatter(path)
+        fm = _frontmatter_or_none(path)  # ilegível: erro no `frontmatter_errors`
         if not fm or not _is_service_frontmatter(fm):
             continue
         kind = fm.get("kind")
@@ -70,7 +71,7 @@ def warn_missing_deploy_namespace(arch: Path) -> list[str]:
     warns: list[str] = []
     folder = arch / "services"
     for path in iter_md_files(folder, recursive=False):
-        fm = _load_frontmatter(path)
+        fm = _frontmatter_or_none(path)  # ilegível: erro no `frontmatter_errors`
         if not fm or not _is_service_frontmatter(fm):
             continue
         if str(fm.get("kind") or "").strip().lower() == "lib":
@@ -87,6 +88,19 @@ def warn_missing_deploy_namespace(arch: Path) -> list[str]:
             "(Datadog/kubectl/Kibana)"
         )
     return warns
+
+
+def frontmatter_errors(md_paths: list[Path], arch: Path) -> list[str]:
+    """Um erro por ficha cujo frontmatter o YAML recusa (sem o valor); produto sai no `validate_products`."""
+    errs: list[str] = []
+    for path in md_paths:
+        if path.parent == arch.parent / "produto":  # `produto-frontmatter-invalido` (1 erro, com a linha)
+            continue
+        try:
+            _load_frontmatter(path)
+        except (yaml.YAMLError, ValueError) as exc:  # ValueError: FrontmatterInvalido, data impossível
+            errs.append(f"frontmatter inválido: {path} ({type(exc).__name__})")
+    return errs
 
 
 def iter_entity_mds(arch: Path) -> list[Path]:
@@ -144,8 +158,6 @@ def main() -> int:
     catalog_path = edges_yaml(root)
     errs: list[str] = []
     if catalog_path.is_file():
-        import yaml
-
         raw = yaml.safe_load(catalog_path.read_text(encoding="utf-8")) or {}
         validator = Draft202012Validator(load_schema())
         for error in sorted(validator.iter_errors(raw), key=lambda x: list(x.path)):
@@ -154,6 +166,8 @@ def main() -> int:
     else:
         edges = []
         errs.append(f"catálogo ausente: {catalog_path} (rode extract ou crie vazio)")
+    md_paths = iter_entity_mds(arch)
+    errs.extend(frontmatter_errors(md_paths, arch))
     nodes, node_errors = collect_node_ids_with_errors(arch, root=root)
     errs.extend(node_errors)
     errs.extend(
@@ -161,7 +175,7 @@ def main() -> int:
             edges,
             nodes,
             forbid_frontmatter_related=args.forbid_related,
-            md_paths=iter_entity_mds(arch),
+            md_paths=md_paths,
         )
     )
     errs.extend(validate_products(arch, root))

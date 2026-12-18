@@ -65,6 +65,82 @@ def node_id_prefix(node_id: str) -> str:
     return node_id.split(":", 1)[0] if ":" in node_id else ""
 
 
+TETO_ANINHAMENTO = 100  # níveis de coleção em todo frontmatter (CONTRATO §2 adendo 21h40, ajuste 21h50)
+_ABRE_COLECAO = (yaml.MappingStartEvent, yaml.SequenceStartEvent)
+_FECHA_COLECAO = (yaml.MappingEndEvent, yaml.SequenceEndEvent)
+
+
+class FrontmatterInvalido(ValueError):
+    """Frontmatter recusado (tag explícita, data impossível, aninhamento fundo); a mensagem nunca traz o valor.
+
+    `linha`: linha (0-based, no texto passado ao `load_yaml`) do acerto da varredura (tag explícita ou
+    101º início de coleção), quando há;
+    `tag_proibida`: recusado pela regra de tag do produto (`sem_tag`), não pelo construtor;
+    `teto_excedido`: recusado pelo teto de aninhamento (`TETO_ANINHAMENTO`).
+    """
+
+    def __init__(
+        self, mensagem: str, linha: int | None = None, *, tag_proibida: bool = False, teto_excedido: bool = False
+    ) -> None:
+        super().__init__(mensagem)
+        self.linha = linha
+        self.tag_proibida = tag_proibida
+        self.teto_excedido = teto_excedido
+
+
+def _varredura(text: str, *, sem_tag: bool) -> tuple[str, int] | None:
+    """Uma passada pelos eventos do `yaml.parse` (não constrói valores) que para no 1º acerto.
+
+    ("teto", linha): início de coleção acima de `TETO_ANINHAMENTO` (o nível conta a coleção raiz:
+    `a: [x]` tem 2); com `sem_tag`, ("tag", linha): 1º nó com tag explícita. No mesmo nó, o início do
+    nível 101 vem antes da tag. Custo de um documento fundo: o de 101 eventos. Erro de sintaxe: None
+    (o `safe_load` relança com a marca).
+    """
+    nivel = 0
+    try:
+        for evento in yaml.parse(text):
+            if isinstance(evento, _ABRE_COLECAO):
+                nivel += 1
+                if nivel > TETO_ANINHAMENTO:
+                    return ("teto", evento.start_mark.line)
+            elif isinstance(evento, _FECHA_COLECAO):
+                nivel -= 1
+            if sem_tag and getattr(evento, "tag", None) is not None:
+                return ("tag", evento.start_mark.line)
+    except yaml.YAMLError:
+        return None
+    return None
+
+
+def load_yaml(text: str, *, sem_tag: bool = False) -> object:
+    """Único `yaml.safe_load` de frontmatter (CONTRATO §2 19h55; `produto_doc.load_yaml` reexporta).
+
+    Entrada externa: erro do construtor vira `FrontmatterInvalido` (ValueError). Com tag explícita o
+    PyYAML lança KeyError (`!!bool maybe`), AttributeError (`!!timestamp abc`), ValueError (`2024-13-45`,
+    `!!int abc`, com o valor na mensagem) etc.; `YAMLError` segue como é.
+    Antes de construir, uma varredura só (adendo 21h40/21h50): teto de `TETO_ANINHAMENTO` níveis sempre
+    (o `safe_load` nunca vê mais, sem `RecursionError`); com `sem_tag` (frontmatter de produto, correção
+    20h35), recusa também tag explícita (`!x`, `!!str`, `!<...>`).
+    """
+    try:
+        acerto = _varredura(text, sem_tag=sem_tag)
+        if acerto is not None:
+            motivo, linha = acerto
+            if motivo == "teto":
+                raise FrontmatterInvalido(
+                    f"aninhamento de YAML acima do teto ({TETO_ANINHAMENTO} níveis)", linha, teto_excedido=True
+                )
+            raise FrontmatterInvalido("tag YAML explícita não permitida", linha, tag_proibida=True)
+        return yaml.safe_load(text)
+    except (yaml.YAMLError, FrontmatterInvalido):
+        raise
+    except Exception as exc:  # noqa: BLE001 — qualquer erro do construtor = frontmatter inválido
+        # linha: a da 1ª tag (`!!bool maybe`), pela mesma varredura (limitada: o texto já passou do teto);
+        # sem tag (data impossível), quem chama acha pela data
+        tag = _varredura(text, sem_tag=True)
+        raise FrontmatterInvalido(f"valor inválido no YAML ({type(exc).__name__})", tag[1] if tag else None) from None
+
+
 def _load_frontmatter(path: Path) -> dict | None:
     text = path.read_text(encoding="utf-8")
     if not text.startswith("---"):
@@ -72,8 +148,20 @@ def _load_frontmatter(path: Path) -> dict | None:
     end = text.find("\n---", 3)
     if end == -1:
         return None
-    data = yaml.safe_load(text[3:end])
+    data = load_yaml(text[3:end])
     return data if isinstance(data, dict) else None
+
+
+def _frontmatter_or_none(path: Path) -> dict | None:
+    """`_load_frontmatter` dos laços: YAML ilegível segue como sem frontmatter.
+
+    O erro do arquivo sai uma vez no passo principal (`validate_knowledge.frontmatter_errors`,
+    `lint_knowledge.invalid_frontmatter`), não em cada laço (CONTRATO §2 adendo 20h50).
+    """
+    try:
+        return _load_frontmatter(path)
+    except (yaml.YAMLError, ValueError):  # ValueError: FrontmatterInvalido, data impossível
+        return None
 
 
 def iter_md_files(folder: Path, *, recursive: bool = False) -> list[Path]:
@@ -108,7 +196,7 @@ def collect_node_ids_with_errors(
     ]
     for folder, recursive in folders:
         for path in iter_md_files(folder, recursive=recursive):
-            frontmatter = _load_frontmatter(path)
+            frontmatter = _frontmatter_or_none(path)
             if not frontmatter or not frontmatter.get("id"):
                 continue
             node_id = str(frontmatter["id"]).strip()
@@ -120,7 +208,7 @@ def collect_node_ids_with_errors(
                 id_paths[node_id] = path
             ids.add(node_id)
     for path in iter_md_files(arch, recursive=False):
-        frontmatter = _load_frontmatter(path)
+        frontmatter = _frontmatter_or_none(path)
         if not frontmatter or not frontmatter.get("id"):
             continue
         node_id = str(frontmatter["id"]).strip()
@@ -138,7 +226,7 @@ def collect_node_ids_with_errors(
             posix = str(path).replace("\\", "/")
             if "/concepts/" not in posix and not path.name.startswith("how-to-"):
                 continue
-            frontmatter = _load_frontmatter(path)
+            frontmatter = _frontmatter_or_none(path)
             if not frontmatter or not frontmatter.get("id"):
                 continue
             node_id = str(frontmatter["id"]).strip()
@@ -252,7 +340,7 @@ def validate_catalog(
                 )
     if forbid_frontmatter_related:
         for path in md_paths:
-            frontmatter = _load_frontmatter(path)
+            frontmatter = _frontmatter_or_none(path)  # ilegível: erro no `frontmatter_errors` do validate
             if frontmatter and frontmatter.get("related"):
                 errs.append(f"related residual no frontmatter: {path}")
     return errs

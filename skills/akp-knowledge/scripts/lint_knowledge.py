@@ -39,6 +39,7 @@ import yaml
 
 from context_root import ContextRootError, architecture_dir, bind_context_root, graph_dir, load_profile, repos_root
 from produto_doc import MAX_PRODUTO_CHARS, ProductDoc, confianca_of, iter_products, parse, redact, summary
+from produto_doc import _yaml_error_line, load_yaml  # noqa: SLF001 — mesma linha que o validate aponta
 from sdg_catalog import _load_frontmatter  # noqa: SLF001 — mesmo parser das fichas
 from sdg_catalog import iter_md_files
 
@@ -240,20 +241,26 @@ def iter_corpus_md(docs: Path) -> list[Path]:
     ]
 
 
-def frontmatter_error(text: str) -> str | None:
-    """Mensagem do erro de YAML do frontmatter, ou None se válido/ausente."""
+def frontmatter_error(text: str, *, sem_tag: bool = False) -> str | None:
+    """Mensagem do erro de YAML do frontmatter, ou None se válido/ausente; `sem_tag`: produto (§2 19h55)."""
     if not text.startswith("---"):
         return None
     end = text.find("\n---", 3)
     if end == -1:
         return "frontmatter sem a linha `---` de fechamento"
     try:
-        yaml.safe_load(text[3:end])
-    except yaml.YAMLError as exc:
+        load_yaml(text[3:end], sem_tag=sem_tag)
+    except (yaml.YAMLError, ValueError) as exc:  # ValueError: data impossível, tag recusada, teto (sem o valor)
+        # Só tipo + linha (adendo 20h50): `problem`/`str(exc)` do PyYAML ecoam alias e trechos do texto.
         mark = getattr(exc, "problem_mark", None)
-        where = f" (linha {mark.line + 1})" if mark is not None else ""
-        problem = getattr(exc, "problem", None) or str(exc).splitlines()[0]
-        return f"frontmatter YAML inválido{where}: {problem}"
+        tag = getattr(exc, "linha", None)  # text[3:end] começa no fim da linha do `---`: 0-based + 1
+        if mark is not None:
+            line = mark.line + 1
+        else:
+            line = tag + 1 if tag is not None else _yaml_error_line(exc, text[3:end].split("\n")[1:])
+        if getattr(exc, "tag_proibida", False) or getattr(exc, "teto_excedido", False):  # regras do helper, sem valor
+            return f"frontmatter YAML inválido (linha {line}): {exc}"
+        return f"frontmatter YAML inválido (linha {line}): {type(exc).__name__}"
     return None
 
 
@@ -265,7 +272,7 @@ def invalid_frontmatter(docs: Path) -> list[Finding]:
             text = path.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):
             continue
-        err = frontmatter_error(text)
+        err = frontmatter_error(text, sem_tag=path.parent == docs / "produto")  # tag proibida só no produto
         if err:
             found = Finding(path)
             found.warn("invalid_frontmatter", err)
@@ -476,7 +483,7 @@ def produto_findings(root: Path, arch: Path, *, app: str | None = None) -> list[
                 analysis_text = ""
             try:
                 a_commit = (read_stamp(_load_frontmatter(analysis) or {}).commit or "") if analysis_text else ""
-            except (yaml.YAMLError, OSError, UnicodeDecodeError):
+            except (yaml.YAMLError, ValueError, OSError, UnicodeDecodeError):  # ValueError: FrontmatterInvalido
                 a_commit = ""
             p_commit = doc.fm_str("analyzed_commit")
             if a_commit and p_commit and not (a_commit.startswith(p_commit) or p_commit.startswith(a_commit)):
@@ -506,7 +513,7 @@ def produto_findings(root: Path, arch: Path, *, app: str | None = None) -> list[
     for ficha in iter_md_files(arch / "services"):
         try:
             fm = _load_frontmatter(ficha) or {}
-        except yaml.YAMLError:
+        except (yaml.YAMLError, ValueError):  # ValueError: FrontmatterInvalido (CONTRATO §2 19h55)
             continue
         if not (fm.get("type") == "service" or str(fm.get("id") or "").startswith("svc:")):
             continue
@@ -561,7 +568,7 @@ def lint(
             continue
         try:
             fm = _load_frontmatter(path) or {}
-        except yaml.YAMLError:
+        except (yaml.YAMLError, ValueError):  # ValueError: FrontmatterInvalido (CONTRATO §2 19h55)
             fm = {}  # reportado por invalid_frontmatter
         finding = Finding(path)
         text_checks(path, text, finding, max_inferred_ratio)

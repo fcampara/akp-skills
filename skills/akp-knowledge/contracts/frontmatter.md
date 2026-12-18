@@ -86,6 +86,8 @@ coluna `pendente` ou `resolvida`).
     caracteres, tabela acima de 500 linhas, mais de 2000 arquivos e arquivo que
     não é UTF-8), `produto-sem-ficha`, `produto-regra-sem-evidencia`,
     `produto-id-duplicado`, `produto-validacao-invalida`,
+    `produto-frontmatter-invalido` (YAML recusado, inclusive data impossível como
+    `2024-13-45`: um erro com arquivo:linha, os outros produtos seguem),
     `produto-validado-sem-quem`, `produto-confianca-incoerente` (Confirmado com
     🔴; `confidence: validated` sem estado validado ou sem `validado_por`;
     `Estado: validado` digitado com linhas que não fecham), `produto-segredo`
