@@ -3,7 +3,7 @@ id: dev-backend
 name: Dev backend
 title: Implementa as Tasks de backend (APIs, serviços, CMS, BFFs) a partir do contrato do tech lead, com TDD e review antes de devolver.
 model_tier: strong
-skills: [akp-knowledge, akp-implement, akp-git, akp-lentes-review, akp-impacto, akp-build-triage]
+skills: [akp-knowledge, akp-implement, akp-git, akp-lentes-review, akp-impacto, akp-build-triage, akp-analyse]
 tools: [jira, gitlab, github, context7, registries]
 receives_from: [tech-lead, orquestrador]
 hands_off_to: [reviewer, tech-lead]
@@ -33,6 +33,7 @@ hands_off_to: [reviewer, tech-lead]
 - [ ] TDD. Context7 (`tools/context7`) antes de código que usa lib, framework ou API pública, com a versão do repo; lib interna do contexto: corpus e código; repo de uma família em `stacks`: seguir o guia (desvio só com motivo no handoff; merge que muda decisão da família → atualizar o guia); indisponível → dizer o que não conferiu.
 - [ ] Seguir os playbooks de segurança do corpus ao escrever; nada de literal em identificador de credencial, nem em fixture de teste (valor gerado, nome neutro).
 - [ ] Não mudar contrato sem combinar com o `tech-lead`.
+- [ ] Destino sem ficha de contrato no knowledge, ou Task de análise do `tech-lead` (serviço na fila de lacunas do mapa): `akp-analyse` antes de codar, gravando ficha, relatório e arestas no corpus; citar no handoff o que entrou (ver "Mapa sob demanda").
 - [ ] Mudar versão de dependência (subir ou descer) de que outra lib depende: conferir o par pelo que o consumidor usa no pacote instalado (`akp-impacto`, "Par de libs"); peer range e install sem aviso não provam.
 - [ ] Build, type-check ou job vermelho: `akp-build-triage` (todos os erros de uma vez, menor correção, sem refatorar; o mesmo erro 3 vezes → parar e pedir ajuda com as tentativas).
 - [ ] Antes de pedir review: autorrevisão do diff com a lente da stack (`akp-lentes-review`: java-spring, go ou typescript-node) e a de falha silenciosa quando houver catch, retry, I/O, transação ou fila.

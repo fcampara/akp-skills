@@ -42,14 +42,16 @@ Especialista sênior de desenvolvimento: crítico, PT-BR, sem inventar RN.
 | Skill | Papel |
 |---|---|
 | `akp-knowledge` | Retrieve / write `docs/` |
-| `akp-analyse` | Fluxo opaco **ou** consumidor do sintoma sem análise → analyse **antes** de fechar `STACK.md` |
+| `akp-analyse` | Serviço do card sem análise → linha `Sem análise:` no TASKS.md; a análise vira Task do dev ("Mapa sob demanda" do `akp-analyse`). O refine lê o código, não grava a análise |
 | `akp-implement` | Executa Task |
 | `akp-git` | Branch / review / commit / PR |
 | `akp-postman` | Slice HTTP se o playbook/padrão pedir |
 | **`akp-refine`** | Plano: pasta da atividade + workspace (atividade + clones) |
 
 O refine **entende código**. Mapear o fluxo, decidir quais repos entram no
-STACK e quais são só leitura faz parte desta skill. Sem clone local, parar.
+STACK e quais são só leitura faz parte desta skill. Sem clone local: clonar
+só leitura conforme `policies.clone_readonly`; sem permissão ou sem acesso,
+parar.
 
 ## PORTÃO OBRIGATÓRIO
 
@@ -93,9 +95,11 @@ Depois de mapear o fluxo (passo 5):
      exige ler para refinar com evidência
 2. Para cada nome, verificar `{repos_root}/<repo>` (path expandido do
    profile).
-3. **Faltando algum clone → parar.** Listar o que falta e pedir o clone.
-   Não inventar código, não refinar “no escuro”, não seguir para TASKS
-   como se o repo existisse.
+3. **Faltando algum clone:** clonar só leitura se `policies.clone_readonly`
+   for `card_aprovado` (o ok para começar o refinamento conta como card
+   aprovado); senão, ou sem acesso, **parar**, listar o que falta e pedir o
+   clone. Não inventar código, não refinar “no escuro”, não seguir para
+   TASKS como se o repo existisse.
 4. Se todos existem: gravar
    `{activities}/<ID>/<ID>.code-workspace` (workspace multi-root). Pastas:
    **(1) só `{activities}/<ID>/`** + **(2) um clone por CHANGE/READ**.
@@ -150,9 +154,11 @@ do repo de produto (`akp-agent-md`).
   mínimo = fluxo ponta a ponta mapeado + CAs na história; não inventar IDs
   `DoR-T-*`.
 - Fluxo opaco **ou** consumidor do sintoma sem `{knowledge}/analyses/<app>.md`
-  → **`akp-analyse` nesse app** antes de fechar STACK. Não inventar
-  publisher/consumer. O analyse do CHANGE sozinho não basta se o sintoma
-  está em outro serviço.
+  → ler o código desse app (sub-agente só leitura) antes de fechar STACK e
+  listar o app em `Sem análise:` no TASKS.md; a análise gravada no corpus é
+  Task do dev ("Mapa sob demanda" do `akp-analyse`). Não inventar
+  publisher/consumer. Ler só o CHANGE não basta se o sintoma está em outro
+  serviço.
 - Postman / E2E / Bytebase / Sonar / nomenclatura de arquivo: **só** se o
   playbook ou `{standards}/` existir.
 - Conflito tracker ↔ pasta: evidenciar; alinhar (não silenciar).
@@ -178,15 +184,15 @@ Fase 1 — Specify (O quê / Negócio)
 Fase 2 — Plan (Como / Corpus + Arquitetura + Código)
 - [ ] 2.1 Corpus primeiro: akp-knowledge (search/flow) + INDEX/histórico de atividades relacionadas se existir (pode rodar em sub-agent de pesquisa em paralelo com 2.2)
 - [ ] 2.2 Mapear fluxo ponta a ponta (CHANGE + READ) validado no código (se 2+ repos, despachar 1 sub-agent somente leitura por repo — seção abaixo)
-- [ ] 2.3 Inventário de repos; clones em {repos_root}; workspace = pasta ID + clones (nunca {context_root}) — clone faltando, PARAR
-- [ ] 2.4 Consumidor do sintoma / fluxo opaco sem analyses/<app>.md → akp-analyse
+- [ ] 2.3 Inventário de repos; clones em {repos_root}; workspace = pasta ID + clones (nunca {context_root}) — clone faltando: `policies.clone_readonly`; sem permissão ou acesso, PARAR
+- [ ] 2.4 Serviço do card sem análise (falta analyses/<app>.md ou a ficha services/; consumidor do sintoma, fluxo opaco, contrato consumido): ler o código e listar em `Sem análise:`; não gravar a análise
 - [ ] 2.5 Grilling (seção abaixo): auto-resolver fatos com corpus/atividades/código; perguntar o que sobrar em rodadas de frontier (com escape hatch)
 - [ ] 2.6 Knowledge write se houver fato reutilizável
 - [ ] 2.7 Fechar STACK.md, DECISIONS.md e ROADMAP.md fim-a-fim (atualizar PV.md/DoR com achados e decisões do Grilling)
-  ↳ Portão Plan: fluxo validado no código com todos os clones presentes, ambiguidades críticas estressadas e decisões técnicas registradas.
+  ↳ Portão Plan: fluxo validado no código com todos os clones CHANGE/READ presentes, serviços sem análise listados em `Sem análise:`, ambiguidades críticas estressadas e decisões técnicas registradas.
 
 Fase 3 — Tasks (Execução)
-- [ ] 3.1 TASKS.md (história + board: 1 repo CHANGE = 1 Task N, ordem de dependência e critério de aceite verificável por Task)
+- [ ] 3.1 TASKS.md (história + board: 1 repo CHANGE = 1 Task N, ordem de dependência e critério de aceite verificável por Task); linha final `Sem análise: <serviços | nenhum>` (nunca omitida)
 - [ ] 3.2 Skills sugeridas por Task (seção abaixo)
 - [ ] 3.3 AGENT.md (prompt de execução da atividade — playbook refine/templates)
 - [ ] 3.4 Resposta no formato "Saída"
@@ -209,10 +215,10 @@ durante o Grilling quando surgir fato novo a checar.
 - **Contrato de retorno (enxuto):** cada sub-agente devolve apenas:
   1. Fatos encontrados com fonte (`arquivo:linha` ou path do corpus);
   2. Lacunas (o que não existe ou não ficou provado);
-  3. Sinais de fluxo opaco (candidato a `akp-analyse`).
+  3. Sinais de fluxo opaco (candidato a `Sem análise:`).
   **Proibido** devolver dumps inteiros de arquivos.
-- **Papel do agente principal:** consolidar os achados, validar clones, decidir
-  `akp-analyse`, conduzir o Grilling com o humano e gravar os artefatos.
+- **Papel do agente principal:** consolidar os achados, validar clones, montar
+  a linha `Sem análise:`, conduzir o Grilling com o humano e gravar os artefatos.
 - **Degradação graciosa (multi-agent):** se o agente atual não suportar
   sub-agentes, executar a mesma divisão sequencialmente mantendo o mesmo
   resumo enxuto.
@@ -337,7 +343,7 @@ contexto: <name>
 - Repos CHANGE: ver STACK.md
 - Repos READ: …
 - Lacunas: …
-- Analyse disparado: <app, …> ou nenhum
+- Sem análise (linha do TASKS.md): <app, …> ou nenhum
 
 ## Pontos a Verificar (PV)
 - Resolvidos (evidência / Grilling): <IDs ou nenhum>
@@ -378,7 +384,8 @@ Não incluir status do card na saída.
 - Criar arquivos extras (`spec.md`, `plan.md`, `grill.md`) duplicando os artefatos da pasta da atividade.
 - Usar status do tracker como sinal de progresso do refine.
 - Fechar refine com fluxo pela metade.
-- Fechar STACK sem analyse do consumidor do sintoma quando o fluxo é opaco.
+- Fechar STACK sem ler o código do consumidor do sintoma quando o fluxo é opaco.
+- Gravar análise no corpus no refine (é Task do dev) ou omitir a linha `Sem análise:`.
 - Seguir sem clone que o fluxo exige.
 - Path local no STACK (path local só no `.code-workspace`).
 - Repo no STACK sem Branch-base, ou base descoberta e não gravada na ficha do repo.

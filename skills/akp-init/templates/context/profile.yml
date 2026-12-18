@@ -21,6 +21,7 @@ git:
 #   human_approval: []      # só com ok humano
 #   forbidden: []           # agente nunca faz
 #   autonomous: []          # liberado sem pedir ok
+#   clone_readonly: sempre_pedir   # ou card_aprovado (akp-analyse, "Mapa sob demanda")
 # models:                   # catálogo de modelos de IA (forma e padrão: roles/team.yml models)
 #   source: { kind: tool, ref: ai-models }   # como consultar: tools_config.ai-models (tools/ai-models/TOOL.md)
 #   checked_at: null        # AAAA-MM-DD da última conferência

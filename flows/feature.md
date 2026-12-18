@@ -134,16 +134,18 @@ flowchart LR
 
 **Correção de segurança**: dev da camada → reviewer (que aciona o revisor-seguranca) → release (PR para a secundária, merge, deploy e rescan).
 
-**Knowledge pós-merge**: dev atualiza código e contratos; devops atualiza infra.
+**Knowledge pós-merge**: dev atualiza código e contratos; devops atualiza infra; tech-lead fecha o mapa.
+
+**Mapa sob demanda**: regra única no `akp-analyse`, seção do mesmo nome (gatilho, quem roda, fila de lacunas, clone, fechamento). No fluxo: refinamento marca `Sem análise:` → tech-lead põe a análise como primeira Task → dev roda → tech-lead fecha depois do merge.
 
 ## Contrato no ciclo
 
 | Etapa | Quem | O que garante |
 |---|---|---|
-| Refinamento do card | refinamento | O card já lista as APIs consumidas e cola o contrato da ficha `api:`. |
-| Implementação | tech-lead → devs | O tech lead fixa o contrato entre camadas; o dev consulta a ficha ao escrever o cliente; destino sem ficha → `akp-analyse` antes de codar. |
+| Refinamento do card | refinamento | O card já lista as APIs consumidas, cola o contrato da ficha `api:` e marca `Sem análise:`. |
+| Implementação | tech-lead → devs | O tech lead fixa o contrato entre camadas e põe a análise dos serviços sem análise como primeira Task; o dev consulta a ficha ao escrever o cliente; destino sem ficha → `akp-analyse` antes de codar. |
 | Revisão do PR | reviewer | Confirma contrato e grafo. Achado aqui é retrabalho; a meta é que seja raro. |
-| Pós-merge | devs / devops | Atualiza aresta e ficha no corpus, senão o próximo review parte de grafo defasado. |
+| Pós-merge | devs / devops / tech-lead | Devs e devops atualizam aresta e ficha; o tech lead fecha o mapa ("Mapa sob demanda"). Senão o próximo review parte de grafo defasado. |
 
 Regras derivadas: contrato antes do consumo; ficha que falta é levantada antes de codar; corpus atualizado depois de cada merge.
 

@@ -44,6 +44,40 @@ Sua missão é mapear o sistema o suficiente para qualquer engenheiro entender
 
 Aja como quem assume um legado — com evidência, sem romance.
 
+## Mapa sob demanda (quando rodar)
+
+O corpus cresce pelo trabalho, não em lote. Nenhuma análise roda sozinha.
+Esta seção é a fonte da regra; papéis e fluxos só apontam para ela.
+
+- **Gatilho:** o card altera o serviço, ou consome o contrato dele, e o
+  serviço está **sem análise**: falta `analyses/<app>.md` **ou** a ficha
+  `services/<slug>.md`. Vizinho que o diff
+  não toca nem consome não entra (card num hub não puxa todos os vizinhos).
+- **Quem roda:** o dev da camada **do serviço analisado** (coluna Camada da
+  fila ou `camada` da ficha), como primeira Task do card. Sem esse dev no
+  time: o `tech-lead`. O `refinamento` lê o código para refinar, mas não
+  grava a análise: lista o serviço na linha `Sem análise:` do TASKS.md.
+- **Fila de lacunas do mapa:** `{context_root}/.akp/analyse-queue.md`. Dono:
+  `tech-lead`. Guarda toda lacuna que fecha junto com um card: serviço sem
+  análise, namespace, tópico sem produtor ou consumidor, aresta órfã.
+  Conferida contra os nós `service-sem-analise` do `graph/view.json` a cada
+  `build_view`. Formato:
+  - `## Abertos`: `| Item | Tipo | Camada | Evidência | Quem | Data |`
+  - `## Fechados`: `| Item | Card | Data |` (o item sai de Abertos e vem para cá)
+- **Fora de card:** `bug-hunter` e `devops` só acrescentam uma linha em
+  Abertos, com a evidência; o `bug-hunter` pode rodar esta skill em modo
+  `dry-run` (sem gravar no corpus) quando a investigação precisar. O
+  `reviewer` não escreve na fila: lista a lacuna no `## Knowledge update` do
+  parecer e o `tech-lead` decide.
+- **Clone:** repo ausente em `repos_root` → `policies.clone_readonly` do
+  profile: `card_aprovado` (card cujo trabalho começou com ok humano, como o
+  ok para o refinamento) autoriza clone só leitura dos repos que o card toca;
+  `sempre_pedir` ou campo ausente → ok do humano a cada clone. Fora de card,
+  sempre ok do humano.
+- **Fechar:** depois do merge, o `tech-lead` regera o grafo (`build_graph`,
+  depois `build_view`, que gera `graph/view.json` do viewer), roda o
+  `lint_knowledge` e move o item para Fechados com o card e a data.
+
 ## Relatório (template)
 
 Um artefato, um template:
@@ -177,7 +211,8 @@ de fechar o STACK.
 - [ ] 0c. Preflight: `pack.yml` → `requires` × `capabilities` × disponibilidade.
          Packs de descoberta desta fase têm `requires: {}`.
          Capability Jira **não** entra no analyse — não pedir card.
-- [ ] 1. Localizar {repos_root}/<app>/ (se ausente → pedir clone)
+- [ ] 1. Localizar {repos_root}/<app>/ (ausente → `policies.clone_readonly`;
+         ver "Mapa sob demanda")
 - [ ] 1b. CARIMBO E RECORTE (só leitura): `git fetch` + ref de referência
          (branch default, ou a do ambiente pelo gitflow). Ler
          `analyzed_commit` / `analyzed_ref` do relatório anterior.

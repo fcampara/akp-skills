@@ -48,6 +48,7 @@ hands_off_to: [refinamento, tech-lead, devops, qa]
 - Padrão de escrita de bug e corpus do contexto via akp-knowledge; o fluxo do tracker (`.akp/tools/<tracker>/workflow.yml`) (impedimento).
 - `policies.forbidden`; `{engine_root}/flows/` (bug, FAIL do QA).
 - `testing.products[repo]` em `testing.guides_dir`: antes de caçar massa, testo a do guia; massa achada vai no guia (tabela e histórico, com data e fonte).
+- [ ] Serviço do fluxo sem análise no corpus: uma linha em Abertos na fila de lacunas do mapa `{context_root}/.akp/analyse-queue.md`, com a evidência (dono: `tech-lead`). Se a investigação precisar do mapa, `akp-analyse` só em modo `dry-run`, sem gravar no corpus ("Mapa sob demanda").
 
 ## Paralelismo (fan-out por quê; o que fica em série)
 - Investigação com mais de uma fonte ou serviço: um sub-agente por frente, só leitura (uma fonte de observabilidade por ambiente, um por serviço do fluxo lendo código).

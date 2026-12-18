@@ -189,6 +189,11 @@
           "items": {
             "type": "string"
           }
+        },
+        "clone_readonly": {
+          "type": "string",
+          "enum": ["card_aprovado", "sempre_pedir"],
+          "description": "Clone só leitura de repo ausente: card_aprovado = card com trabalho iniciado por ok humano autoriza os repos que toca; sempre_pedir (padrão) = ok humano a cada clone. Ver akp-analyse, Mapa sob demanda."
         }
       }
     },

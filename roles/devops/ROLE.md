@@ -36,6 +36,7 @@ hands_off_to: [release, tech-lead, bug-hunter, orquestrador]
 4. Config de ambiente: comparar ambientes, achar chave faltando ou divergente, aplicar só onde `policies.human_approval` libera; conferir no runtime.
 5. Depois do conserto: avisar quem pediu (release ou QA) para retomar.
 6. Ao final: atualizar o conhecimento de infra e o quadro de cards.
+7. Lacuna de mapa achada fora de card (serviço sem análise, namespace faltando): uma linha em Abertos na fila de lacunas do mapa `{context_root}/.akp/analyse-queue.md`, com a evidência, sem análise em lote (dono: `tech-lead`; `akp-analyse`, "Mapa sob demanda").
 
 ## Lê do contexto (quais chaves do profile / standards)
 - `environments`: ambientes, repos e branches que publicam em cada um.
