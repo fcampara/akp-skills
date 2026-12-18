@@ -1,0 +1,115 @@
+{
+  "_origem": "produto_doc.summary da árvore E1 9b1ac327 (gerar_esperado.py); não editar à mão",
+  "p01_estado_citacao": {
+    "validacao": "validado",
+    "regras": 2,
+    "confirmadas": 1,
+    "duvidas": 1,
+    "divergencias": 0
+  },
+  "p02_estado_hifen_sem_espaco": {
+    "validacao": "validado",
+    "regras": 2,
+    "confirmadas": 1,
+    "duvidas": 1,
+    "divergencias": 0
+  },
+  "p03_estado_sublinhado": {
+    "validacao": "validado",
+    "regras": 2,
+    "confirmadas": 1,
+    "duvidas": 1,
+    "divergencias": 0
+  },
+  "p04_estado_rotulo_negrito": {
+    "validacao": "validado",
+    "regras": 2,
+    "confirmadas": 1,
+    "duvidas": 1,
+    "divergencias": 0
+  },
+  "p05_estado_marcador_negrito": {
+    "validacao": "parcial",
+    "regras": 2,
+    "confirmadas": 1,
+    "duvidas": 1,
+    "divergencias": 0
+  },
+  "p06_estado_caixa_alta": {
+    "validacao": "validado",
+    "regras": 2,
+    "confirmadas": 1,
+    "duvidas": 1,
+    "divergencias": 0
+  },
+  "p07_estado_nao_validado": {
+    "validacao": "parcial",
+    "regras": 2,
+    "confirmadas": 1,
+    "duvidas": 1,
+    "divergencias": 0
+  },
+  "p08_dois_estados_1o_invalido": {
+    "validacao": "parcial",
+    "regras": 2,
+    "confirmadas": 1,
+    "duvidas": 1,
+    "divergencias": 0
+  },
+  "p09_divergencia_ultima_celula": {
+    "validacao": "inferido",
+    "regras": 2,
+    "confirmadas": 1,
+    "duvidas": 1,
+    "divergencias": 1
+  },
+  "p10_validado_por_espacos": {
+    "validacao": "parcial",
+    "regras": 3,
+    "confirmadas": 2,
+    "duvidas": 1,
+    "divergencias": 0
+  },
+  "p11_h2_indentado_nao_abre": {
+    "validacao": "validado",
+    "regras": 2,
+    "confirmadas": 1,
+    "duvidas": 1,
+    "divergencias": 0
+  },
+  "p12_h2_com_fechamento": {
+    "validacao": "parcial",
+    "regras": 2,
+    "confirmadas": 1,
+    "duvidas": 1,
+    "divergencias": 0
+  },
+  "p13_cerca_indentada": {
+    "validacao": "inferido",
+    "regras": 2,
+    "confirmadas": 1,
+    "duvidas": 1,
+    "divergencias": 0
+  },
+  "p14_cr_sozinho": {
+    "validacao": "validado",
+    "regras": 2,
+    "confirmadas": 1,
+    "duvidas": 1,
+    "divergencias": 0
+  },
+  "p15_todas_fechadas_com_quem": {
+    "validacao": "validado",
+    "regras": 3,
+    "confirmadas": 2,
+    "duvidas": 1,
+    "divergencias": 0
+  },
+  "p16_quem_so_no_bloco": {
+    "validacao": "parcial",
+    "regras": 3,
+    "confirmadas": 2,
+    "duvidas": 1,
+    "divergencias": 0
+  }
+}

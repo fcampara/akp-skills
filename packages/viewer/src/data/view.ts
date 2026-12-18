@@ -1,7 +1,15 @@
 // Loader de graph/view.json (contrato v1, gerado pelo build_graph.py).
 // A visão geral (Por camada / Por domínio) lê só este arquivo; visão completa,
 // Focus e busca continuam em nodes.json/edges.json.
-import type { ViewData, ViewEdge, ViewNode } from '../types'
+import type {
+  ProdutoEstado,
+  ViewData,
+  ViewDominio,
+  ViewDominioServico,
+  ViewEdge,
+  ViewNode,
+  ViewProduto,
+} from '../types'
 
 export const VIEW_URL = '/knowledge/graph/view.json'
 export const VIEW_SCHEMA_VERSION = 1
@@ -16,6 +24,65 @@ export type ViewLoad =
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
 const str = (v: unknown): string => (typeof v === 'string' ? v : '')
 const strOrNull = <T extends string>(v: unknown): T | null => (typeof v === 'string' && v ? (v as T) : null)
+/** Contagem: inteiro >= 0 (qualquer outra coisa vira 0). */
+const count = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.floor(v) : 0)
+
+const ESTADOS = new Set<string>(['inferido', 'parcial', 'validado'])
+const estado = (v: unknown): ProdutoEstado | null => (typeof v === 'string' && ESTADOS.has(v) ? (v as ProdutoEstado) : null)
+
+/** Tetos do bloco `dominios` (entrada externa: cada item vira linha de lista). */
+export const MAX_DOMINIOS = 500
+export const MAX_SERVICOS_POR_DOMINIO = 2000
+export const MAX_CONCEITOS_POR_DOMINIO = 2000
+
+/** `produto` do nó: sem `source` `.md` é tratado como ausente (null). */
+function toProduto(raw: unknown): ViewProduto | null {
+  if (!isObj(raw) || typeof raw.source !== 'string' || !/\.md$/i.test(raw.source)) return null
+  return {
+    source: raw.source,
+    validacao: estado(raw.validacao) ?? 'inferido',
+    regras: count(raw.regras),
+    confirmadas: count(raw.confirmadas),
+    duvidas: count(raw.duvidas),
+    divergencias: count(raw.divergencias),
+  }
+}
+
+function toDominioServico(raw: unknown): ViewDominioServico | null {
+  if (!isObj(raw) || typeof raw.slug !== 'string' || !raw.slug) return null
+  const produto = raw.produto === true
+  return {
+    slug: raw.slug,
+    produto,
+    validacao: produto ? estado(raw.validacao) ?? 'inferido' : null,
+    regras: count(raw.regras),
+    confirmadas: count(raw.confirmadas),
+    duvidas: count(raw.duvidas),
+  }
+}
+
+/** Bloco `dominios` (CONTRATO §3); ausente ou inválido → []. Ordenado por id. */
+export function parseDominios(raw: unknown): ViewDominio[] {
+  if (!Array.isArray(raw)) return []
+  const out: ViewDominio[] = []
+  for (const d of raw.slice(0, MAX_DOMINIOS)) {
+    if (!isObj(d) || typeof d.id !== 'string' || !d.id) continue
+    out.push({
+      id: d.id,
+      readme: typeof d.readme === 'string' && /\.md$/i.test(d.readme) ? d.readme : null,
+      conceitos: Array.isArray(d.conceitos)
+        ? d.conceitos.slice(0, MAX_CONCEITOS_POR_DOMINIO).filter((c): c is string => typeof c === 'string' && !!c)
+        : [],
+      servicos: Array.isArray(d.servicos)
+        ? d.servicos
+            .slice(0, MAX_SERVICOS_POR_DOMINIO)
+            .map(toDominioServico)
+            .filter((s): s is ViewDominioServico => !!s)
+        : [],
+    })
+  }
+  return out.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+}
 
 function toNode(raw: unknown): ViewNode | null {
   if (!isObj(raw) || typeof raw.id !== 'string' || !raw.id) return null
@@ -41,6 +108,7 @@ function toNode(raw: unknown): ViewNode | null {
     source: str(raw.source),
     meta,
     ficha,
+    produto: toProduto(raw.produto),
   }
 }
 
@@ -92,6 +160,7 @@ export function parseView(raw: unknown): ViewLoad {
         visiveis_padrao: Number(stats.visiveis_padrao) || nodes.filter((n) => !n.hidden).length,
       },
       avisos: Array.isArray(raw.avisos) ? (raw.avisos.filter(isObj) as ViewData['avisos']) : [],
+      dominios: parseDominios(raw.dominios),
     },
   }
 }

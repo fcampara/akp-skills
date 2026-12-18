@@ -19,9 +19,11 @@ import { docPathForId, documentedBy, findNode, nodeForDoc, type Resolver } from 
 import { slugify } from './data/docs'
 import { loadCorpusSearch, type CorpusSearch, type SearchHit } from './data/search'
 import {
+  DEFAULT_MODO,
   parseViewState,
   selectionNeedsCompleta,
   serializeViewState,
+  trocarVisao,
   type ViewModo,
   type ViewState,
 } from './data/urlState'
@@ -29,6 +31,7 @@ import { loadView, type ViewLoad } from './data/view'
 import { countByType, GRAPH_TYPES, HIDDEN_EDGE_TYPES, isDrawable } from './graph/cyElements'
 import { CyGraph, canFocusId, type DrawInfo } from './components/CyGraph'
 import { DetailPanel } from './components/DetailPanel'
+import { DominioView } from './components/DominioView'
 import { HealthView } from './components/HealthView'
 import { LayerView, ModeSwitch } from './components/LayerView'
 import type { NodeTarget } from './components/MarkdownView'
@@ -206,7 +209,7 @@ function ViewerApp() {
     const ids = canvasNodes.filter((n) => highlighted.has(n.id)).map((n) => n.id)
     if (ids.length === 0) return
     const at = vs.sel ? ids.indexOf(vs.sel) : -1
-    update({ sel: ids[(at + 1) % ids.length] })
+    update({ sel: ids[(at + 1) % ids.length], aba: null })
   }, [canvasNodes, highlighted, vs.sel, update])
 
   const [draw, setDraw] = useState<DrawInfo | null>(null)
@@ -233,7 +236,9 @@ function ViewerApp() {
         const modo: ViewModo = selectionNeedsCompleta({ sel: id, focus, modo: s.modo }, loadedViewIds)
           ? 'completa'
           : s.modo
-        return { ...s, ...extra, types, sel: id, focus, modo, view: 'grafo' }
+        // Outro nó: a aba volta ao padrão dele (o `extra` ainda pode fixar uma). Vindo do Produto
+        // (lista do domínio, busca), `trocarVisao` solta o domínio, que é o filtro da busca.
+        return { ...s, aba: null, ...extra, types, sel: id, focus, modo, ...trocarVisao(s, 'grafo') }
       })
       if (push) pushNext.current = true
     },
@@ -354,7 +359,22 @@ function ViewerApp() {
   const healthCount = counts.atencao + counts.revisar
   const focusNode = vs.focus ? nodesById.get(vs.focus) : null
   const layerModo = vs.view === 'grafo' && !vs.focus && vs.modo !== 'completa' ? vs.modo : null
-  const setModo = (modo: ViewModo) => update({ modo, sel: null, lib: null }, true)
+  const setModo = (modo: ViewModo) => update({ modo, sel: null, lib: null, aba: null }, true)
+  /** Visão Produto → ficha do serviço no LayerPanel (aba padrão: Produto quando houver; o domínio volta pelo Voltar). */
+  const openServico = (slug: string) =>
+    update(
+      {
+        ...trocarVisao(vs, 'grafo'),
+        sel: `svc:${slug}`,
+        focus: null,
+        lib: null,
+        aba: null,
+        doc: null,
+        sec: null,
+        modo: vs.modo === 'completa' ? DEFAULT_MODO : vs.modo,
+      },
+      true,
+    )
   const canFocusInGraph = (id: string) => canFocusId(id) && nodesById.has(id)
 
   return (
@@ -383,7 +403,7 @@ function ViewerApp() {
             type="button"
             className="nav-link"
             aria-current={vs.view === 'grafo' ? 'page' : undefined}
-            onClick={() => update({ view: 'grafo' }, true)}
+            onClick={() => update(trocarVisao(vs, 'grafo'), true)}
           >
             Grafo
           </button>
@@ -391,9 +411,17 @@ function ViewerApp() {
             type="button"
             className="nav-link"
             aria-current={vs.view === 'saude' ? 'page' : undefined}
-            onClick={() => update({ view: 'saude' }, true)}
+            onClick={() => update(trocarVisao(vs, 'saude'), true)}
           >
             Saúde{lint ? ` (${healthCount})` : ''}
+          </button>
+          <button
+            type="button"
+            className="nav-link"
+            aria-current={vs.view === 'produto' ? 'page' : undefined}
+            onClick={() => update(trocarVisao(vs, 'produto'), true)}
+          >
+            Produto
           </button>
         </nav>
       </header>
@@ -406,17 +434,19 @@ function ViewerApp() {
           lib={vs.lib}
           hl={vs.hl}
           sel={vs.sel}
+          aba={vs.aba}
           off={legendOff}
           canFocus={canFocusInGraph}
           onModo={setModo}
           onPlat={(plat) => update({ plat })}
-          onLib={(lib) => update({ lib, sel: null })}
+          onLib={(lib) => update({ lib, sel: null, aba: null })}
           onHighlight={(hl) => update({ hl })}
           onToggleLegend={toggleLegend}
           onAllLegend={() => setLegendOff(new Set())}
-          onSelect={(sel) => update({ sel })}
+          onSelect={(sel) => update({ sel, aba: null })}
           onOpenDoc={(p) => openDoc(p)}
           onEnterFocus={(id) => canFocusInGraph(id) && enterFocus(id)}
+          onAba={(aba) => update({ aba })}
         />
       )}
 
@@ -450,6 +480,17 @@ function ViewerApp() {
       <main className={`main view-${vs.view}`} id="conteudo" tabIndex={-1}>
         {vs.view === 'saude' ? (
           <HealthView lint={lint} loading={lintLoading} onOpen={(p) => openDoc(p)} />
+        ) : vs.view === 'produto' ? (
+          <DominioView
+            view={view}
+            dominio={vs.dominio}
+            labelOf={labelOf}
+            resolveNode={resolveNode}
+            onOpenNode={openNode}
+            onOpenDoc={(p) => openDoc(p)}
+            onDominio={(dominio) => update({ dominio }, true)}
+            onServico={openServico}
+          />
         ) : (
           <>
             <div className="canvas-wrap">

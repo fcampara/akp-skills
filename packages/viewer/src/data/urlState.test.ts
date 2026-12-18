@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
+  abaFor,
+  abaGravada,
   defaultViewState,
   parseViewState,
   selectionNeedsCompleta,
   serializeViewState,
+  trocarVisao,
   type ViewState,
 } from './urlState'
 
@@ -75,6 +78,20 @@ describe('urlState', () => {
     expect(parseViewState('?sec=x&view=outra', D)).toMatchObject({ sec: null, view: 'grafo' })
   })
 
+  it('visão Produto: ?view=produto (lista) e &dominio=<id> (domínio) vão e voltam', () => {
+    const lista: ViewState = { ...defaultViewState(D), view: 'produto' }
+    expect(serializeViewState(lista, D)).toBe('?view=produto')
+    expect(parseViewState('?view=produto', D)).toEqual(lista)
+    const dominio: ViewState = { ...lista, dominio: 'loja' }
+    const q = serializeViewState(dominio, D)
+    expect(q).toBe('?dominio=loja&view=produto')
+    expect(parseViewState(q, D)).toEqual(dominio)
+    // A mesma chave `dominio` é o filtro da busca: fora da visão Produto continua valendo só para ela.
+    expect(parseViewState('?dominio=loja', D)).toMatchObject({ view: 'grafo', dominio: 'loja' })
+    expect(parseViewState('?view=Produto', D).view).toBe('grafo')
+    expect(parseViewState('?view=produto&dominio=%20', D)).toMatchObject({ view: 'produto', dominio: null })
+  })
+
   it('padrão de flow configurável: ?flow=1 liga quando o padrão é desligado', () => {
     const D2 = { ...D, flow: false }
     expect(defaultViewState(D2).flow).toBe(false)
@@ -91,6 +108,58 @@ describe('urlState', () => {
     expect(parseViewState(q, D)).toEqual(s)
     expect(serializeViewState({ ...defaultViewState(D), modo: 'completa' }, D)).toBe('?modo=completa')
     expect(parseViewState('?modo=outro&plat=x', D)).toMatchObject({ modo: 'camadas', plat: false })
+  })
+})
+
+describe('aba da ficha (aba=produto|tecnico)', () => {
+  it('padrão null fica fora da URL; escolha explícita vai e volta junto com sel', () => {
+    expect(defaultViewState(D).aba).toBeNull()
+    for (const aba of ['produto', 'tecnico'] as const) {
+      const s: ViewState = { ...defaultViewState(D), sel: 'svc:a', aba }
+      const q = serializeViewState(s, D)
+      expect(q).toBe(`?sel=svc%3Aa&aba=${aba}`)
+      expect(parseViewState(q, D)).toEqual(s)
+    }
+  })
+
+  it('combina com doc e sec (leitura aberta por cima da ficha)', () => {
+    const s: ViewState = { ...defaultViewState(D), sel: 'svc:a', aba: 'produto', doc: 'docs/produto/a.md', sec: 'regras' }
+    expect(parseViewState(serializeViewState(s, D), D)).toEqual(s)
+  })
+
+  it('sem sel a aba não significa nada: some na leitura e na escrita', () => {
+    expect(parseViewState('?aba=produto', D).aba).toBeNull()
+    expect(serializeViewState({ ...defaultViewState(D), aba: 'tecnico' }, D)).toBe('')
+  })
+
+  it('valor inválido vira null', () => {
+    expect(parseViewState('?sel=svc%3Aa&aba=outra', D).aba).toBeNull()
+    expect(parseViewState('?sel=svc%3Aa&aba=', D).aba).toBeNull()
+  })
+
+  it('abaFor: Produto quando o nó tem e a pessoa não escolheu Técnico', () => {
+    expect(abaFor(null, true)).toBe('produto')
+    expect(abaFor('produto', true)).toBe('produto')
+    expect(abaFor('tecnico', true)).toBe('tecnico')
+    expect(abaFor(null, false)).toBe('tecnico')
+    expect(abaFor('produto', false)).toBe('tecnico')
+  })
+
+  it('trocarVisao: sair do Produto solta o domínio (filtro da busca); Grafo↔Saúde mantém o filtro', () => {
+    expect(trocarVisao({ view: 'produto', dominio: 'loja' }, 'grafo')).toEqual({ view: 'grafo', dominio: null })
+    expect(trocarVisao({ view: 'produto', dominio: 'loja' }, 'saude')).toEqual({ view: 'saude', dominio: null })
+    expect(trocarVisao({ view: 'grafo', dominio: 'loja' }, 'saude')).toEqual({ view: 'saude', dominio: 'loja' })
+    expect(trocarVisao({ view: 'saude', dominio: 'loja' }, 'grafo')).toEqual({ view: 'grafo', dominio: 'loja' })
+    expect(trocarVisao({ view: 'grafo', dominio: 'loja' }, 'produto')).toEqual({ view: 'produto', dominio: null })
+    // Volta com serialize: a URL da ficha aberta pelo Produto não carrega `dominio`.
+    const ficha = { ...defaultViewState(D), ...trocarVisao({ view: 'produto', dominio: 'loja' }, 'grafo'), sel: 'svc:a' }
+    expect(serializeViewState(ficha, D)).not.toContain('dominio')
+  })
+
+  it('abaGravada: a aba padrão do nó vira null (não vai à URL); a outra fica', () => {
+    expect(abaGravada('produto', true)).toBeNull()
+    expect(abaGravada('tecnico', true)).toBe('tecnico')
+    expect(abaGravada('tecnico', false)).toBeNull()
   })
 })
 

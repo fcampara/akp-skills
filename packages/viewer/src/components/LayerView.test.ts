@@ -3,7 +3,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { parseView, type ViewLoad } from '../data/view'
-import type { ViewModo } from '../data/urlState'
+import type { ViewAba, ViewModo } from '../data/urlState'
 import { LayerView } from './LayerView'
 
 const raw = JSON.parse(readFileSync(new URL('../data/fixtures/view.sample.json', import.meta.url), 'utf8'))
@@ -23,6 +23,7 @@ type Opts = {
   lib?: string | null
   hl?: string
   sel?: string | null
+  aba?: ViewAba | null
   off?: ReadonlySet<string>
 }
 
@@ -36,6 +37,7 @@ const screen = (o: Opts = {}) =>
       lib: o.lib ?? null,
       hl: o.hl ?? '',
       sel: o.sel ?? null,
+      aba: o.aba ?? null,
       off: o.off ?? new Set<string>(),
       canFocus: () => true,
       onModo: noop,
@@ -47,6 +49,7 @@ const screen = (o: Opts = {}) =>
       onSelect: noop,
       onOpenDoc: noop,
       onEnterFocus: noop,
+      onAba: noop,
     }),
   )
 
@@ -113,10 +116,10 @@ describe('tela Por camada', () => {
   })
 
   it('ficha lista só vizinhos desenhados: coluna desligada na legenda sai de Chama / É chamado por', () => {
-    const cheia = text(screen({ sel: 'svc:pedidos-api' }))
+    const cheia = text(screen({ sel: 'svc:pedidos-api', aba: 'tecnico' }))
     expect(cheia).toContain('Chama (3)')
     expect(cheia).toContain('É chamado por (1)')
-    const t = text(screen({ sel: 'svc:pedidos-api', off: new Set(['banco', 'bff', 'sem-analise']) }))
+    const t = text(screen({ sel: 'svc:pedidos-api', aba: 'tecnico', off: new Set(['banco', 'bff', 'sem-analise']) }))
     expect(t).toContain('Chama (1)')
     expect(t).not.toContain('É chamado por')
   })
@@ -142,7 +145,7 @@ describe('tela Por domínio', () => {
   })
 
   it('ficha e "Quem usa a lib" funcionam igual no modo domínio', () => {
-    expect(text(screen({ modo: 'dominios', sel: 'svc:pedidos-api' }))).toMatch(/Chama \(\d+\)/)
+    expect(text(screen({ modo: 'dominios', sel: 'svc:pedidos-api', aba: 'tecnico' }))).toMatch(/Chama \(\d+\)/)
     expect(text(screen({ modo: 'dominios', lib: 'lib:ui-kit' }))).toContain('Quem usa ui-kit')
   })
 })

@@ -2,8 +2,10 @@
 //   grafo    ?focus=&sel=&types=&gcp=&flow=&runtime=&hl=
 //   leitura  ?doc=<caminho>&sec=<slug>
 //   pesquisa ?q=&tipo=&dominio=
-//   telas    ?view=saude
+//   telas    ?view=saude | ?view=produto (lista de domínios) &dominio=<id> (um domínio)
+//            `dominio` é a mesma chave do filtro da busca: na visão Produto, é o domínio aberto.
 //   visão    ?modo=camadas|dominios|completa (padrão camadas) &plat=1 &lib=<id>
+//   ficha    ?aba=produto|tecnico (só com sel; ausente = Produto se o nó tem, senão Técnico)
 // Valores padrão ficam fora da URL. Sem roteador: URLSearchParams + history.
 
 export type ViewState = {
@@ -26,10 +28,33 @@ export type ViewState = {
   plat: boolean
   /** "Quem usa a lib X" (id da lib do view.json). */
   lib: string | null
+  /** Aba da ficha escolhida pela pessoa; null = padrão do nó (Produto se existir). */
+  aba: ViewAba | null
 }
 
-export type ViewName = 'grafo' | 'saude'
+export type ViewName = 'grafo' | 'saude' | 'produto'
+const VIEWS = new Set<string>(['saude', 'produto'])
 export type ViewModo = 'camadas' | 'dominios' | 'completa'
+export type ViewAba = 'produto' | 'tecnico'
+const ABAS = new Set<string>(['produto', 'tecnico'])
+
+/** Aba aberta na ficha: Produto quando o nó tem e a pessoa não escolheu Técnico. */
+export function abaFor(aba: ViewAba | null, temProduto: boolean): ViewAba {
+  return temProduto && aba !== 'tecnico' ? 'produto' : 'tecnico'
+}
+/**
+ * Troca de tela. `dominio` é a mesma chave do filtro da busca: ao sair da visão Produto, o domínio
+ * aberto nela não fica preso como filtro (o Voltar ainda o traz, pelo histórico). Entrar no Produto
+ * abre a lista. Entre Grafo e Saúde o filtro da busca fica.
+ */
+export function trocarVisao(s: Pick<ViewState, 'view' | 'dominio'>, view: ViewName): Pick<ViewState, 'view' | 'dominio'> {
+  if (view === 'produto') return { view, dominio: null }
+  return { view, dominio: s.view === 'produto' ? null : s.dominio }
+}
+/** Aba escolhida → valor de `aba` na URL: a aba padrão do nó não vai à URL (`null`). */
+export function abaGravada(tab: ViewAba, temProduto: boolean): ViewAba | null {
+  return tab === abaFor(null, temProduto) ? null : tab
+}
 export const DEFAULT_MODO: ViewModo = 'camadas'
 const MODOS = new Set<string>(['camadas', 'dominios', 'completa'])
 
@@ -72,6 +97,7 @@ export function defaultViewState(d: ViewDefaults): ViewState {
     modo: DEFAULT_MODO,
     plat: false,
     lib: null,
+    aba: null,
   }
 }
 
@@ -106,9 +132,11 @@ export function parseViewState(search: string, d: ViewDefaults): ViewState {
     return v && v.trim() ? v.trim() : null
   }
   const focus = text('focus')
+  const sel = text('sel') ?? focus
+  const aba = q.get('aba') ?? ''
   return {
     focus,
-    sel: text('sel') ?? focus,
+    sel,
     types,
     gcp: text('gcp') ?? DEFAULT_GCP,
     flow: flag(q.get('flow'), base.flow),
@@ -119,10 +147,11 @@ export function parseViewState(search: string, d: ViewDefaults): ViewState {
     q: q.get('q') ?? '',
     tipo: text('tipo'),
     dominio: text('dominio'),
-    view: q.get('view') === 'saude' ? 'saude' : 'grafo',
+    view: VIEWS.has(q.get('view') ?? '') ? (q.get('view') as ViewName) : 'grafo',
     modo: MODOS.has(q.get('modo') ?? '') ? (q.get('modo') as ViewModo) : DEFAULT_MODO,
     plat: flag(q.get('plat'), false),
     lib: text('lib'),
+    aba: sel && ABAS.has(aba) ? (aba as ViewAba) : null,
   }
 }
 
@@ -147,6 +176,7 @@ export function serializeViewState(s: ViewState, d: ViewDefaults): string {
   if (s.modo !== DEFAULT_MODO) q.set('modo', s.modo)
   if (s.plat) q.set('plat', '1')
   if (s.lib) q.set('lib', s.lib)
+  if (s.aba && s.sel) q.set('aba', s.aba)
   const out = q.toString()
   return out ? `?${out}` : ''
 }

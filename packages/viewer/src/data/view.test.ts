@@ -1,6 +1,14 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { loadView, parseView, VIEW_URL } from './view'
+import {
+  loadView,
+  MAX_CONCEITOS_POR_DOMINIO,
+  MAX_DOMINIOS,
+  MAX_SERVICOS_POR_DOMINIO,
+  parseDominios,
+  parseView,
+  VIEW_URL,
+} from './view'
 
 const sample = JSON.parse(readFileSync(new URL('./fixtures/view.sample.json', import.meta.url), 'utf8'))
 
@@ -26,6 +34,88 @@ describe('loadView (graph/view.json)', () => {
     const plat = r.data.nodes.filter((n) => n.hidden).map((n) => n.kind)
     expect(plat).toEqual(['plataforma', 'plataforma'])
     expect(r.data.edges.filter((e) => e.infra)).toHaveLength(3)
+  })
+
+  it('fixture: produto por serviço (null quando não há) e bloco dominios ordenado', async () => {
+    const r = parseView(sample)
+    if (r.status !== 'ok') throw new Error(r.status)
+    const by = new Map(r.data.nodes.map((n) => [n.id, n]))
+    expect(by.get('svc:fe-loja')!.produto).toEqual({
+      source: 'docs/produto/fe-loja.md',
+      validacao: 'inferido',
+      regras: 4,
+      confirmadas: 0,
+      duvidas: 2,
+      divergencias: 0,
+    })
+    expect(by.get('svc:pedidos-api')!.produto).toMatchObject({ validacao: 'parcial', confirmadas: 2, divergencias: 1 })
+    expect(by.get('svc:pagamentos')!.produto).toBeNull()
+    expect(by.get('api:catalogo')!.produto).toBeNull()
+    expect(r.data.dominios!.map((d) => d.id)).toEqual(['loja', 'pagamentos', 'pedidos'])
+    expect(r.data.dominios![0]).toMatchObject({ readme: 'docs/domains/loja/README.md', conceitos: ['concept:carrinho'] })
+    expect(r.data.dominios![0].servicos).toEqual([
+      { slug: 'bff-loja', produto: false, validacao: null, regras: 0, confirmadas: 0, duvidas: 0 },
+      { slug: 'fe-loja', produto: true, validacao: 'inferido', regras: 4, confirmadas: 0, duvidas: 2 },
+    ])
+    // `domains` (modo "Por domínio") fica como estava.
+    expect(r.data.domains).toEqual(['loja', 'pagamentos', 'pedidos'])
+  })
+
+  it('view.json sem os campos novos: produto null e dominios [] (schema_version continua 1)', () => {
+    const { dominios: _d, ...semDominios } = sample
+    const nodes = sample.nodes.map(({ produto: _p, ...n }: Record<string, unknown>) => n)
+    const r = parseView({ ...semDominios, nodes })
+    if (r.status !== 'ok') throw new Error(r.status)
+    expect(r.data.nodes.every((n) => n.produto === null)).toBe(true)
+    expect(r.data.dominios).toEqual([])
+    expect(r.data.schema_version).toBe(1)
+  })
+
+  it('produto inválido vira null; contagens e estado inválidos são normalizados', () => {
+    const r = parseView({
+      schema_version: 1,
+      nodes: [
+        { id: 'svc:a', produto: { source: 'docs/produto/a.txt' } },
+        { id: 'svc:b', produto: 'docs/produto/b.md' },
+        { id: 'svc:c', produto: { source: 'docs/produto/c.md', validacao: 'talvez', regras: -2, confirmadas: '3', duvidas: 2.7, divergencias: Infinity } },
+      ],
+      edges: [],
+    })
+    if (r.status !== 'ok') throw new Error(r.status)
+    expect(r.data.nodes.map((n) => n.produto && n.produto.source)).toEqual([null, null, 'docs/produto/c.md'])
+    expect(r.data.nodes[2].produto).toMatchObject({ validacao: 'inferido', regras: 0, confirmadas: 0, duvidas: 2, divergencias: 0 })
+  })
+
+  it('dominios: entradas sem id saem, readme sem .md vira null, serviço sem produto tem validacao null', () => {
+    const d = parseDominios([
+      { id: 'z', readme: 'docs/domains/z/README.txt', conceitos: ['a', 3, ''], servicos: [{ slug: 's', produto: false, validacao: 'validado' }, { produto: true }] },
+      { readme: 'x.md' },
+      'lixo',
+      { id: 'a', servicos: [{ slug: 't', produto: true, validacao: 'nada', regras: 3 }] },
+    ])
+    expect(d.map((x) => x.id)).toEqual(['a', 'z'])
+    expect(d[1]).toEqual({
+      id: 'z',
+      readme: null,
+      conceitos: ['a'],
+      servicos: [{ slug: 's', produto: false, validacao: null, regras: 0, confirmadas: 0, duvidas: 0 }],
+    })
+    expect(d[0].servicos[0]).toMatchObject({ produto: true, validacao: 'inferido', regras: 3 })
+    expect(parseDominios({})).toEqual([])
+  })
+
+  it('tetos do bloco dominios: domínios, serviços e conceitos', () => {
+    const muitos = Array.from({ length: MAX_DOMINIOS + 3 }, (_, i) => ({ id: `d${String(i).padStart(4, '0')}` }))
+    expect(parseDominios(muitos)).toHaveLength(MAX_DOMINIOS)
+    const [um] = parseDominios([
+      {
+        id: 'x',
+        conceitos: Array.from({ length: MAX_CONCEITOS_POR_DOMINIO + 3 }, (_, i) => `c${i}`),
+        servicos: Array.from({ length: MAX_SERVICOS_POR_DOMINIO + 3 }, (_, i) => ({ slug: `s${i}` })),
+      },
+    ])
+    expect(um.conceitos).toHaveLength(MAX_CONCEITOS_POR_DOMINIO)
+    expect(um.servicos).toHaveLength(MAX_SERVICOS_POR_DOMINIO)
   })
 
   it('404 → missing (a visão geral mostra o comando build_graph.py)', async () => {

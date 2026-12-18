@@ -1,5 +1,8 @@
+import type { KeyboardEvent } from 'react'
+import { abaFor, abaGravada, type ViewAba } from '../data/urlState'
 import { columnOf, COLUMN_TITLE, isStub } from '../graph/viewElements'
 import type { ViewLib, ViewNode } from '../types'
+import { ESTADO_SELO, ProdutoTab } from './ProdutoTab'
 
 type Neighbors = { calls: ViewNode[]; calledBy: ViewNode[] }
 
@@ -13,6 +16,29 @@ type Props = {
   onOpenDoc: (path: string) => void
   onEnterFocus: (id: string) => void
   onClose: () => void
+  /** Aba da ficha na URL (`null` = padrão do nó). */
+  aba: ViewAba | null
+  onAba: (aba: ViewAba | null) => void
+}
+
+const ABA_TITULO: Record<ViewAba, string> = { produto: 'Produto', tecnico: 'Técnico' }
+
+/** Próxima aba para ←/→/Home/End (com volta); `null` = tecla não é de navegação. */
+export function nextTab(tabs: readonly ViewAba[], current: ViewAba, key: string): ViewAba | null {
+  if (!tabs.length) return null
+  const i = Math.max(0, tabs.indexOf(current))
+  switch (key) {
+    case 'ArrowRight':
+      return tabs[(i + 1) % tabs.length]
+    case 'ArrowLeft':
+      return tabs[(i - 1 + tabs.length) % tabs.length]
+    case 'Home':
+      return tabs[0]
+    case 'End':
+      return tabs[tabs.length - 1]
+    default:
+      return null
+  }
 }
 
 /** Seção da ficha cujos itens são caminhos de documento (viram link para a gaveta). */
@@ -38,34 +64,24 @@ function NodeList({ title, nodes, onSelect }: { title: string; nodes: ViewNode[]
 }
 
 /** Painel da visão por camada/domínio: ficha do nó, "Quem usa a lib X" ou o guia de leitura. */
-export function LayerPanel({ node, neighbors, lib, libNodes, canFocus, onSelect, onOpenDoc, onEnterFocus, onClose }: Props) {
+export function LayerPanel({
+  node,
+  neighbors,
+  lib,
+  libNodes,
+  canFocus,
+  onSelect,
+  onOpenDoc,
+  onEnterFocus,
+  onClose,
+  aba,
+  onAba,
+}: Props) {
   if (node) {
     const col = columnOf(node)
     const stub = isStub(node)
-    return (
-      <aside className="panel layer-panel" aria-label="Ficha do nó">
-        <header className="panel-head">
-          <div>
-            <div className="panel-type">
-              <span className="layer-chip">
-                <span className={`layer-dot lc-${col}`} aria-hidden="true" />
-                {COLUMN_TITLE[col]}
-              </span>
-              {stub && (
-                <span className="layer-chip">
-                  <span className="layer-dot stub" aria-hidden="true" />
-                  sem análise
-                </span>
-              )}
-            </div>
-            <h2>{node.label}</h2>
-            {node.full !== node.label && <p className="panel-sub">{node.full}</p>}
-            <code className="panel-id">{node.id}</code>
-          </div>
-          <button type="button" className="btn ghost" onClick={onClose} aria-label="Fechar ficha">
-            ×
-          </button>
-        </header>
+    const tecnico = (
+      <>
         {stub && (
           <p className="layer-note" role="note">
             Serviço ainda não analisado no corpus: aparece porque outro serviço fala com ele.
@@ -127,6 +143,83 @@ export function LayerPanel({ node, neighbors, lib, libNodes, canFocus, onSelect,
             </ul>
           </section>
         ))}
+      </>
+    )
+    const produto = node.kind === 'service' ? (node.produto ?? null) : null
+    const tabs: ViewAba[] = node.kind !== 'service' ? [] : produto ? ['produto', 'tecnico'] : ['tecnico']
+    const ativa = abaFor(aba, !!produto)
+    const escolher = (tab: ViewAba) => onAba(abaGravada(tab, !!produto))
+    const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
+      const next = nextTab(tabs, ativa, e.key)
+      if (!next) return
+      e.preventDefault()
+      escolher(next)
+      document.getElementById(`layer-tab-${next}`)?.focus()
+    }
+    return (
+      <aside className="panel layer-panel" aria-label="Ficha do nó">
+        <header className="panel-head">
+          <div>
+            <div className="panel-type">
+              <span className="layer-chip">
+                <span className={`layer-dot lc-${col}`} aria-hidden="true" />
+                {COLUMN_TITLE[col]}
+              </span>
+              {stub && (
+                <span className="layer-chip">
+                  <span className="layer-dot stub" aria-hidden="true" />
+                  sem análise
+                </span>
+              )}
+            </div>
+            <h2>{node.label}</h2>
+            {node.full !== node.label && <p className="panel-sub">{node.full}</p>}
+            <code className="panel-id">{node.id}</code>
+          </div>
+          <button type="button" className="btn ghost" onClick={onClose} aria-label="Fechar ficha">
+            ×
+          </button>
+        </header>
+        {tabs.length === 0 ? (
+          tecnico
+        ) : (
+          <>
+            <div className="layer-tabs-row">
+              <div className="layer-tabs" role="tablist" aria-label="Abas da ficha" onKeyDown={onKey}>
+                {tabs.map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    role="tab"
+                    id={`layer-tab-${t}`}
+                    className="layer-tab"
+                    aria-selected={t === ativa}
+                    aria-controls={t === ativa ? 'layer-tabpanel' : undefined}
+                    tabIndex={t === ativa ? 0 : -1}
+                    onClick={() => escolher(t)}
+                  >
+                    {ABA_TITULO[t]}
+                  </button>
+                ))}
+              </div>
+              {produto && (
+                <span className={`seal ${ESTADO_SELO[produto.validacao].cls}`}>{ESTADO_SELO[produto.validacao].text}</span>
+              )}
+            </div>
+            <div className="layer-tabpanel" role="tabpanel" id="layer-tabpanel" aria-labelledby={`layer-tab-${ativa}`}>
+              {!produto && (
+                <p className="layer-note" role="note">
+                  Este serviço ainda não tem aba Produto. Ela nasce quando um card o toca (Mapa sob demanda).
+                </p>
+              )}
+              {ativa === 'produto' && produto ? (
+                <ProdutoTab key={produto.source} produto={produto} onOpenDoc={onOpenDoc} />
+              ) : (
+                tecnico
+              )}
+            </div>
+          </>
+        )}
       </aside>
     )
   }

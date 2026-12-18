@@ -496,6 +496,85 @@ body,
   word-break: break-word;
 }
 
+/* Abas Produto/Técnico da ficha (só serviço). Reusa tokens e selos; sem cor nova. */
+.layer-tabs-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  border-bottom: 1px solid var(--line-strong);
+}
+.layer-tabs {
+  display: flex;
+  gap: 2px;
+}
+.layer-tab {
+  padding: 6px 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  background: none;
+  color: var(--muted-strong);
+  font: inherit;
+  cursor: pointer;
+}
+.layer-tab[aria-selected='true'] {
+  color: var(--ink);
+  border-bottom-color: var(--accent);
+  font-weight: 600;
+}
+.layer-tabs-row .seal {
+  margin-left: auto;
+}
+
+.produto-faixa {
+  margin: 12px 0 0;
+  padding: 8px 10px;
+  border: 1px solid;
+  border-radius: 8px;
+  font-weight: 600;
+}
+.produto-regras,
+.produto-duvidas {
+  margin: 0;
+  padding-left: 0;
+  list-style: none;
+}
+.produto-regras > li,
+.produto-duvidas > li {
+  margin: 6px 0;
+  padding: 6px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+}
+.produto-regra.regra-inferido {
+  background: var(--sev-revisar-bg);
+  border-color: var(--sev-revisar-line);
+}
+.produto-regra-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.produto-confianca,
+.produto-nota {
+  color: var(--muted-strong);
+  font-size: 12px;
+}
+.produto-nota {
+  margin: 2px 0 0;
+}
+.produto-md > :first-child {
+  margin-top: 4px;
+}
+.produto-md > :last-child {
+  margin-bottom: 0;
+}
+.produto-evidencia {
+  font-size: 12px;
+}
+
 /* ---------- Área principal ---------- */
 .main {
   flex: 1;
@@ -508,7 +587,8 @@ body,
   outline: none;
 }
 
-.main.view-saude {
+.main.view-saude,
+.main.view-produto {
   overflow: auto;
 }
 
@@ -1058,6 +1138,43 @@ body,
   border: 1px dashed var(--line-strong);
   border-radius: 8px;
   background: var(--surface);
+}
+
+/* ---------- Visão Produto (domínios) ---------- */
+.dominio-lista {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.dominio-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dominio-item:hover {
+  border-color: var(--line-strong);
+}
+
+.dominio-bloco {
+  margin-top: 20px;
+}
+
+.dominio-conceitos {
+  margin: 4px 0 0;
+  padding-left: 18px;
 }
 
 /* ---------- Responsivo ---------- */

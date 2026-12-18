@@ -78,6 +78,42 @@ export interface ViewNode {
   meta: Record<string, string>
   /** Só seções com itens. */
   ficha: Record<string, string[]>
+  /** Aba Produto (`docs/produto/<slug>.md`); null = serviço sem arquivo de produto. */
+  produto?: ViewProduto | null
+}
+
+/** Estado de validação por produto, derivado das linhas de regra (SPEC §4). */
+export type ProdutoEstado = 'inferido' | 'parcial' | 'validado'
+
+export interface ViewProduto {
+  /** Caminho do arquivo no corpus (`docs/produto/<slug>.md`). */
+  source: string
+  validacao: ProdutoEstado
+  regras: number
+  confirmadas: number
+  duvidas: number
+  /** Divergências da reanálise ainda pendentes. */
+  divergencias: number
+}
+
+export interface ViewDominioServico {
+  slug: string
+  /** Tem arquivo de produto. */
+  produto: boolean
+  /** null quando não há arquivo de produto. */
+  validacao: ProdutoEstado | null
+  regras: number
+  confirmadas: number
+  duvidas: number
+}
+
+/** Domínio como porta de entrada (bloco `dominios`, ao lado de `domains`). */
+export interface ViewDominio {
+  id: string
+  /** `docs/domains/<id>/README.md` ou null. */
+  readme: string | null
+  conceitos: string[]
+  servicos: ViewDominioServico[]
 }
 
 export interface ViewEdge {
@@ -125,4 +161,6 @@ export interface ViewData {
   libs: ViewLib[]
   stats: ViewStats
   avisos: ViewAviso[]
+  /** Ordenado por id; ausente no JSON vira []. Não substitui `domains` (modo "Por domínio"). */
+  dominios?: ViewDominio[]
 }

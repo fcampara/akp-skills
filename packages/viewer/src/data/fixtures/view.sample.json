@@ -31,6 +31,14 @@
         "Documentos": [
           "docs/architecture/analyses/fe-loja.md"
         ]
+      },
+      "produto": {
+        "source": "docs/produto/fe-loja.md",
+        "validacao": "inferido",
+        "regras": 4,
+        "confirmadas": 0,
+        "duvidas": 2,
+        "divergencias": 0
       }
     },
     {
@@ -57,7 +65,8 @@
           "ui-kit",
           "http-client 1.4.0"
         ]
-      }
+      },
+      "produto": null
     },
     {
       "id": "svc:proxy-borda",
@@ -77,7 +86,8 @@
         "Camada": "borda",
         "Onde roda": "k8s"
       },
-      "ficha": {}
+      "ficha": {},
+      "produto": null
     },
     {
       "id": "svc:pedidos-api",
@@ -113,6 +123,14 @@
         "Regras e cenários": [
           "Pedido sem estoque é recusado"
         ]
+      },
+      "produto": {
+        "source": "docs/produto/pedidos-api.md",
+        "validacao": "parcial",
+        "regras": 5,
+        "confirmadas": 2,
+        "duvidas": 1,
+        "divergencias": 1
       }
     },
     {
@@ -140,7 +158,8 @@
         "Banco": [
           "pagamentos-db · postgres"
         ]
-      }
+      },
+      "produto": null
     },
     {
       "id": "ext:estoque-legado",
@@ -160,7 +179,8 @@
         "Camada": "backend",
         "Classe": "interno"
       },
-      "ficha": {}
+      "ficha": {},
+      "produto": null
     },
     {
       "id": "svc:tools-deploy",
@@ -179,7 +199,8 @@
       "meta": {
         "Camada": "ferramenta"
       },
-      "ficha": {}
+      "ficha": {},
+      "produto": null
     },
     {
       "id": "api:catalogo",
@@ -468,6 +489,63 @@
       "tipo": "classe-por-regra",
       "id": "ext:estoque-legado",
       "classe": "interno"
+    }
+  ],
+  "dominios": [
+    {
+      "id": "loja",
+      "readme": "docs/domains/loja/README.md",
+      "conceitos": [
+        "concept:carrinho"
+      ],
+      "servicos": [
+        {
+          "slug": "bff-loja",
+          "produto": false,
+          "validacao": null,
+          "regras": 0,
+          "confirmadas": 0,
+          "duvidas": 0
+        },
+        {
+          "slug": "fe-loja",
+          "produto": true,
+          "validacao": "inferido",
+          "regras": 4,
+          "confirmadas": 0,
+          "duvidas": 2
+        }
+      ]
+    },
+    {
+      "id": "pagamentos",
+      "readme": null,
+      "conceitos": [],
+      "servicos": [
+        {
+          "slug": "pagamentos",
+          "produto": false,
+          "validacao": null,
+          "regras": 0,
+          "confirmadas": 0,
+          "duvidas": 0
+        }
+      ]
+    },
+    {
+      "id": "pedidos",
+      "readme": null,
+      "conceitos": [],
+      "servicos": [
+        {
+          "slug": "pedidos-api",
+          "produto": true,
+          "validacao": "parcial",
+          "regras": 5,
+          "confirmadas": 2,
+          "duvidas": 1
+        }
+      ]
     }
   ]
 }

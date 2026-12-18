@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { VIEW_BUILD_COMMAND, type ViewLoad } from '../data/view'
-import type { ViewModo } from '../data/urlState'
+import type { ViewAba, ViewModo } from '../data/urlState'
 import {
   buildViewElements,
   COLUMN_TITLE,
@@ -52,6 +52,8 @@ type Props = {
   lib: string | null
   hl: string
   sel: string | null
+  /** Aba da ficha (`null` = padrão do nó). */
+  aba: ViewAba | null
   /** Chaves da legenda desligadas (colunas e "sem análise"). */
   off: ReadonlySet<string>
   canFocus: (id: string) => boolean
@@ -64,6 +66,7 @@ type Props = {
   onSelect: (id: string | null) => void
   onOpenDoc: (path: string) => void
   onEnterFocus: (id: string) => void
+  onAba: (aba: ViewAba | null) => void
 }
 
 /** Visão geral lida do view.json: barra, grafo Por camada/Por domínio e ficha. */
@@ -219,6 +222,8 @@ export function LayerView(p: Props) {
               onOpenDoc={p.onOpenDoc}
               onEnterFocus={p.onEnterFocus}
               onClose={() => p.onSelect(null)}
+              aba={p.aba}
+              onAba={p.onAba}
             />
           </>
         )}
