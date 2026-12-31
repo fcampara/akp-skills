@@ -43,7 +43,7 @@ from context_root import (
     graph_dir,
     load_profile,
 )
-from build_view import annotate_nodes, build_view, produto_entries
+from build_view import annotate_nodes, build_view, produto_entries, sem_backend_motivo
 from sdg_catalog import EDGE_ID, load_edges_yaml
 
 ROOT = DOCS = ARCH = GLOSSARY = DOMAINS = QUEUES = GRAPH = LAYOUTS = None
@@ -457,6 +457,7 @@ ATTR_PROMOTE = {
     "classe_fonte",
     "dono",
     "deploy_repo",
+    "sem_backend",
 }
 
 
@@ -481,6 +482,25 @@ def type_from_id(nid: str) -> str:
     return "document"
 
 
+_SEM_BACKEND_RAIZ = re.compile(r"^sem_backend[ \t]*:[ \t]*true[ \t]*\r?$", re.MULTILINE)
+_SEM_BACKEND_CHAVE = re.compile(r"^[ \t]*sem_backend[ \t]*:", re.MULTILINE)
+
+
+def sem_backend_na_raiz(text: str) -> bool:
+    """`sem_backend: true` na coluna 0 do frontmatter, uma linha só, nenhuma com recuo.
+
+    O `parse_frontmatter` tira o recuo das chaves, então `meta:\\n  sem_backend: true`
+    viraria chave raiz; o validate recusa o recuo e aqui ele não conta (D3.9)."""
+    if not text.startswith("---"):
+        return False
+    end = text.find("\n---", 3)
+    if end == -1:
+        return False
+    raw = text[3:end]  # mesmo corte do parse_frontmatter, sem o strip (preserva o recuo)
+    # o validate recusa recuo e repetição; aqui nenhum dos dois conta (D3.9)
+    return bool(_SEM_BACKEND_RAIZ.search(raw)) and len(_SEM_BACKEND_CHAVE.findall(raw)) == 1
+
+
 def promote_attrs(fm: dict) -> dict:
     out: dict = {}
     for k in ATTR_PROMOTE:
@@ -497,12 +517,19 @@ def ingest_entity_file(
     include_md_related: bool = False,
 ) -> None:
     text = path.read_text(encoding="utf-8")
-    fm, _ = parse_frontmatter(text)
+    fm, body = parse_frontmatter(text)
     if "id" not in fm:
         return
     if not should_include_in_sdg(fm):
         return
     cid = fm["id"]
+    attrs = promote_attrs(fm)
+    if "sem_backend" in attrs and not sem_backend_na_raiz(text):
+        del attrs["sem_backend"]  # D3.9: chave com recuo (mapa ou bloco `|`) não conta
+    if attrs.get("sem_backend") is True:  # contrato etapa 3 §3: motivo vem do corpo
+        motivo = sem_backend_motivo(body)
+        if motivo:
+            attrs["sem_backend_motivo"] = motivo
     domain = fm.get("domain", "platform")
     rel_src = str(path.relative_to(DOCS.parent)).replace("\\", "/")
     # prefer docs/-relative path
@@ -522,7 +549,7 @@ def ingest_entity_file(
         domain=domain,
         source=rel_src,
         tags=list(fm.get("tags") or []) + ([domain] if domain else []),
-        attrs=promote_attrs(fm),
+        attrs=attrs,
         stub=False,
     )
 

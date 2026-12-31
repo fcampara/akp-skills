@@ -32,6 +32,16 @@ Contrato da Abordagem A. O **corpo Markdown** é a definição humana; o
 SSOT de arestas: `architecture/graph/edges.yaml`.
 Ver schema [`sdg.schema.json`](sdg.schema.json) e regras de `rel` abaixo.
 
+## Limites do YAML
+
+- **Teto de 100 níveis de coleção** (mapa ou lista, bloco ou fluxo; o mapa raiz
+  conta como nível 1) em **todo** frontmatter lido pelo engine. Acima disso o
+  arquivo é recusado antes de construir os valores, com a mensagem
+  `aninhamento de YAML acima do teto (100 níveis), linha N` (linha do 101º
+  início): um erro por arquivo, os demais seguem. Frontmatter real usa 3 níveis.
+- Valor que o PyYAML não constrói (data impossível, tipo inválido) não derruba
+  a ferramenta: o arquivo é recusado com arquivo:linha e os demais seguem.
+
 ## Tipos (`type`)
 
 `concept` · `service` · `library` · `api` · `event` · `topic` · `subscription` · `database` · `domain` · `participant` · `external_system` · `adr` · `document` · `activity` · `layout` · `product`
@@ -86,6 +96,12 @@ coluna `pendente` ou `resolvida`).
     caracteres, tabela acima de 500 linhas, mais de 2000 arquivos e arquivo que
     não é UTF-8), `produto-sem-ficha`, `produto-regra-sem-evidencia`,
     `produto-id-duplicado`, `produto-validacao-invalida`,
+    `produto-frontmatter-invalido` (YAML recusado, inclusive data impossível como
+    `2024-13-45`: um erro com arquivo:linha, os outros produtos seguem; tag
+    YAML explícita `!`/`!!` em qualquer nó, inclusive com âncora ou em fluxo,
+    é proibida no produto: "tag YAML explícita não permitida (linha N)", linha
+    da primeira tag; `!` dentro de texto, aspas ou comentário não é tag;
+    aninhamento acima de 100 níveis, ver Limites do YAML),
     `produto-validado-sem-quem`, `produto-confianca-incoerente` (Confirmado com
     🔴; `confidence: validated` sem estado validado ou sem `validado_por`;
     `Estado: validado` digitado com linhas que não fecham), `produto-segredo`
@@ -154,6 +170,7 @@ pelo módulo `build_view.py` para montar a visão geral do viewer.
 | `classe` | `external_system` | `terceiro` \| `interno` \| `plataforma` | Correção manual da classe do externo; vence a mescla por nome e as listas |
 | `dono` | `services/` | papel (ex. `dev-backend`, `dev-frontend`) | Correção manual; senão vem de `team.repo_ownership` do `profile.yml` aplicado ao `repo` |
 | `deploy_repo` | `services/` | nome do repo | Repo que guarda chart/pipeline de deploy, quando diferente de `repo`; mostrado na ficha como "Repo de deploy" |
+| `sem_backend` | `services/`, só `kind: frontend` | boolean literal `true` (omitir quando falso, nunca `false`) | App que não chama BFF/backend/API (site estático, só CMS no build). O corpo traz uma linha `Sem backend: <motivo com evidência>`; o motivo (1ª linha que começa assim, até 300 caracteres) sai na ficha como "Sem backend". Conta como coberto em A11 |
 
 Derivados pelo build (não escrever à mão): `camada_fonte` (`explicito` \| `kind`
 \| `regra`), `classe_fonte` (`explicito` \| `regra`) e `dono` quando vem do
@@ -167,6 +184,21 @@ descrição do label.
 
 Sem duplicata: uma API que fica nó e tem dono (`owns`) perde a aresta API→Y
 quando o dono já tem dono→Y com o mesmo `rel` (a cópia vem do lift da fachada).
+Medida A11 em `view.json` → `stats.a11`: `{denominador, cobertos, ligados,
+sem_backend, fora, fora_total}`. Denominador = fichas `kind: frontend` menos os
+filhos de `contains` (o pacote do monorepo conta pelo hub). Ligado = aresta de
+fluxo do frontend, de um filho dele ou de uma API dele (`owns`) para `svc`/`api`
+ou externo `interno`, inclusive "sem análise"; plataforma, terceiro, lib, banco,
+tópico e outro `kind: frontend` não ligam. Coberto = ligado ou `sem_backend: true`
+na raiz do frontmatter. `fora` lista até 100
+ids (o total vai em `fora_total`). O `validate_knowledge.py` dá erro para
+`sem_backend` fora de `kind: frontend`, para `sem_backend` com recuo (dentro de
+mapa ou bloco `|`: só vale na raiz, e a A11 não conta), para `sem_backend`
+repetido (a A11 também não conta), para valor que não é o literal
+`true`/`false` (aspas, `1`, `yes`, `True`, comentário na linha) e para
+`contains` que não seja `svc` → `svc`/`lib`; avisa `sem_backend: false`
+("omitir") e `true` sem a linha `Sem backend:` no corpo.
+
 Nó central confirmado por evidência entra em `profile.yml` →
 `graph.excecoes_grau: [{id, motivo}]` e sai em `view.json` →
 `stats.excecoes_a6` com o grau medido.

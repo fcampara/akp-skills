@@ -7,13 +7,14 @@ H2, nunca pela posição. Contrato: `contracts/frontmatter.md` § Produto.
 """
 from __future__ import annotations
 
+import datetime
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import yaml
 
-from sdg_catalog import _load_frontmatter  # noqa: SLF001 — mesmo parser das fichas
+from sdg_catalog import FrontmatterInvalido, _frontmatter_or_none, load_yaml  # noqa: SLF001 — mesmo parser das fichas; helper único reexportado (CONTRATO §2 19h55)
 
 BLOCKS = (
     "O que é",
@@ -93,6 +94,7 @@ class ProductDoc:
     estado: str | None = None  # valor digitado em "Estado:" (bruto, minúsculo)
     estado_line: int | None = None
     too_big: int = 0  # tamanho em caracteres quando passa de MAX_PRODUTO_CHARS
+    fm_invalid_line: int | None = None  # linha do YAML inválido (`produto-frontmatter-invalido`)
 
     @property
     def slug(self) -> str:
@@ -170,6 +172,26 @@ def split_cells(line: str) -> list[str]:
     return [c.strip() for c in CELL_SPLIT.split(s)]
 
 
+_FM_DATE = re.compile(r"^[^:#\n]{1,80}:[ \t]{0,10}[\"']?(\d{4})-(\d{1,2})-(\d{1,2})(?![\d-])")
+
+
+
+
+def _yaml_error_line(exc: Exception, fm_lines: list[str]) -> int:
+    """Linha no arquivo (1-based; a 1 é o `---`) do erro de YAML; sem marca, a da data impossível."""
+    mark = getattr(exc, "problem_mark", None) or getattr(exc, "context_mark", None)
+    if mark is not None:
+        return min(mark.line, len(fm_lines) - 1) + 2 if fm_lines else 2
+    for i, line in enumerate(fm_lines[:MAX_TABLE_ROWS]):
+        m = _FM_DATE.match(line)
+        if m:
+            try:
+                datetime.date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+            except ValueError:
+                return i + 2
+    return 2
+
+
 def parse(path: Path) -> ProductDoc:
     size = path.stat().st_size
     if size > 4 * MAX_PRODUTO_CHARS:  # nem lê: UTF-8 tem no máximo 4 bytes por caractere
@@ -184,6 +206,7 @@ def parse(path: Path) -> ProductDoc:
     lines = text.splitlines()
     fm: dict | None = None
     fm_error: str | None = None
+    fm_invalid_line: int | None = None
     body_start = 0
     if lines and lines[0].strip() == "---":
         end = next((i for i in range(1, len(lines)) if lines[i].strip() == "---"), None)
@@ -192,9 +215,21 @@ def parse(path: Path) -> ProductDoc:
         else:
             body_start = end + 1
             try:
-                data = yaml.safe_load("\n".join(lines[1:end]))
-            except yaml.YAMLError as exc:
+                data = load_yaml("\n".join(lines[1:end]), sem_tag=True)  # CONTRATO §2 19h55/20h35/21h40
+            except FrontmatterInvalido as exc:
+                # o bloco começa na linha 2 do arquivo; sem acerto da varredura (data impossível), a linha vem da data
+                fm_invalid_line = exc.linha + 2 if exc.linha is not None else _yaml_error_line(exc, lines[1:end])
+                if exc.tag_proibida:
+                    fm_error = f"tag YAML explícita não permitida (linha {fm_invalid_line})"
+                elif exc.teto_excedido:  # adendo 21h40: "aninhamento de YAML acima do teto (100 níveis), linha N"
+                    fm_error = f"{exc}, linha {fm_invalid_line}"
+                else:
+                    fm_error = f"frontmatter YAML inválido ({type(exc).__name__})"
+            except (yaml.YAMLError, ValueError) as exc:
+                # CONTRATO §2 18h05: data impossível (`2024-13-45`) vem como ValueError do
+                # construtor de timestamp; um arquivo ruim é um erro, os outros produtos seguem.
                 fm_error = f"frontmatter YAML inválido ({type(exc).__name__})"
+                fm_invalid_line = _yaml_error_line(exc, lines[1:end])
             else:
                 if isinstance(data, dict):
                     fm = data
@@ -217,7 +252,8 @@ def parse(path: Path) -> ProductDoc:
     for n, (title, idx) in enumerate(h2):
         end_idx = h2[n + 1][1] if n + 1 < len(h2) else len(lines)
         sections.setdefault(title, (idx, end_idx))
-    doc = ProductDoc(path, lines, fm, fm_error, [(t, i + 1) for t, i in h2], sections)
+    doc = ProductDoc(path, lines, fm, fm_error, [(t, i + 1) for t, i in h2], sections,
+                     fm_invalid_line=fm_invalid_line)
     for lineno, text_line in doc.section_lines("Validação"):
         m = ESTADO_LINE.match(text_line)
         if m:
@@ -297,7 +333,7 @@ TECH_TERMS = (
 )
 _TOK = r"[!#$%&(*+\-./0-9;<=?@A-Z\[\\^_a-z{~,]"  # um caractere do valor
 _TOK_LAST = r"[!#$%&(*+\-/0-9<=?@A-Z\[\\^_a-z{~]"  # último caractere: sem `.`, `,` e `;`
-_VALUE_END = r"(?=[.,;]*(?:$|[\s|`\"')\]}>]))"
+_VALUE_END = r"(?=[.,;]{0,10}(?:$|[\s|`\"')\]}>]))"
 _QUOTED = r"\"[^\"\n]{8,200}\"|'[^'\n]{8,200}'|`[^`\n]{8,200}`"
 _PREFIXED = rf"(?:eyJ|ghp_|glpat-|sk-|AKIA|xox[abeprs]-)(?:{_TOK}{{0,{_MAXV}}}{_TOK_LAST})?"
 _TECH = "|".join(re.escape(t) for t in TECH_TERMS) + r"|RFC\d{1,6}"
@@ -306,26 +342,33 @@ _NOT_PROSE = rf"(?!R\$ ?\d)(?!(?i:{_TECH}|{_NUMBER}){_VALUE_END})"  # moeda, ter
 _ALNUM_DIGIT = rf"(?={_TOK}{{0,{_MAXV}}}\d)(?={_TOK}{{0,{_MAXV}}}[A-Za-z]){_TOK}{{3,{_MAXV}}}{_TOK_LAST}"
 _DIGITS = rf"(?={_TOK}{{0,{_MAXV}}}\d){_TOK}{{5,{_MAXV}}}{_TOK_LAST}"
 _LONG = rf"{_TOK}{{15,{_MAXV}}}{_TOK_LAST}"
+# Valor com _MAXV+ caracteres conta sem achar o fim: o teto da repetição não deixa segredo longo passar.
 _COLON_VALUE = (
-    rf"(?:{_QUOTED}|[\"'`]?(?:{_PREFIXED}|{_NOT_PROSE}(?:{_ALNUM_DIGIT}|{_DIGITS}|{_LONG})){_VALUE_END})"
+    rf"(?:{_QUOTED}|[\"'`]?(?:{_TOK}{{{_MAXV}}}"
+    rf"|(?:{_PREFIXED}|{_NOT_PROSE}(?:{_ALNUM_DIGIT}|{_DIGITS}|{_LONG})){_VALUE_END}))"
 )
-# Com `=` qualquer valor conta (`password=x`). A redação tapa até o fim do valor: aspas fechadas,
-# ou até crase, barra de célula ou fim da linha (valor com espaço não vaza a segunda palavra).
+# Com `=` qualquer valor conta (`password=x`). A detecção casa pelo começo do valor; a redação
+# tapa até o fim da linha (valor com espaço, crase ou `|` não vaza o resto).
 _EQ_VALUE = rf"(?:\"[^\"\n]{{1,200}}\"|'[^'\n]{{1,200}}'|[^\s`|]{{1,{_MAXV}}})"
-_REST = rf"[^`|\n]{{0,{2 * _MAXV}}}"
+# Redação: da chave até o fim da linha, sem cauda (adendo 19h00 "tetos não são bypass").
+_REST = rf"[^\n]{{0,{MAX_PRODUTO_CHARS}}}"
 # `chave=valor longo`: só com `=` e valor de 16+ caracteres sem espaço ("Chave: código" é negócio).
-_LONG_KEY = r"(?<![A-Za-z])(?:[\w.-]{0,40}[_.-])?(?:chave|key)s?"
+# Sem prefixo `[\w.-]{0,40}[_.-]` antes de chave/key: não muda o que é achado (o prefixo
+# fica fora do `***`) e custava 40 passos por posição numa linha longa.
+_LONG_KEY = r"(?<![A-Za-z])(?:chave|key)s?"
 _SECRETS = (
     (re.compile(r"://[^/@\s:]{1,512}:[^/@\s]{1,512}@"), "://***@"),  # URL com usuário:senha
-    (re.compile(rf"(?i)(?<![\w-])(basic|bearer)\s{{1,10}}[A-Za-z0-9+/=._-]{{8,{_MAXV}}}"), r"\1 ***"),
+    (re.compile(rf"(?i)(?<![\w-])(basic|bearer)\s{{1,10}}[A-Za-z0-9+/=._-]{{8}}{_REST}"), r"\1 ***"),
     (re.compile(rf"(?im)({_SECRET_KEY}[ \t]{{0,10}}=[ \t]{{0,10}}){_EQ_VALUE}{_REST}"), r"\1***"),
     (re.compile(rf"(?im)({_SECRET_KEY}[ \t]{{0,10}}:[ \t]{{0,10}}){_COLON_VALUE}{_REST}"), r"\1***"),
-    (re.compile(r"(?i)(?<![A-Za-z])(authorization\s{0,10}[:=]\s{0,10}(?:(?:basic|bearer|digest|token)\s{1,10})?)\S{1,2000}"),
+    (re.compile(rf"(?i)(?<![A-Za-z])(authorization\s{{0,10}}[:=]\s{{0,10}}(?:(?:basic|bearer|digest|token)\s{{1,10}})?)\S{_REST}"),
      r"\1***"),
-    (re.compile(rf"(?i)({_LONG_KEY}\s{{0,10}}=\s{{0,10}})[A-Za-z0-9+/._~-]{{16,{_MAXV}}}"), r"\1***"),
+    (re.compile(rf"(?i)({_LONG_KEY}\s{{0,10}}=\s{{0,10}})[A-Za-z0-9+/._~-]{{16}}{_REST}"), r"\1***"),
     # formatos com cara própria, sem chave na frente
     (re.compile(r"(?<![\w-])AKIA[0-9A-Z]{16}(?![\w-])"), "AKIA***"),
-    (re.compile(rf"(?<![\w-])eyJ[\w-]{{8,{_MAXV}}}\.[\w-]{{8,{_MAXV}}}\.[\w-]{{0,{_MAXV}}}"), "eyJ***"),
+    # JWT solto: casa pelo começo (cabeçalho e payload até o teto, ou só o teto), sem exigir o fim.
+    (re.compile(rf"(?<![\w-])eyJ(?:[\w-]{{8,{_MAXV}}}\.(?:[\w-]{{8,{_MAXV}}}\.|[\w-]{{{_MAXV}}})|[\w-]{{{_MAXV}}})"
+                rf"[\w.-]{{0,{MAX_PRODUTO_CHARS}}}"), "eyJ***"),
     (re.compile(r"-----BEGIN [A-Z ]{0,40}PRIVATE KEY-----"), "-----BEGIN *** PRIVATE KEY-----"),
 )
 
@@ -362,6 +405,11 @@ def check(doc: ProductDoc, arch: Path) -> list[Issue]:
         return issues
 
     # frontmatter e ligação com a ficha
+    if doc.fm is None and doc.fm_invalid_line:
+        add("produto-frontmatter-invalido", doc.fm_invalid_line, f"{doc.fm_error}; produto não conferido")
+        for line in secret_lines(doc):  # o resto não é conferido, o segredo sim
+            add("produto-segredo", line, "padrão de credencial no texto (valor omitido)")
+        return issues
     if doc.fm is None:
         add("produto-bloco-faltando", 1, doc.fm_error or "frontmatter ausente")
     else:
@@ -377,10 +425,8 @@ def check(doc: ProductDoc, arch: Path) -> list[Issue]:
     if not ficha.is_file():
         add("produto-sem-ficha", 1, f"ficha `services/{slug}.md` não existe")
     elif doc.fm is not None:
-        try:
-            ficha_id = str((_load_frontmatter(ficha) or {}).get("id") or "").strip()
-        except yaml.YAMLError:
-            ficha_id = ""
+        # ficha ilegível: sem id, segue (o erro sai no `frontmatter_errors` do validate; adendo 20h50)
+        ficha_id = str((_frontmatter_or_none(ficha) or {}).get("id") or "").strip()
         if service != f"svc:{slug}":
             add("produto-sem-ficha", 1, f"service `{service}` difere de `svc:{slug}` (slug do arquivo)")
         elif ficha_id and ficha_id != service:

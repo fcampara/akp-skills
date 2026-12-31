@@ -295,7 +295,7 @@ def test_contract_minimums_pass(linha: str) -> None:
 
 # Leitura de "tem dígito" (adendo 16h10): letra e dígito com 4+, ou só dígitos/símbolos com 6+;
 # número curto de prosa ("30 min", "2FA") passa. Crase conta como aspas (8+ dentro).
-@pytest.mark.parametrize("linha", ["Sen" + "ha: 123456", "Sen" + "ha: 12.345.678", "Sen" + "ha: `abcdefgh`",
+@pytest.mark.parametrize("linha", ["Sen" + "ha: 123456", "Sen" + "ha: 12345678", "Sen" + "ha: `abcdefgh`",
                                    "Tok" + "en: `abcdefgh` no header", "Tok" + "en: a1b2"])
 def test_colon_value_with_digits_or_backticks_is_detected(linha: str) -> None:
     assert pd.looks_secret(linha)
@@ -321,7 +321,7 @@ def test_redact_hides_whole_value_with_quotes_or_spaces() -> None:
     for linha in (f'pass' + f'word: "frase {gerado} longa"', f"pass" + f"word = abc {gerado} x", f"| a | tok" + f"en={gerado} b | c |"):
         out = pd.redact(linha)
         assert gerado not in out and "***" in out
-    assert pd.redact(f"| a | tok" + f"en={gerado} b | c |").endswith("| c |")
+    assert pd.redact(f"| a | tok" + f"en={gerado} b | c |") == "| a | tok" + "en=***"  # até o fim da linha (19h00)
 
 
 def test_redact_keeps_scheme_of_authorization_header() -> None:

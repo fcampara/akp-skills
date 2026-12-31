@@ -146,6 +146,14 @@ describe('aba da ficha (aba=produto|tecnico)', () => {
     expect(abaFor('produto', false)).toBe('tecnico')
   })
 
+  it('abaGravada: a aba padrão do nó vira null (não vai à URL); a outra fica', () => {
+    expect(abaGravada('produto', true)).toBeNull()
+    expect(abaGravada('tecnico', true)).toBe('tecnico')
+    expect(abaGravada('tecnico', false)).toBeNull()
+  })
+})
+
+describe('trocarVisao e selecionarNo (Produto ↔ Grafo/Saúde, domínio e ficha na URL)', () => {
   it('trocarVisao: sair do Produto solta o domínio (filtro da busca); Grafo↔Saúde mantém o filtro', () => {
     expect(trocarVisao({ view: 'produto', dominio: 'loja' }, 'grafo')).toEqual({ view: 'grafo', dominio: null })
     expect(trocarVisao({ view: 'produto', dominio: 'loja' }, 'saude')).toEqual({ view: 'saude', dominio: null })
@@ -158,7 +166,7 @@ describe('aba da ficha (aba=produto|tecnico)', () => {
   })
 
   it('selecionarNo: Produto → busca → Grafo solta o domínio e abre a ficha; no Grafo o filtro fica', () => {
-    const ctx = { validTypes: D.validTypes, noFoco: false, viewIds: new Set(['svc:a']) }
+    const ctx = { validTypes: D.validTypes, dentroDoFoco: false, viewIds: new Set(['svc:a']) }
     const produto: ViewState = { ...defaultViewState(D), view: 'produto', dominio: 'loja', q: 'pag', aba: 'tecnico' }
     const s = selecionarNo(produto, { id: 'svc:a', type: 'service' }, ctx, { doc: null, sec: null })
     expect(s).toMatchObject({ view: 'grafo', dominio: null, sel: 'svc:a', q: 'pag', aba: null, modo: 'camadas' })
@@ -169,24 +177,18 @@ describe('aba da ficha (aba=produto|tecnico)', () => {
   })
 
   it('selecionarNo: liga o tipo do nó, sai do Focus que não o contém e vai à completa fora do view.json', () => {
-    const ctx = { validTypes: D.validTypes, noFoco: false, viewIds: new Set(['svc:a']) }
+    const ctx = { validTypes: D.validTypes, dentroDoFoco: false, viewIds: new Set(['svc:a']) }
     const base: ViewState = { ...defaultViewState(D), focus: 'svc:b' }
     const s = selecionarNo(base, { id: 'db:x', type: 'database' }, ctx)
     expect([...s.types].sort()).toEqual(['api', 'database', 'service', 'topic'])
     expect(s).toMatchObject({ focus: null, sel: 'db:x', modo: 'completa' })
     // No Focus que contém o nó: Focus e modo ficam.
-    expect(selecionarNo(base, { id: 'db:x', type: 'database' }, { ...ctx, noFoco: true })).toMatchObject({
+    expect(selecionarNo(base, { id: 'db:x', type: 'database' }, { ...ctx, dentroDoFoco: true })).toMatchObject({
       focus: 'svc:b',
       modo: 'camadas',
     })
     // Tipo fora dos válidos não entra no filtro de tipos.
     expect(selecionarNo(base, { id: 'lib:x', type: 'lib' }, ctx).types).toBe(base.types)
-  })
-
-  it('abaGravada: a aba padrão do nó vira null (não vai à URL); a outra fica', () => {
-    expect(abaGravada('produto', true)).toBeNull()
-    expect(abaGravada('tecnico', true)).toBe('tecnico')
-    expect(abaGravada('tecnico', false)).toBeNull()
   })
 })
 

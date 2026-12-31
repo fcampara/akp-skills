@@ -177,7 +177,7 @@ Ausente = desligado. Não executar passo de empresa que não está no playbook.
 **Packs** (`{context_root}/.akp/packs/`, lista em `profile.yml` → `packs:` ou `packs/packs.yml`):
 
 - Pasta ausente → pular. Não inventar pack.
-- `playbook.md` do pack = procedimento extra (descoberta). `report-section.md` = capítulo injetado no relatório.
+- Procedimento extra do pack (descoberta) = arquivo da chave `playbook:` do `pack.yml` (sem a chave, `playbook.md`). `report-section.md` = capítulo injetado no relatório.
 - Template efetivo do relatório:
 
 ```bash
@@ -290,6 +290,12 @@ de fechar o STACK.
          gitflow gravado e o repo → mostrar e perguntar antes de reescrever.
          Gravar o arquivo só com a resposta (modo `dry-run`: só mostrar).
 - [ ] 5. MAPA DE FLUXO (obrigatório — de onde para onde) — playbook flow-mapping.md e packs ativos se existirem (HTTP/front, chamadas internas, mensageria/filas, crons, integrações externas)
+         Mensageria vem de pack do contexto (`{context_root}/.akp/packs/<id>/`):
+         o procedimento é o arquivo do `playbook:` do `pack.yml` (sem a chave,
+         `playbook.md`), com os casos aceita/recusa do pack. Aresta `publishes`/
+         `consumes` → `topic:<nome-real>` só com `arquivo:linha` (nome em
+         variável = 2 evidências: o uso e o valor); lado ausente vira lacuna,
+         nunca inventado. Sem pack: só o que o código prova.
 - [ ] 5b. Exposição HTTP/front — pack ativo de rotas/proxy ou playbook se existir
 - [ ] 5c. **Autenticação e autorização** (se existir): provedor (Keycloak, OIDC, Auth0, JWT, etc.), fluxo de login/refresh/logout, guards/middlewares, papéis/multi-tenancy
 - [ ] 5d. **Persistência e dados** (se existir): bancos, caches e ORM/ODM; inspecionar schemas/models/migrations para extrair entidades, tabelas/collections, índices e relacionamentos → `databases/`
@@ -312,6 +318,27 @@ de fechar o STACK.
          `## Divergências da reanálise` (ID da regra). Linha `Inferido` pode
          ser reescrita; se a regra sumiu, fica `Obsoleta`. Nunca apagar linha
          nem renumerar ID.
+- [ ] 8e. ANTES DE ENTREGAR (pedido de review ou Saída), item a item, com a
+         evidência aceita:
+         1. "mitigado" (SSRF, path traversal, auth…) só com `arquivo:linha`
+            **de cada rota coberta**; rota sem linha = não mitigada (catch-all
+            `[...path]` conta como rota própria).
+         2. Contagem (rotas, arestas, pacotes, variáveis) refeita por busca no
+            código (`rg`/`grep`, padrão citado ao lado do número), nunca
+            copiada de doc, README ou memória.
+         3. Suposição escrita como `Inferido`, com o motivo em uma frase
+            (ex.: ConfigMap ou pacote que o repo não mostra não vira fato).
+         4. `.env*` versionados (`git ls-files '.env*' '**/.env*'`) varridos
+            para §17 (segredos) e §20 (riscos): só `arquivo:linha` e nome da
+            chave, **nunca o valor**.
+         Depois: python3 {engine_root}/skills/akp-analyse/scripts/check_analysis.py \
+           --context {context_root} --app <app>
+         `analise-secao-sem-pack` → omitir a seção H2 `## 7.5`/`## 7.6` sem
+         playbook/pack (fluxo `### 7.x` da §7 não conta e fica).
+         `analise-api-sem-owns` → o passo 9 escreve `apis/<slug>.md` e a
+         aresta `svc:<slug> owns api:<slug>`; repetir após o passo 9 até exit 0.
+         A superfície conta até a §5 (`BFF-proxy` ou `app/api/**/route.ts`);
+         ausência se escreve sem o termo ("sem Route Handler"), senão acusa.
 - [ ] 9. Knowledge write (akp-knowledge — pular se modo `dry-run`): `services/` (1 ficha por app com runtime), `topics/`, `databases/` (com tabelas/collections), `integrations/`;
          arestas só em `edges.yaml` (serviços ↔ serviços, auth, bancos, tópicos, integrações); seguir restrições do playbook (stack vs grafo)
          Se estrutura mudou:

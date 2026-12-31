@@ -16,6 +16,11 @@ Aba Produto (contrato AKP-ABA-PRODUTO §3): nó `kind: service` ganha `produto`
 de `domains` (intocado) e `stats.produto` soma as contagens. Os resumos chegam
 prontos em `produtos=` (`produto_entries()` lê os arquivos com `produto_doc`).
 
+A11 (contrato etapa 3 §3): `stats.a11` mede os frontends (`kind: frontend`, fora os
+filhos de `contains`) ligados por aresta de fluxo a `svc`/`api`/externo `interno`
+(inclusive "sem análise") ou com `sem_backend: true`; o nó com `sem_backend: true`
+ganha a meta "Sem backend" (motivo vindo do corpo, `sem_backend_motivo()`).
+
 `build_view()` é pura: não lê disco nem altera os dicts recebidos.
 `annotate_nodes()` é o passo do `build_graph.py` que grava `camada`,
 `camada_fonte`, `dono`, `classe` e `classe_fonte` nos `attrs` de `nodes.json`.
@@ -62,7 +67,7 @@ CONTAGENS = ("regras", "confirmadas", "duvidas")
 
 META_ORDER = (
     "Camada", "Dono", "Stack", "Repo", "Onde roda", "Namespace", "Ambiente",
-    "Repo de deploy", "Status", "Confiança", "Classe", "Motor",
+    "Repo de deploy", "Status", "Confiança", "Sem backend", "Classe", "Motor",
     "Compartilhado por", "Consumidores",
 )
 FICHA_ORDER = (
@@ -75,6 +80,12 @@ ATTR_META = (
     ("Namespace", "deploy_namespace"), ("Ambiente", "deploy_env"),
     ("Repo de deploy", "deploy_repo"), ("Status", "status"), ("Confiança", "confidence"),
 )
+
+SEM_BACKEND_PREFIXO = "Sem backend:"
+SEM_BACKEND_LINHAS_MAX = 2000  # linhas do corpo lidas atrás do motivo
+SEM_BACKEND_MOTIVO_MAX = 300  # caracteres do motivo na meta
+A11_FORA_MAX = 100  # ids listados em stats.a11.fora (o total vai em fora_total)
+A11_ALVOS = frozenset({"service", "api"})
 
 _SHORT_CUT = re.compile(r"\s+\(|\s+—\s+")
 _ORG_PACKAGE = re.compile(r"^@[\w.-]+/")
@@ -112,6 +123,31 @@ def _as_list(value: object) -> list:
 
 def _text(value: object) -> str:
     return ", ".join(str(v).strip().strip('"').strip() for v in _as_list(value))
+
+
+def sem_backend_motivo(body: str) -> str | None:
+    """Motivo da primeira linha do corpo que começa com "Sem backend:" (sem regex).
+
+    Lê no máximo `SEM_BACKEND_LINHAS_MAX` linhas; corta o motivo em
+    `SEM_BACKEND_MOTIVO_MAX` caracteres (com "…"). Sem linha ou motivo vazio: None.
+    """
+    for i, line in enumerate(str(body or "").splitlines()):
+        if i >= SEM_BACKEND_LINHAS_MAX:
+            break
+        text = line.strip()
+        if text.startswith(SEM_BACKEND_PREFIXO):
+            motivo = text[len(SEM_BACKEND_PREFIXO):].strip()
+            if not motivo:
+                return None
+            if len(motivo) > SEM_BACKEND_MOTIVO_MAX:
+                motivo = motivo[:SEM_BACKEND_MOTIVO_MAX - 1].rstrip() + "…"
+            return motivo
+    return None
+
+
+def is_frontend(node: dict) -> bool:
+    return node.get("type") == "service" and \
+        str(_attrs(node).get("kind") or "").strip().lower() == "frontend"
 
 
 def effective_type(node: dict | None) -> str | None:
@@ -490,6 +526,8 @@ def build_view(
             cam, fonte = camada[nid]
             row.update(kind="service", camada=cam, camada_fonte=fonte, dono=dono.get(nid),
                        status="sem análise" if attrs.get("stub") else "analisado")
+            if attrs.get("sem_backend") is True:
+                meta["Sem backend"] = str(attrs.get("sem_backend_motivo") or "").strip() or "sim"
         elif t == "external_system":
             cls, cfonte = classe[nid]
             row.update(classe=cls, classe_fonte=cfonte)
@@ -550,6 +588,9 @@ def build_view(
     libs = [lib for lib in libs if lib["servicos"]]
     libs.sort(key=lambda lib: (-len(lib["servicos"]), lib["label"].lower(), lib["id"]))
 
+    stats = _stats(by, vis, out_edges, excecoes_grau(profile))
+    stats["a11"] = _a11(d, R, api_owner)
+
     return {
         "schema_version": SCHEMA_VERSION,
         "generated_at": generated_at or datetime.now(timezone.utc).astimezone().isoformat(),
@@ -558,7 +599,7 @@ def build_view(
         "domains": sorted({r["domain"] for r in vis.values()} - {"sem-dominio"}),
         "dominios": _dominios(by, vis, produtos),
         "libs": libs,
-        "stats": _stats(by, vis, out_edges, excecoes_grau(profile)),
+        "stats": stats,
         "avisos": _avisos(d),
     }
 
@@ -706,6 +747,39 @@ def _stats(by: dict, vis: dict, out_edges: list[dict], excecoes: list[tuple[str,
             for nid, motivo in (excecoes or []) if nid in vis
         ],
         "produto": produto,
+    }
+
+
+def _a11(d: dict, R, api_owner: dict[str, str]) -> dict:
+    """Medida A11. Origem: o frontend, seus filhos de `contains` e as APIs dele (`owns`).
+    Alvo (após o remapeamento da visão): `svc`/`api` ou externo `interno`; plataforma,
+    terceiro, lib, banco, tópico e `svc` com `kind: frontend` (D3.9) não contam."""
+    by, ty, classe = d["by"], d["ty"], d["classe"]
+    fronts = sorted(nid for nid, node in by.items() if is_frontend(node) and nid not in d["parent"])
+    front_set = set(fronts)
+    ligados: set[str] = set()
+    for e in d["edges"]:
+        if _edge_rel(e) not in FLOW:
+            continue
+        frm = e["from"]
+        src = R(api_owner[frm]) if ty.get(frm) == "api" and frm in api_owner else R(frm)
+        if src not in front_set or src in ligados:
+            continue
+        tgt = R(e["to"])
+        tt = ty.get(tgt)
+        if tgt in by and is_frontend(by[tgt]):
+            continue  # D3.9: frontend → frontend não prova backend
+        if tgt != src and (tt in A11_ALVOS or (tt == "external_system" and classe.get(tgt, ("",))[0] == "interno")):
+            ligados.add(src)
+    sem = {nid for nid in fronts if _attrs(by[nid]).get("sem_backend") is True}
+    fora = [nid for nid in fronts if nid not in ligados and nid not in sem]
+    return {
+        "denominador": len(fronts),
+        "cobertos": len(fronts) - len(fora),
+        "ligados": len(ligados),
+        "sem_backend": len(sem),
+        "fora": fora[:A11_FORA_MAX],
+        "fora_total": len(fora),
     }
 
 
