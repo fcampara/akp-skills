@@ -13,6 +13,8 @@ Estado por fonte:
   SEM GIT    pasta sem .git (cópia): não mexe, apagar e baixar de novo
 Por skill:
   FALTA SKILL   o path não tem SKILL.md no pin
+  FORA DO SPARSE  existe no pin mas a pasta não foi baixada (skill nova numa fonte
+                já baixada); --apply atualiza o sparse checkout
   AVISO scripts a skill traz código executável; some com `scripts_reviewed: <ref>`
                 na linha da skill no catálogo (vale só para aquele pin)
 Fonte em sources sem skill externa nem fork que a use: aviso "fonte sem uso".
@@ -95,10 +97,27 @@ def fetch(e: dict, url_tpl: str) -> None:
     if not d.exists():
         d.parent.mkdir(parents=True, exist_ok=True)
         git("clone", "--filter=blob:none", "--no-checkout", "--quiet", url_tpl.format(repo=e["repo"]), str(d))
-        git("sparse-checkout", "set", "--no-cone", *[f"/{s['path'].strip('/')}/" for s in e["skills"]], cwd=d)
-    else:
+    elif not in_repo(d, e["ref"]):
         git("fetch", "--quiet", "origin", cwd=d)
+    # sempre: a lista de pastas muda quando o catálogo ganha skill da mesma fonte
+    git("sparse-checkout", "set", "--no-cone", *[f"/{s['path'].strip('/')}/" for s in e["skills"]], cwd=d)
     git("checkout", "--quiet", "--detach", e["ref"], cwd=d)
+
+
+def in_repo(d: Path, ref: str) -> bool:
+    try:
+        git("rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}", cwd=d)
+        return True
+    except RuntimeError:
+        return False
+
+
+def in_pin(d: Path, ref: str, path: str) -> bool:
+    try:
+        git("cat-file", "-e", f"{ref}:{path.strip('/')}/SKILL.md", cwd=d)
+        return True
+    except RuntimeError:
+        return False
 
 
 def scripts_in(folder: Path) -> list[str]:
@@ -125,10 +144,19 @@ def run(engine: Path, vendor: Path, apply: bool, url_tpl: str) -> dict:
                 item["done"] = "baixado" if st == "baixar" else "voltou ao pin"
             except RuntimeError as exc:
                 item["state"], item["error"] = "ERRO", str(exc)
+        elif apply and st == "ok" and any(not (e["dir"] / s["path"] / "SKILL.md").is_file() for s in e["skills"]):
+            try:
+                fetch(e, url_tpl)
+                item["state"] = pin_state(e["dir"], e["ref"])
+                item["done"] = "pastas atualizadas"
+            except RuntimeError as exc:
+                item["state"], item["error"] = "ERRO", str(exc)
         if item["state"] == "ok":
             for s in e["skills"]:
                 folder = e["dir"] / s["path"]
                 sk = {"id": s["id"], "path": s["path"], "ok": (folder / "SKILL.md").is_file()}
+                if not sk["ok"]:
+                    sk["in_pin"] = in_pin(e["dir"], e["ref"], s["path"])
                 found = scripts_in(folder) if sk["ok"] else []
                 if found and s["scripts_reviewed"] != e["ref"]:
                     sk["scripts"] = found
@@ -145,7 +173,10 @@ def to_text(rep: dict, apply: bool) -> str:
         err = f": {s['error']}" if s.get("error") else ""
         lines.append(f"{s['state']:<9} {s['key']:<12} {s['repo']}@{s['ref']} -> {s['dir']}{extra}{err}")
         for k in s["skills"]:
-            if not k["ok"]:
+            if not k["ok"] and k.get("in_pin"):
+                lines.append(f"  FORA DO SPARSE {k['id']}: {k['path']} existe no pin mas não foi baixada "
+                             f"(--apply inclui)")
+            elif not k["ok"]:
                 lines.append(f"  FALTA SKILL {k['id']}: {k['path']}/SKILL.md não existe no pin")
             if k.get("scripts"):
                 shown = ", ".join(k["scripts"][:5]) + (" ..." if len(k["scripts"]) > 5 else "")
@@ -153,7 +184,9 @@ def to_text(rep: dict, apply: bool) -> str:
                              f"revisar e marcar scripts_reviewed: {s['ref']}")
     for k in rep["unused"]:
         lines.append(f"aviso     fonte sem uso: sources.{k} (nenhuma skill externa nem fork usa)")
-    if not apply and any(s["state"] in ("baixar", "VERSÃO") for s in rep["sources"]):
+    pend = any(s["state"] in ("baixar", "VERSÃO") or any(k.get("in_pin") for k in s["skills"])
+               for s in rep["sources"])
+    if not apply and pend:
         lines.append("\n(dry-run: nada mudou; rode com --apply)")
     return "\n".join(lines)
 

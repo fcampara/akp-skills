@@ -124,3 +124,22 @@ def test_skill_sem_skill_md_no_pin(tmp_path):
     faltam = [k["id"] for k in rep["sources"][0]["skills"] if not k["ok"]]
     assert faltam == ["d"]
     assert not rep["ok"]
+
+
+def test_skill_nova_em_fonte_ja_baixada_entra_no_apply(tmp_path):
+    _, pin, _ = _upstream(tmp_path)
+    so_a = _engine(tmp_path, pin).joinpath("skills", "catalog.yml")
+    so_a.write_text(so_a.read_text(encoding="utf-8").replace(
+        "  - { id: b, kind: external, path: skills/b, source: org, roles: [x] }\n", ""), encoding="utf-8")
+    eng = so_a.parent.parent
+    _run(tmp_path, eng, apply=True)
+    d = tmp_path / "vendor" / "org__repo"
+    assert not (d / "skills" / "b").exists()
+    eng = _engine(tmp_path, pin)  # catálogo ganha b, da mesma fonte
+    rep = _run(tmp_path, eng, apply=False)
+    b = next(k for k in rep["sources"][0]["skills"] if k["id"] == "b")
+    assert not b["ok"] and b["in_pin"]
+    assert "FORA DO SPARSE" in vs.to_text(rep, apply=False)
+    rep = _run(tmp_path, eng, apply=True)
+    assert (d / "skills" / "b" / "SKILL.md").is_file()
+    assert rep["ok"] and rep["sources"][0]["done"] == "pastas atualizadas"
