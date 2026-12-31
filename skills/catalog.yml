@@ -37,6 +37,7 @@ sources:
   wshobson:    { repo: wshobson/agents, ref: ec7a90c }
   cypress:     { repo: cypress-io/ai-toolkit, ref: 677cc05 }   # era main; linha de base 2026-12-17 (nenhuma skill usa ainda)
   ecc:         { repo: affaan-m/ECC, ref: 9e53ece }   # origem dos forks akp-lentes-review, akp-impacto, akp-build-triage
+  anthropics:  { repo: anthropics/skills, ref: c82f95b }   # 2026-12-18: frontend-design (SeAgende UX)
 
 skills:
   # --- core ---
@@ -92,6 +93,8 @@ skills:
   - { id: ci-cd-and-automation,              kind: external, path: skills/ci-cd-and-automation, source: addyosmani, roles: [devops] }
   - { id: react-best-practices,  kind: external, path: skills/react-best-practices, source: vercel, roles: [dev-frontend] }
   - { id: web-design-guidelines, kind: external, path: skills/web-design-guidelines, source: vercel, roles: [dev-frontend] }
+  - { id: frontend-design, kind: external, path: skills/frontend-design, source: anthropics, roles: [dev-frontend] }
+  - { id: make-interfaces-feel-better, kind: external, path: skills/make-interfaces-feel-better, source: ecc, roles: [dev-frontend] }
   - { id: playwright-cli,  kind: external, path: skills/playwright-cli, source: playwright, roles: [bug-hunter] }
   - { id: security-audit,  kind: external, path: skills/security-audit, source: cloudflare, roles: [revisor-seguranca] }
   - { id: gitlab-ci-patterns, kind: external, path: plugins/cicd-automation/skills/gitlab-ci-patterns, source: wshobson, roles: [devops, release],

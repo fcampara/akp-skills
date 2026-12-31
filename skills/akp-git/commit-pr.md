@@ -86,6 +86,79 @@ Não listar arquivos. Não criar `## Summary` paralelo se o template já tem o s
 
 Título: `git.pr_title_template`. Sem menção a IA.
 
+## Visão geral da mudança (fluxo, integração ou schema)
+
+**Quando:** obrigatória só se o PR muda **fluxo, integração ou schema**: conexão de
+tópicos/filas Pub/Sub, chamada a API externa, migration ou mudança de banco,
+contrato entre serviços. Ajuste pequeno (texto, estilo, correção local, refactor
+sem efeito em fluxo) **não** leva diagrama.
+
+**Voz:** a descrição do PR continua em voz de produto (regra de
+[SKILL.md § Descrições geradas](SKILL.md#descrições-geradas-obrigatório)). O técnico
+(nome de tópico, serviço, tabela) mora **só no diagrama**; fora dele, sem path,
+classe ou SHA.
+
+**Diagrama:** bloco ` ```mermaid ` (o GitHub renderiza). `flowchart` para fluxo e
+serviços; `sequenceDiagram` para chamadas. Marcar nó **novo**, **alterado** e
+**removido** com `classDef` e incluir a legenda no próprio diagrama. Abaixo dele,
+2 a 4 linhas: o que mudou e o que ficou de fora.
+
+Modelo (copiar e adaptar; manter os 3 `classDef` e a legenda):
+
+````markdown
+## Visão geral da mudança
+
+```mermaid
+flowchart LR
+  A[Serviço origem] -->|publica| T1([tópico-novo])
+  T1 -->|assina| B[Serviço destino]
+  A -. removido .-> T0([tópico-antigo])
+  B --> DB[(tabela alterada)]
+
+  classDef novo fill:#d4f8d4,stroke:#1a7f1a,color:#000
+  classDef alterado fill:#fff3bf,stroke:#b58900,color:#000
+  classDef removido fill:#ffd6d6,stroke:#c92a2a,color:#000,stroke-dasharray:4 3
+  class T1 novo
+  class DB alterado
+  class T0 removido
+
+  subgraph Legenda
+    direction LR
+    L1[novo]:::novo
+    L2[alterado]:::alterado
+    L3[removido]:::removido
+  end
+```
+
+**Mudou:** <1 a 2 frases, em linguagem de produto>.
+**Ficou de fora:** <o que não muda neste PR>.
+````
+
+**Aviso do guard (não bloqueia):**
+
+```bash
+python3 {engine_root}/skills/akp-git/scripts/git_guard.py check-diagram \
+  --base "origin/<base>" --body-file <corpo-do-pr.md>
+```
+
+Saída `diagram=` : `not-required` | `ok` | `missing` (com `warning=`) |
+`unknown-body` (sem descrição informada). Exit sempre 0, exceto `bad-base`/`not-git`.
+Heurística (simples, só pistas): lista `reasons=` do que disparou.
+
+| Pista | Exemplos |
+|---|---|
+| Caminho de schema | `migrations/`, `*.sql`, `db/changelog`, `*.proto`, `*.avsc`, `openapi*.yaml`, `schema*.json` |
+| Caminho de integração | nome com `pubsub`, `topic`, `subscription`, `queue`, `kafka`, `rabbit`, `sqs`, `webhook`, `publisher`, `consumer`, `listener`, pasta `integrations/` ou `clients/` |
+| Linha adicionada no diff | `google_pubsub_topic`, `PublisherClient`, `@KafkaListener`, `FeignClient`, `WebClient`, `RestTemplate` |
+
+Ignorados como pista: docs (, ), testes, mocks e .
+Falso positivo: ignorar o aviso e dizer no PR por que não há mudança de fluxo.
+Falso negativo: vale a regra de "quando" acima; o guard só ajuda.
+
+**Precedência:** padrão do projeto (template do repo, `CLAUDE.md`, playbook do
+contexto) vale; sem padrão, usar este modelo. Autoria continua humana: sem
+trailer de IA (`assert-message` já barra).
+
 Entregar no chat: cerca do título, cerca do corpo. Nada de prosa solta.
 
 ## Comentário de entrega (se o gancho estiver ligado)

@@ -474,3 +474,65 @@ def test_cli_assert_has_diff_not_git(tmp_path: Path, capsys, monkeypatch):
     out = capsys.readouterr().out
     assert code == gg.EXIT_NOT_GIT
     assert "status=not-git" in out
+
+
+MERMAID_BODY = "## Visão geral da mudança\n\n```mermaid\nflowchart LR\n  A --> B\n```\n"
+
+
+def test_diagram_not_required_for_small_change():
+    status, reasons = gg.check_diagram(["src/ui/button.tsx", "README.md"], ["const a = 1"], "sem diagrama")
+    assert status == "not-required"
+    assert reasons == []
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "db/migrations/V12__add_col.sql",
+        "infra/pubsub_topics.tf",
+        "services/api/event_listener.py",
+        "contracts/openapi.yaml",
+    ],
+)
+def test_diagram_required_by_path(path):
+    status, reasons = gg.check_diagram([path], [], "texto sem diagrama")
+    assert status == "missing"
+    assert reasons
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "consumer/README.md",
+        ".github/workflows/consumer-cd.yaml",
+        "src/test/java/FooPubSubTest.java",
+        "src/mocks/topic.msw.ts",
+    ],
+)
+def test_diagram_ignores_docs_tests_ci(path):
+    assert gg.check_diagram([path], [], "x")[0] == "not-required"
+
+
+def test_diagram_required_by_added_line():
+    status, _ = gg.check_diagram(["src/x.py"], ["client = PublisherClient()"], "x")
+    assert status == "missing"
+
+
+def test_diagram_ok_with_mermaid_and_unknown_body():
+    assert gg.check_diagram(["a/migrations/1.sql"], [], MERMAID_BODY)[0] == "ok"
+    assert gg.check_diagram(["a/migrations/1.sql"], [], None)[0] == "unknown-body"
+
+
+def test_cli_check_diagram_warns_without_blocking(tmp_path: Path, capsys):
+    _init_work_repo(tmp_path)
+    (tmp_path / "migrations").mkdir()
+    (tmp_path / "migrations" / "001.sql").write_text("create table t(id int);\n", encoding="utf-8")
+    env = _git_env()
+    subprocess.run(["git", "-C", str(tmp_path), "add", "."], check=True, capture_output=True, env=env)
+    subprocess.run(["git", "-C", str(tmp_path), "commit", "-m", "mig"], check=True, capture_output=True, env=env)
+    base = ["check-diagram", "--base", "dev", "--repo", str(tmp_path)]
+    assert gg.main([*base, "--body", "sem diagrama"]) == gg.EXIT_OK
+    out = capsys.readouterr().out
+    assert "diagram=missing" in out and "warning=" in out
+    assert gg.main([*base, "--body", MERMAID_BODY]) == gg.EXIT_OK
+    assert "diagram=ok" in capsys.readouterr().out

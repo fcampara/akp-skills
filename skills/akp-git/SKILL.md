@@ -46,6 +46,10 @@ especificação do que foi feito. Quem quiser o técnico olha o código alterado
 **PR — deve ter:** o que o usuário passa a poder fazer; o que mudou na jornada;
 o que ficou de fora (em linguagem de negócio).
 
+**PR — diagrama:** se o PR muda fluxo, integração ou schema, a descrição traz a seção
+"Visão geral da mudança" com diagrama Mermaid (o técnico fica só nele). Regras, modelo e
+aviso do guard (`check-diagram`): [commit-pr.md](commit-pr.md#visão-geral-da-mudança-fluxo-integração-ou-schema).
+
 **PR — proibido:** path, componente, token, DTO, Orval, stack, SHA, comando de
 build, nome de classe, “Figma 9491:…”, checklist de arquivos. Isso está no diff.
 

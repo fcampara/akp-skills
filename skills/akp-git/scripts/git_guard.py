@@ -47,6 +47,7 @@ PR_TEMPLATE_FILES = (
     ".github/PULL_REQUEST_TEMPLATE.md",
     "docs/pull_request_template.md",
     "docs/PULL_REQUEST_TEMPLATE.md",
+    "docs/pull_request_template.txt",
     "pull_request_template.md",
     "PULL_REQUEST_TEMPLATE.md",
     ".azuredevops/pull_request_template.md",
@@ -58,6 +59,38 @@ PR_TEMPLATE_GLOBS = (
     ".azuredevops/pull_request_template/*",
     ".gitlab/merge_request_templates/*",
 )
+
+# Heurística do aviso de diagrama (check-diagram). Só aviso, nunca bloqueia.
+# Caminho (path) que indica schema, integração ou fluxo. Casa em minúsculas.
+DIAGRAM_PATH_RULES: tuple[tuple[str, re.Pattern[str]], ...] = (
+    (
+        "schema",
+        re.compile(
+            r"(?:^|/)(?:migrations?|migrate|liquibase|flyway|changelog\.d)(?:/|$)"
+            r"|\.sql$|(?:^|/)db/(?:changelog|schema)|\.proto$|\.avsc$"
+            r"|(?:^|/)(?:openapi|swagger)[^/]*\.(?:ya?ml|json)$|schema[^/]*\.(?:json|ya?ml)$"
+        ),
+    ),
+    (
+        "integração",
+        re.compile(
+            r"pub[-_]?sub|topic|subscri|queue|kafka|rabbit|\bsqs\b|\bsns\b"
+            r"|webhook|publisher|listener|(?:^|/)(?:integrations?|clients?)/"
+        ),
+    ),
+)
+# Linhas adicionadas no diff que indicam nova conexão entre serviços.
+DIAGRAM_ADDED_RE = re.compile(
+    r"google_pubsub_(?:topic|subscription)|@(?:Pub)?Sub(?:scriber|lisher)?\b"
+    r"|@KafkaListener|@RabbitListener|@SqsListener|FeignClient|WebClient\b"
+    r"|RestTemplate|\bpubsub_v1\b|\bPublisherClient\b|\bSubscriberClient\b"
+)
+# Não conta como pista: docs, testes, CI e mocks (o nome do arquivo engana).
+DIAGRAM_IGNORE_RE = re.compile(
+    r"\.(?:md|txt|rst)$|(?:^|/)(?:tests?|__tests__|mocks?|fixtures?|\.github)/"
+    r"|(?:test|spec)s?\.[a-z]+$|test\.[a-z]+$|\.spec\.|\.msw\."
+)
+MERMAID_FENCE_RE = re.compile(r"(?m)^\s*(?:```|~~~)\s*mermaid\b")
 
 
 def normalize_branch(name: str) -> str:
@@ -234,6 +267,60 @@ def _changed_vs_base(repo: Path, base: str) -> list[str]:
     if r.returncode != 0:
         raise FileNotFoundError("not a git repo")
     return [ln.strip() for ln in r.stdout.splitlines() if ln.strip()]
+
+
+def diagram_reasons(changed: list[str], added_lines: list[str]) -> list[str]:
+    """Motivos pelos quais o PR pede diagrama (schema, integração, fluxo)."""
+    reasons: list[str] = []
+    for path in changed:
+        low = path.strip().lower()
+        if not low or DIAGRAM_IGNORE_RE.search(low):
+            continue
+        for kind, rx in DIAGRAM_PATH_RULES:
+            if rx.search(low):
+                reasons.append(f"{kind}:{path.strip()}")
+                break
+    for ln in added_lines:
+        m = DIAGRAM_ADDED_RE.search(ln)
+        if m:
+            reasons.append(f"integração:{m.group(0)}")
+            break
+    return reasons
+
+
+def has_mermaid(body: str) -> bool:
+    return bool(MERMAID_FENCE_RE.search(body))
+
+
+def check_diagram(
+    changed: list[str], added_lines: list[str], body: str | None
+) -> tuple[str, list[str]]:
+    reasons = diagram_reasons(changed, added_lines)
+    if not reasons:
+        return "not-required", []
+    if body is None:
+        return "unknown-body", reasons
+    if has_mermaid(body):
+        return "ok", reasons
+    return "missing", reasons
+
+
+def _added_lines_vs_base(repo: Path, base: str) -> list[str]:
+    import subprocess
+
+    r = subprocess.run(
+        ["git", "-C", str(repo), "diff", "-U0", base, "HEAD"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if r.returncode != 0:
+        return []
+    return [
+        ln[1:]
+        for ln in r.stdout.splitlines()
+        if ln.startswith("+") and not ln.startswith("+++")
+    ]
 
 
 def _git_rev_parse_abbrev_head(repo: Path) -> str:
@@ -418,6 +505,41 @@ def cmd_sanitize_message(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def cmd_check_diagram(args: argparse.Namespace) -> int:
+    """Aviso (sempre exit 0): PR que toca fluxo/integração/schema sem bloco mermaid."""
+    repo = Path(args.repo or os.getcwd())
+    base = args.base.strip()
+    try:
+        changed = _changed_vs_base(repo, base)
+    except ValueError:
+        _emit({"base": base, "status": "bad-base"})
+        return EXIT_USAGE
+    except FileNotFoundError:
+        _emit({"base": base, "status": "not-git"})
+        return EXIT_NOT_GIT
+    body: str | None
+    if args.body_file:
+        body = Path(args.body_file).read_text(encoding="utf-8")
+    elif args.body is not None:
+        body = args.body
+    elif args.stdin:
+        body = sys.stdin.read()
+    else:
+        body = None
+    status, reasons = check_diagram(changed, _added_lines_vs_base(repo, base), body)
+    _emit({"base": base, "diagram": status})
+    if reasons:
+        print("reasons=" + ",".join(dict.fromkeys(reasons[:8])))
+    if status == "missing":
+        print(
+            "warning=PR muda fluxo/integração/schema e a descrição não tem bloco "
+            "```mermaid (seção 'Visão geral da mudança'). Aviso, não bloqueia."
+        )
+    elif status == "unknown-body":
+        print("warning=PR pede diagrama; descrição não informada (--body-file|--body|--stdin).")
+    return EXIT_OK
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="git_guard.py")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -449,6 +571,14 @@ def build_parser() -> argparse.ArgumentParser:
     t.add_argument("--repo")
     t.add_argument("--profile-template")
     t.set_defaults(func=cmd_find_pr_template)
+
+    c = sub.add_parser("check-diagram")
+    c.add_argument("--base", required=True)
+    c.add_argument("--repo")
+    c.add_argument("--body-file")
+    c.add_argument("--body")
+    c.add_argument("--stdin", action="store_true")
+    c.set_defaults(func=cmd_check_diagram)
 
     a = sub.add_parser("assert-message")
     a.add_argument("--file")
