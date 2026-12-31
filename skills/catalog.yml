@@ -24,20 +24,27 @@
 # Revisão mensal do upstream: skills/UPSTREAM.md (scripts/upstream_check.py).
 # Fork lista em upstream_paths os arquivos de origem, para o check ver o que mudou neles.
 # ref sempre commit (nunca main): sem pin não dá para saber o que foi revisado.
+# Baixar e conferir as externas no pin: scripts/vendor_sync.py (dry-run; --apply baixa).
+#
+# license (obrigatório em cada fonte): SPDX conferido no GitHub (API do repo) na data do pin.
+#   NOASSERTION = o repo não declara uma licença única; aí cada skill externa daquela
+#   fonte leva o próprio license (do LICENSE da pasta ou do frontmatter do SKILL.md).
+#   Skill sem licença declarada: license: NOASSERTION + license_note com o uso permitido.
+# scripts_reviewed: <ref> numa externa = os arquivos de código dela foram lidos naquele pin
+#   (vendor_sync.py avisa enquanto não estiver marcado, e de novo quando o pin muda).
 
 schema_version: 1
 
 sources:
-  addyosmani:  { repo: addyosmani/agent-skills, ref: 57d90c8 }   # era main; fixado no commit instalado em ~/.akp/vendor (2026-12-17)
-  superpowers: { repo: obra/superpowers, ref: 522986d }
-  mattpocock:  { repo: mattpocock/skills, ref: 665a2d0 }
-  vercel:      { repo: vercel-labs/agent-skills, ref: 18e8440 }
-  playwright:  { repo: microsoft/playwright-cli, ref: 08f3db1 }
-  cloudflare:  { repo: cloudflare/security-audit-skill, ref: ff8913c }   # 2026-12-17: era 15939b9 (UPSTREAM.md)
-  wshobson:    { repo: wshobson/agents, ref: ec7a90c }
-  cypress:     { repo: cypress-io/ai-toolkit, ref: 677cc05 }   # era main; linha de base 2026-12-17 (nenhuma skill usa ainda)
-  ecc:         { repo: affaan-m/ECC, ref: 9e53ece }   # origem dos forks akp-lentes-review, akp-impacto, akp-build-triage
-  anthropics:  { repo: anthropics/skills, ref: c82f95b }   # 2026-12-18: frontend-design (SeAgende UX)
+  addyosmani:  { repo: addyosmani/agent-skills, ref: 57d90c8, license: MIT }   # era main; fixado no commit instalado em ~/.akp/vendor (2026-12-17)
+  superpowers: { repo: obra/superpowers, ref: 522986d, license: MIT }
+  mattpocock:  { repo: mattpocock/skills, ref: 665a2d0, license: MIT }
+  vercel:      { repo: vercel-labs/agent-skills, ref: 18e8440, license: NOASSERTION }   # repo sem LICENSE; licença por skill
+  playwright:  { repo: microsoft/playwright-cli, ref: 08f3db1, license: Apache-2.0 }
+  cloudflare:  { repo: cloudflare/security-audit-skill, ref: ff8913c, license: MIT }   # 2026-12-17: era 15939b9 (UPSTREAM.md)
+  wshobson:    { repo: wshobson/agents, ref: ec7a90c, license: MIT }
+  ecc:         { repo: affaan-m/ECC, ref: 9e53ece, license: MIT }   # origem dos forks akp-lentes-review, akp-impacto, akp-build-triage
+  anthropics:  { repo: anthropics/skills, ref: c82f95b, license: NOASSERTION }   # licença por skill   # 2026-12-18: frontend-design (SeAgende UX)
 
 skills:
   # --- core ---
@@ -76,13 +83,13 @@ skills:
   # --- external: por papel ---
   - { id: writing-plans,               kind: external, path: skills/writing-plans, source: superpowers, roles: [tech-lead] }
   - { id: dispatching-parallel-agents, kind: external, path: skills/dispatching-parallel-agents, source: superpowers, roles: [tech-lead] }
-  - { id: subagent-driven-development, kind: external, path: skills/subagent-driven-development, source: superpowers, roles: [tech-lead] }
-  - { id: systematic-debugging,        kind: external, path: skills/systematic-debugging, source: superpowers, roles: [bug-hunter] }
+  - { id: subagent-driven-development, kind: external, path: skills/subagent-driven-development, source: superpowers, roles: [tech-lead], scripts_reviewed: 522986d }
+  - { id: systematic-debugging,        kind: external, path: skills/systematic-debugging, source: superpowers, roles: [bug-hunter], scripts_reviewed: 522986d }
   - { id: grill-with-docs,  kind: external, path: skills/engineering/grill-with-docs, source: mattpocock, roles: [refinamento] }
   - { id: to-tickets,       kind: external, path: skills/engineering/to-tickets, source: mattpocock, roles: [refinamento] }
   - { id: grilling,         kind: external, path: skills/productivity/grilling, source: mattpocock, roles: [qa] }
   - { id: to-questionnaire, kind: external, path: skills/productivity/to-questionnaire, source: mattpocock, roles: [qa] }
-  - { id: diagnosing-bugs,  kind: external, path: skills/engineering/diagnosing-bugs, source: mattpocock, roles: [qa] }
+  - { id: diagnosing-bugs,  kind: external, path: skills/engineering/diagnosing-bugs, source: mattpocock, roles: [qa], scripts_reviewed: 665a2d0 }
   - { id: api-and-interface-design,          kind: external, path: skills/api-and-interface-design, source: addyosmani, roles: [dev-backend] }
   - { id: frontend-ui-engineering,           kind: external, path: skills/frontend-ui-engineering, source: addyosmani, roles: [dev-frontend] }
   - { id: code-review-and-quality,           kind: external, path: skills/code-review-and-quality, source: addyosmani, roles: [reviewer, revisor-mudancas] }
@@ -91,9 +98,12 @@ skills:
   - { id: observability-and-instrumentation, kind: external, path: skills/observability-and-instrumentation, source: addyosmani, roles: [reviewer, bug-hunter] }
   - { id: security-and-hardening,            kind: external, path: skills/security-and-hardening, source: addyosmani, roles: [reviewer, revisor-seguranca] }
   - { id: ci-cd-and-automation,              kind: external, path: skills/ci-cd-and-automation, source: addyosmani, roles: [devops] }
-  - { id: react-best-practices,  kind: external, path: skills/react-best-practices, source: vercel, roles: [dev-frontend] }
-  - { id: web-design-guidelines, kind: external, path: skills/web-design-guidelines, source: vercel, roles: [dev-frontend] }
-  - { id: frontend-design, kind: external, path: skills/frontend-design, source: anthropics, roles: [dev-frontend] }
+  - { id: react-best-practices,  kind: external, path: skills/react-best-practices, source: vercel, roles: [dev-frontend],
+      license: MIT }   # frontmatter do SKILL.md em 18e8440
+  - { id: web-design-guidelines, kind: external, path: skills/web-design-guidelines, source: vercel, roles: [dev-frontend],
+      license: NOASSERTION, license_note: "repo e SKILL.md sem licença em 18e8440: só uso local, não copiar nem adaptar" }
+  - { id: frontend-design, kind: external, path: skills/frontend-design, source: anthropics, roles: [dev-frontend],
+      license: Apache-2.0 }   # LICENSE.txt da pasta
   - { id: make-interfaces-feel-better, kind: external, path: skills/make-interfaces-feel-better, source: ecc, roles: [dev-frontend] }
   - { id: playwright-cli,  kind: external, path: skills/playwright-cli, source: playwright, roles: [bug-hunter] }
   - { id: security-audit,  kind: external, path: skills/security-audit, source: cloudflare, roles: [revisor-seguranca] }

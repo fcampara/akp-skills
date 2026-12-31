@@ -43,3 +43,27 @@ def test_role_md_bate_com_catalogo():
         fm = _frontmatter(ROOT / "roles" / r / "ROLE.md")
         falta = set(fm.get("skills") or []) - by_role[r]
         assert not falta, (r, falta)
+
+
+def test_toda_fonte_tem_licenca_e_toda_externa_resolve_a_sua():
+    for key, src in CAT["sources"].items():
+        assert src.get("license"), f"sources.{key} sem license"
+    for s in CAT["skills"]:
+        if s["kind"] != "external":
+            continue
+        lic = s.get("license") or CAT["sources"][s["source"]]["license"]
+        assert lic != "NOASSERTION" or s.get("license_note"), \
+            f"{s['id']}: licença indefinida; anotar license da skill ou license_note com o uso permitido"
+
+
+def test_toda_fonte_tem_uso():
+    usadas = {s["source"] for s in CAT["skills"] if s["kind"] == "external"}
+    forks = {str(s.get("forked_from", "")).partition("@")[0] for s in CAT["skills"]}
+    sobra = {k for k, v in CAT["sources"].items() if k not in usadas and v["repo"] not in forks}
+    assert not sobra, f"fontes sem skill que as use: {sorted(sobra)}"
+
+
+def test_pin_e_commit_nunca_branch():
+    for key, src in CAT["sources"].items():
+        ref = str(src.get("ref", ""))
+        assert len(ref) >= 7 and all(c in "0123456789abcdef" for c in ref.lower()), f"sources.{key}: ref {ref!r}"

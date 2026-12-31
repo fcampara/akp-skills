@@ -33,6 +33,7 @@ Ler `AGENTS.md` antes de qualquer mudança. Este arquivo complementa, não subst
 - **Raiz canônica**: skills se referem ao clone como `{engine_root}`; ao contexto como `{context_root}`.
 - **Uma fonte por fato**: papel → skill só em `skills/catalog.yml`; status só em `flows/moments.yml`; dono do estado só em `roles/<id>/ROLE.md`. Outros arquivos apontam, não copiam.
 - **Pin por commit**: toda fonte externa (`sources`, `forked_from`, `pinned_commit`) fixa num commit, nunca `main`.
+- **Terceiros rastreáveis**: toda fonte tem `license` e uso; externa só entra pelo `scripts/vendor_sync.py` (pasta no pin, nunca cópia solta); código de terceiro só com `scripts_reviewed` no pin atual. Processo em `skills/UPSTREAM.md`.
 - **Sem atribuição de IA**: commit sem `Co-authored-by` de agente e sem `--trailer` (mesma regra do `akp-git`).
 - **Caminho citado existe**: `scripts/harness_lint.py` passa nos `ROLE.md`, em `AGENTS.md` e neste arquivo.
 - **Mapa sincronizado**: toda pasta de `skills/` com `SKILL.md` aparece no mapa abaixo, e o mapa não cita skill que não existe (`scripts/tests/test_guardiao.py`).
@@ -46,7 +47,7 @@ Ler `AGENTS.md` antes de qualquer mudança. Este arquivo complementa, não subst
 | `flows/` | máquina de estados da demanda; `moments.yml` | `pytest scripts/tests/test_flow_states.py` |
 | `tools/` | um pacote por ferramenta (`TOOL.md`, `tool.yml`, `scripts/`) | `pytest tools/` |
 | `hooks/` | `session-start` injeta `using-akp` | `./tests/hooks/test-session-start.sh` |
-| `scripts/` | install, verify, render de agentes e rotinas, paridade, replay, upstream | `pytest scripts/tests/` |
+| `scripts/` | install, verify, render de agentes e rotinas, paridade, replay, upstream, `vendor_sync.py` (terceiros no pin), `link_skills.py` | `pytest scripts/tests/` |
 | `packages/viewer/` | viewer React do grafo do contexto | `npm run viewer -- --context <ctx>` (conferência manual) |
 | `templates/` | modelos (replay; `context` aponta para `akp-init`) | — |
 | `docs/superpowers/` | specs e planos de mudanças grandes | — |
