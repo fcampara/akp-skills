@@ -10,6 +10,10 @@ O AKP é **agnóstico de agente de IA** (Cursor, Claude Code, Codex, Copilot, Wi
 - Corpus de cada contexto vive **fora** deste repo (`~/projects/context/<nome>/` via `~/.akp/config.yml`), nunca aqui.
 - Regras de desenvolvimento deste monorepo (ex.: TDD/planejamento do engine) **não** devem ser misturadas com o uso das skills `akp-*` em projetos de produto.
 
+## Guardião do engine
+
+Mudança, dúvida ou revisão neste repo passa pelo guardião: `agents/guardiao/AGENT.md` (missão, invariantes, mapa de conhecimento das skills, processo de mudança e portão de saída). Claude Code: sub-agente `akp-guardiao` em `.claude/agents/`. Fase atual: trabalho direto na `main`.
+
 ## Demanda
 
 `flows/` é a máquina de estados. O agente solo (`using-akp`) e o time (OpenBot) executam o mesmo estado, com o mesmo dono e o mesmo critério de saída. O próximo estado abre quando a saída do atual está cumprida. Produção continua em `policies.human_approval`.
