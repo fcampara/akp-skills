@@ -47,10 +47,14 @@ def candidates(text: str):
 
 def resolve(raw: str, engine: Path, context: Path | None) -> Path | None:
     p = raw.replace("\\", "/").rstrip("/")
+    if "{context_root}" in p and context is None:
+        return None
+    if p.startswith(("{engine_root}", "{context_root}")):
+        # o placeholder vira caminho absoluto do SO (POSIX no Linux/WSL, C:/ no Windows)
+        p = p.replace("{engine_root}", engine.as_posix())
+        return Path(p.replace("{context_root}", context.as_posix() if context else ""))
     p = p.replace("{engine_root}", engine.as_posix())
     if "{context_root}" in p:
-        if context is None:
-            return None
         p = p.replace("{context_root}", context.as_posix())
     p = re.sub(r"^/([a-zA-Z])/", lambda m: f"{m.group(1).upper()}:/", p)
     if re.match(r"^[A-Za-z]:/", p):
