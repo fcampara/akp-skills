@@ -349,6 +349,44 @@ def check_models(profile: dict, root: Path, today: date | None = None) -> list[F
     return findings
 
 
+VENDOR_MSG = {"baixar": "não baixada", "VERSÃO": "fora do commit fixado",
+              "ALTERADO": "com arquivo mudado à mão", "SEM GIT": "é cópia sem git"}
+
+
+def check_vendor(root: Path, vendor: Path | None = None) -> list[Finding]:
+    """Fontes de terceiros do catálogo no commit fixado (scripts/vendor_sync.py, sem rede)."""
+    script = root / "scripts" / "vendor_sync.py"
+    if not script.is_file():
+        return []
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("akp_vendor_sync", script)
+    vs = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(vs)
+    vendor = vendor or Path.home() / ".akp" / "vendor"
+    fix = f"python3 {script.as_posix()} --engine {root.as_posix()} --apply"
+    try:
+        rep = vs.run(root, vendor, False, "")
+    except Exception as exc:  # catálogo ilegível aparece nos outros checks
+        return [Finding("aviso", "vendor", f"não deu para conferir as fontes: {exc}")]
+    out: list[Finding] = []
+    for s in rep["sources"]:
+        if s["state"] != "ok":
+            out.append(Finding("aviso", f"vendor.{s['key']}",
+                               f"{s['repo']}@{s['ref']} {VENDOR_MSG.get(s['state'], s['state'])} ({s['dir']})",
+                               fix if s["state"] in ("baixar", "VERSÃO") else "revisar a pasta e baixar de novo"))
+        for k in s["skills"]:
+            if not k["ok"]:
+                out.append(Finding("aviso", f"vendor.{k['id']}", f"{k['path']}/SKILL.md não existe no pin {s['ref']}",
+                                   "conferir o path no catálogo"))
+            if k.get("scripts"):
+                out.append(Finding("aviso", f"vendor.{k['id']}",
+                                   f"traz {len(k['scripts'])} arquivo(s) de código sem revisão neste pin",
+                                   f"revisar e marcar scripts_reviewed: {s['ref']} no catálogo"))
+    for key in rep["unused"]:
+        out.append(Finding("aviso", f"vendor.{key}", "fonte em sources sem skill que a use", "remover do catálogo"))
+    return out or [Finding("ok", "vendor", f"{len(rep['sources'])} fonte(s) de terceiros no commit fixado")]
+
+
 def _prefixed(name: str, findings: list[Finding]) -> list[Finding]:
     return [Finding(f.level, f"{name}/{f.item}", f.message, f.fix) for f in findings]
 
@@ -372,6 +410,7 @@ def run_check(cli_context: str | None, all_contexts: bool) -> list[Finding]:
         root = engine_root(registry)
     except EngineError as exc:
         return findings + [Finding("erro", "engine", str(exc), "rode akp-init")]
+    findings += check_vendor(root)
 
     if all_contexts:
         for c in registry.get("contexts") or []:

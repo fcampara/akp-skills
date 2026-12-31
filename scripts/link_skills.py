@@ -12,6 +12,8 @@ Ferramentas, cada entrada é link para o hub:
   agents   ~/.agents/skills/<id>          (Codex, Copilot, skills.sh)
   openbot  ~/OpenBot/Agents/<agente>/.claude/skills/<id>   (só as do papel)
 
+Externa fora do commit fixado no catálogo (ou pasta sem git) sai como VERSÃO
+e conta como falha: baixar ou corrigir com scripts/vendor_sync.py.
 Padrão é --dry-run: mostra o plano. Pasta real (cópia) no lugar de um link
 só é trocada com --replace-copies, e vai antes para ~/.akp/backup/<data>/.
 No Windows usa symlink; sem permissão, cai para junction (mklink /J).
@@ -27,6 +29,9 @@ import sys
 from pathlib import Path
 
 import yaml
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import vendor_sync  # noqa: E402
 
 HOME = Path.home()
 HUB = HOME / ".akp" / "skills"
@@ -56,6 +61,20 @@ def sources(engine: Path, context: Path | None) -> dict[str, Path]:
         cdir = context / (load(context / ".akp" / "profile.yml").get("skills", {}).get("context_dir") or ".akp/skills")
         for d in sorted(cdir.glob("*/SKILL.md")) if cdir.is_dir() else []:
             out[d.parent.name] = d.parent
+    return out
+
+
+def pin_problems(engine: Path, vendor: Path) -> dict[str, str]:
+    """id da skill externa -> linha VERSÃO quando a pasta da fonte não está no pin."""
+    out: dict[str, str] = {}
+    entries, _ = vendor_sync.plan(engine, vendor)
+    for e in entries:
+        st = vendor_sync.pin_state(e["dir"], e["ref"])
+        if st in ("ok", "baixar"):  # baixar já aparece como FALTA FONTE
+            continue
+        for s in e["skills"]:
+            out[s["id"]] = (f"VERSÃO       {s['id']}: {e['dir']} {st}, catálogo pede {e['repo']}@{e['ref']} "
+                            f"(scripts/vendor_sync.py --apply)")
     return out
 
 
@@ -131,8 +150,11 @@ def main() -> int:
 
     src = sources(a.engine.resolve(), a.context.resolve() if a.context else None)
     backup = HOME / ".akp" / "backup" / dt.datetime.now().strftime("%Y%m%d-%H%M%S")
+    pins = pin_problems(a.engine.resolve(), HOME / ".akp" / "vendor")
     lines = ["# hub"]
     for sid, path in sorted(src.items()):
+        if sid in pins:
+            lines.append(pins[sid])
         lines.append(plan_entry(HUB / sid, path, a.apply, a.replace_copies, backup))
     for h in [x.strip() for x in a.harness.split(",") if x.strip()]:
         lines.append(f"# {h}")
@@ -151,7 +173,7 @@ def main() -> int:
     print("\n".join(lines))
     if not a.apply:
         print("\n(dry-run: nada mudou; rode com --apply)")
-    return 1 if any(x.startswith("FALTA") for x in lines) else 0
+    return 1 if any(x.startswith(("FALTA", "VERSÃO")) for x in lines) else 0
 
 
 if __name__ == "__main__":

@@ -89,9 +89,11 @@ ou esqueleto, data do último `akp-analyse` se houver):
          python3 {engine_root}/scripts/link_skills.py --engine {engine_root} --context {context_root}
          → mostrar o plano (dry-run); com ok: --apply. Cópia antiga no lugar de um link:
          só com --replace-copies e ok (vai para ~/.akp/backup/<data>/).
-         Externas do catálogo: baixar repo@ref em ~/.akp/vendor/<org__repo>/ com ok;
-         verify: true → confirmar o path do SKILL.md antes. Não apagar skills de terceiros
-         que não estão no catálogo.
+         Externas do catálogo, antes do link_skills:
+         python3 {engine_root}/scripts/vendor_sync.py --engine {engine_root}
+         → mostrar o plano; com ok: --apply (baixa cada fonte no commit fixado, só as
+         pastas das skills). VERSÃO/ALTERADO/SEM GIT ou AVISO scripts → exibir, não
+         contornar. Não apagar skills de terceiros que não estão no catálogo.
 - [ ] 3. python3 {engine_root}/skills/akp-config/scripts/akp_config.py check
          exit 1 → exibir, não bloquear
 - [ ] 4. Profile esqueleto → oferecer "preencher agora? → akp-config set"
