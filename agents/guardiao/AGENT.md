@@ -64,9 +64,9 @@ Detalhe de cada uma no próprio `SKILL.md`; aqui fica o que o guardião precisa 
 | `akp-analyse` | engenharia reversa de app, ficha no corpus, mapa de quem chama quem | `check_analysis.py`, `packs.py`, `render.py` (4 testes) | contrato de frontmatter compartilhado com `akp-knowledge` e o viewer |
 | `akp-knowledge` | retrieve, escrita, validação e grafo do corpus | `retrieve_knowledge.py`, `build_graph.py`, `build_view.py`, `validate_knowledge.py`, `lint_knowledge.py` e outros (18 testes); `contracts/` | maior superfície de código; paridade de frontmatter com `packages/viewer` |
 | `akp-agent-md` | gera `AGENTS.md` de repo de produto a partir da análise | — | exige `analyses/<app>.md`; não confundir com AGENT.md de atividade |
-| `akp-refine` | refinamento técnico: TASKS, STACK, ROADMAP, AGENT, DoR/DoD, grilling | — | saída é a entrada do `akp-implement`: mudar formato nos dois juntos |
+| `akp-refine` | refinamento técnico: TASKS, STACK, ROADMAP, AGENT, DoR/DoD, grilling (adaptado de mattpocock, também sob demanda) | — | saída é a entrada do `akp-implement`: mudar formato nos dois juntos |
 | `akp-implement` | executa Tasks do refine ou aplica padrões; `akp-git` é o portão 0 | — | regra de branch vem do `akp-git` |
-| `akp-review` | code review nos 5 eixos + simplificação, sob demanda | `references/` | não commita nem implementa |
+| `akp-review` | code review nos 5 eixos + eixo Spec (CA → evidência) + simplificação, sob demanda | `references/` | não commita nem implementa |
 | `akp-lentes-review` | lentes extras de review (confiança, falha silenciosa, testes, stack) | `references/` | fork de ECC: atualizar `forked_from` ao portar upstream |
 | `akp-impacto` | análise de impacto com evidência de import e chamada | — | fork de ECC; só leitura |
 | `akp-build-triage` | triagem de build vermelho, menor correção, para em 3 tentativas | — | fork de ECC |

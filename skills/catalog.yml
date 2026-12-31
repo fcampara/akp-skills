@@ -7,6 +7,8 @@
 #            Vai para os agentes (fase 4) e para o harness do humano (fase 3).
 #
 # roles: papéis de roles/team.yml que recebem a skill; '*' = todos.
+#   roles: [] = opt-in: a skill fica disponível como fonte, mas só entra num papel
+#   quando o contexto pede em profile.skills.extra (ex.: marketing num produto).
 # Skills próprias de um contexto (ex.: publicar uma lib interna) NÃO entram aqui:
 # ficam em {context_root}/.akp/skills/ e são ligadas por profile.skills.extra.
 #
@@ -45,6 +47,12 @@ sources:
   wshobson:    { repo: wshobson/agents, ref: ec7a90c, license: MIT }
   ecc:         { repo: affaan-m/ECC, ref: 9e53ece, license: MIT }   # origem dos forks akp-lentes-review, akp-impacto, akp-build-triage
   anthropics:  { repo: anthropics/skills, ref: c82f95b, license: NOASSERTION }   # licença por skill   # 2026-12-18: frontend-design (SeAgende UX)
+  # 2026-12-31: fontes de mercado (pesquisa via find-skills + links do dono)
+  impeccable:  { repo: pbakaus/impeccable, ref: 98b3a9d, license: Apache-2.0 }   # design/UI de frontend
+  archify:     { repo: tt-a1i/archify, ref: 4e9bcf3, license: Apache-2.0 }   # diagramas e análise de arquitetura
+  marketing:   { repo: coreyhaines31/marketingskills, ref: 47035bb, license: MIT }   # opt-in por contexto
+  sentry:      { repo: getsentry/skills, ref: 6bc9c0e, license: Apache-2.0 }   # security-review tem licença própria
+  openai:      { repo: openai/skills, ref: 49f948f, license: NOASSERTION }   # licença por skill
 
 skills:
   # --- core ---
@@ -85,9 +93,15 @@ skills:
   - { id: dispatching-parallel-agents, kind: external, path: skills/dispatching-parallel-agents, source: superpowers, roles: [tech-lead] }
   - { id: subagent-driven-development, kind: external, path: skills/subagent-driven-development, source: superpowers, roles: [tech-lead], scripts_reviewed: 522986d }
   - { id: systematic-debugging,        kind: external, path: skills/systematic-debugging, source: superpowers, roles: [bug-hunter], scripts_reviewed: 522986d }
-  - { id: grill-with-docs,  kind: external, path: skills/engineering/grill-with-docs, source: mattpocock, roles: [refinamento] }
+  # grill-with-docs saiu em 2026-12-31: cria GLOSSARY/ADR fora da atividade (o akp-refine proíbe arquivo extra).
+  # grill-me/grilling: o akp-refine já traz a adaptação (seção Grilling, ver recommended.yml);
+  # a skill original fica instalada para o modo sob demanda e para comparar com o upstream.
+  - { id: grill-me,         kind: external, path: skills/productivity/grill-me, source: mattpocock, roles: [refinamento] }
   - { id: to-tickets,       kind: external, path: skills/engineering/to-tickets, source: mattpocock, roles: [refinamento] }
-  - { id: grilling,         kind: external, path: skills/productivity/grilling, source: mattpocock, roles: [qa] }
+  - { id: grilling,         kind: external, path: skills/productivity/grilling, source: mattpocock, roles: [refinamento, qa] }
+  - { id: prototype,        kind: external, path: skills/engineering/prototype, source: mattpocock, roles: [tech-lead] }   # spike de pergunta não respondível no grilling
+  - { id: tdd,              kind: external, path: skills/engineering/tdd, source: mattpocock, roles: [tech-lead, dev-backend, dev-frontend] }
+  - { id: code-review,      kind: external, path: skills/engineering/code-review, source: mattpocock, roles: [reviewer] }   # eixos Spec e Standards do akp-review
   - { id: to-questionnaire, kind: external, path: skills/productivity/to-questionnaire, source: mattpocock, roles: [qa] }
   - { id: diagnosing-bugs,  kind: external, path: skills/engineering/diagnosing-bugs, source: mattpocock, roles: [qa], scripts_reviewed: 665a2d0 }
   - { id: api-and-interface-design,          kind: external, path: skills/api-and-interface-design, source: addyosmani, roles: [dev-backend] }
@@ -98,6 +112,7 @@ skills:
   - { id: observability-and-instrumentation, kind: external, path: skills/observability-and-instrumentation, source: addyosmani, roles: [reviewer, bug-hunter] }
   - { id: security-and-hardening,            kind: external, path: skills/security-and-hardening, source: addyosmani, roles: [reviewer, revisor-seguranca] }
   - { id: ci-cd-and-automation,              kind: external, path: skills/ci-cd-and-automation, source: addyosmani, roles: [devops] }
+  - { id: documentation-and-adrs,            kind: external, path: skills/documentation-and-adrs, source: addyosmani, roles: [tech-lead] }   # só quando o repo já tem docs/adr
   - { id: react-best-practices,  kind: external, path: skills/react-best-practices, source: vercel, roles: [dev-frontend],
       license: MIT }   # frontmatter do SKILL.md em 18e8440
   - { id: web-design-guidelines, kind: external, path: skills/web-design-guidelines, source: vercel, roles: [dev-frontend],
@@ -105,12 +120,35 @@ skills:
   - { id: frontend-design, kind: external, path: skills/frontend-design, source: anthropics, roles: [dev-frontend],
       license: Apache-2.0 }   # LICENSE.txt da pasta
   - { id: make-interfaces-feel-better, kind: external, path: skills/make-interfaces-feel-better, source: ecc, roles: [dev-frontend] }
+  - { id: impeccable, kind: external, path: plugin/skills/impeccable, source: impeccable, roles: [dev-frontend] }   # scripts NÃO revisados: launcher baixa motor via npx e instala hooks; usar sem launcher
+  # archify: diagrama sob pedido e análise de acoplamento como evidência; saída fora do corpus.
+  # archify-pr: só pacote local; publicar no PR (pr attach) ou preview remoto exige policies.human_approval.
+  - { id: archify,    kind: external, path: archify, source: archify, roles: [tech-lead, dev-backend, dev-frontend, reviewer, refinamento] }   # CLI Node (482 arquivos) só amostrado: sem fetch no core; não marcado
+  - { id: archify-pr, kind: external, path: archify-pr, source: archify, roles: [reviewer, tech-lead], scripts_reviewed: 4e9bcf3 }   # wrapper: só acha e roda o archify core; sem rede
   - { id: playwright-cli,  kind: external, path: skills/playwright-cli, source: playwright, roles: [bug-hunter] }
   - { id: security-audit,  kind: external, path: skills/security-audit, source: cloudflare, roles: [revisor-seguranca] }
+  # security-review diz "não acusar arquivo de teste": no AKP vale a regra do papel (fixture e teste contam).
+  - { id: security-review, kind: external, path: skills/security-review, source: sentry, roles: [revisor-seguranca, reviewer],
+      license: CC-BY-SA-4.0 }   # LICENSE da pasta (derivado de OWASP): só uso local, adaptação herda a licença
+  # security-threat-model grava markdown por padrão: no AKP o modelo de ameaça vai na resposta.
+  - { id: security-threat-model, kind: external, path: skills/.curated/security-threat-model, source: openai, roles: [revisor-seguranca, tech-lead],
+      license: Apache-2.0 }   # LICENSE.txt da pasta
   - { id: gitlab-ci-patterns, kind: external, path: plugins/cicd-automation/skills/gitlab-ci-patterns, source: wshobson, roles: [devops, release],
       requires_tools_any: [gitlab] }
   - { id: github-actions-templates, kind: external, path: plugins/cicd-automation/skills/github-actions-templates, source: wshobson, roles: [devops, release],
       requires_tools_any: [github] }
+
+  # --- external: opt-in por contexto (roles: []) ---
+  # Marketing de produto (coreyhaines31/marketingskills): ligar em profile.skills.extra
+  # do contexto que é produto. product-marketing é a base que as outras leem.
+  - { id: product-marketing, kind: external, path: skills/product-marketing, source: marketing, roles: [] }
+  - { id: copywriting,       kind: external, path: skills/copywriting, source: marketing, roles: [] }
+  - { id: cro,               kind: external, path: skills/cro, source: marketing, roles: [], scripts_reviewed: 47035bb }   # screen-counts.mjs só lê arquivo
+  - { id: seo-audit,         kind: external, path: skills/seo-audit, source: marketing, roles: [] }
+  - { id: signup,            kind: external, path: skills/signup, source: marketing, roles: [] }
+  - { id: onboarding,        kind: external, path: skills/onboarding, source: marketing, roles: [] }
+  - { id: customer-research, kind: external, path: skills/customer-research, source: marketing, roles: [] }
+  - { id: analytics,         kind: external, path: skills/analytics, source: marketing, roles: [] }
 
   # --- process: humano e agente executam ---
   # Candidatas vindas do time de referência; generalizar antes de mover para cá

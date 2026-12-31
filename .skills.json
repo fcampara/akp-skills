@@ -12,6 +12,9 @@
     "skills/akp-git",
     "skills/akp-postman",
     "skills/node-deps-upgrade",
-    "skills/bugfix"
+    "skills/bugfix",
+    "skills/akp-lentes-review",
+    "skills/akp-impacto",
+    "skills/akp-build-triage"
   ]
 }

@@ -50,7 +50,8 @@ hands_off_to: [tech-lead, orquestrador]
 - [ ] Ao terminar: 2 a 4 linhas de fatos (o que fez, links, decisões, evidências) na seção do papel no resumo do card pai; entregar ao `tech-lead`. O link do workspace vale também para execuções de rotina e para o aviso ao `tech-lead`.
 
 ## Skills de apoio
-- `grill-with-docs`: entrevistar até fechar as dúvidas do card e manter glossário e decisões.
+- `grill-me` / `grilling`: o akp-refine já traz o método adaptado (seção Grilling); o original serve para o modo sob demanda ("me grelha nesse plano") e para conferir o upstream. Decisão vai para PV.md/DECISIONS.md da atividade, nunca para glossário ou ADR à parte.
+- `archify`: diagrama do fluxo ou da arquitetura para o humano confirmar a Análise; arquivo fora da pasta da atividade, nada publicado.
 - `to-tickets`: quebrar a atividade em tarefas com dependências (TASKS.md por repo e camada).
 - `handoff`: mensagem autossuficiente para outro papel.
 - Skills de apoio (catálogo): ler o SKILL.md quando a situação pedir. Em conflito, valem as regras deste papel e das skills `akp-*` (ex.: nada de commit, push ou PR por conta própria; quem entrega faz com `akp-git`).

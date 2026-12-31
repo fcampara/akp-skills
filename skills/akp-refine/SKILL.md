@@ -6,9 +6,10 @@ description: >-
   corpus via akp-knowledge e histórico de atividades antes de perguntar ao
   humano. Tracker (Jira etc.) só se o profile declarar capability e ela estiver
   disponível. Use quando o usuário mencionar refinamento, refinar, akp-refine,
-  refinamento técnico, atividade, ticket no padrão do tracker ou estressar/grill
-  de um refinamento. Não implementa código (akp-implement), não faz engenharia
-  reversa (akp-analyse).
+  refinamento técnico, atividade, ticket no padrão do tracker, estressar/grill
+  de um refinamento, "grill me", "me grelha" ou "estressa esse plano" (modo sob
+  demanda, também sem atividade). Não implementa código (akp-implement), não faz
+  engenharia reversa (akp-analyse).
 ---
 
 # AKP — Refine (refinamento técnico)
@@ -231,6 +232,11 @@ durante o Grilling quando surgir fato novo a checar.
 
 ## Grilling (stress-test de PVs e decisões)
 
+Origem: adaptação de `grilling` e `grill-me` (mattpocock/skills, MIT, ver
+`skills/recommended.yml`). O AKP mantém o método (árvore de decisões, uma
+recomendação por pergunta, fatos buscados antes de perguntar) e troca o destino:
+o que fecha vai para os arquivos da atividade, nunca para glossário ou ADR à parte.
+
 Sempre que restarem ambiguidades de requisito/RN, trade-offs de arquitetura ou
 lacunas técnicas após o levantamento de evidências (passo 2.5), conduzir uma
 entrevista estruturada antes de congelar `STACK.md`, `DECISIONS.md` e
@@ -261,19 +267,31 @@ que dá para fazer agora sem chutar respostas ainda não ouvidas.
      classificação de bloqueio (`nenhum` / `dev` / `homologação` / `deploy`) e
      responsável/próximo passo.
 4. **Perguntas não grilláveis:** se a resposta só sai ao reagir a algo concreto
-   (ex.: layout, forma de interação), parar de perguntar e propor um protótipo
-   ou spike descartável. Voltar ao Grilling com a resposta em uma linha.
+   (ex.: layout, forma de interação, desempenho de uma lib), parar de perguntar e
+   abrir um `PV-xx` com bloqueio `dev` e uma `## Task 0 (spike)` no `TASKS.md`
+   para o tech-lead (skill `prototype`, se instalada): código descartável, fora
+   da branch da entrega, com a pergunta e o critério de resposta escritos. Voltar
+   ao Grilling com a resposta em uma linha no `PV.md`.
 5. **Parada e confirmação:** o Grilling termina quando o frontier está vazio —
    todos os ramos visitados, todos os fatos buscados, nada assumido em silêncio.
    Não agir sobre o resultado (congelar `STACK.md`/`DECISIONS.md`/`ROADMAP.md`)
    antes de o humano confirmar o entendimento compartilhado. Não estressar
    microdetalhes de implementação (pertencem ao `akp-implement`).
+   Fluxo com 3+ serviços ou mudança de arquitetura: oferecer um diagrama para a
+   confirmação (skill `archify`, se instalada; senão Mermaid na resposta). O
+   arquivo gerado fica fora de `{activities}/<ID>/` e não é publicado.
 6. **Escape hatch:** se o humano pedir para seguir antes ("segue com o que temos",
    "pode fechar o plano"), registrar o que ficou aberto em `PV.md` com o nível
    de bloqueio e avançar sem travar o fluxo.
 7. **Papel do humano:** o humano dirige o escopo. Responder "não sei" é resposta
    válida, e o agente deve tratá-la como pendência, não como preenchimento. Se as
    respostas forem só "concordo" sem discordância, sinalizar isso antes de fechar.
+8. **Modo sob demanda (`grill me`):** o humano pede para estressar um plano,
+   ideia ou design sem passar pelas fases.
+   - Sem atividade: as mesmas regras 1–7, tudo na conversa, nenhum arquivo
+     criado; no fim, resumo das decisões e do que ficou aberto. Se virar
+     trabalho, oferecer abrir a atividade e levar o resumo como entrada do 1.0.
+   - Com atividade (`{activities}/<ID>/` existe): persistir como no item 3.
 
 ## Skills sugeridas (passo 3.2)
 
@@ -284,7 +302,14 @@ a Task. Objetivo: apoiar a decisão do humano, não instalar coisa.
    (componente Angular, teste E2E, IaC, API Nest, a11y, …).
 2. Casar primeiro com as skills **já disponíveis no agente atual** (lista da
    sessão; fallback: diretórios locais de skills como `~/.agents/skills`,
-   `~/.claude/skills`, `~/.cursor/skills`, etc.).
+   `~/.claude/skills`, `~/.cursor/skills`, etc.). Atalhos do catálogo do AKP
+   (instaladas pelo papel quando o contexto usa o catálogo):
+   - tela, componente, estado visual → `impeccable`, `frontend-design`;
+   - comportamento novo ou corrigido → `tdd`;
+   - auth, sessão, segredo, upload, URL no servidor → `security-review`;
+   - mudança de arquitetura ou acoplamento → `archify`;
+   - landing, cadastro, onboarding, texto de conversão (contexto com
+     marketing ligado) → `product-marketing`, `copywriting`, `cro`, `signup`, `onboarding`.
 3. Nenhuma instalada cobre → buscar no catálogo público: `npx skills find <termos>`.
    Critérios: preferir 1K+ instalações e fonte conhecida. Sem `npx` → pular a
    busca e dizer isso.
@@ -299,7 +324,8 @@ a Task. Objetivo: apoiar a decisão do humano, não instalar coisa.
    Nada aplicável → `**Skills sugeridas:** nenhuma`.
 
 Regras: só domínio técnico — **não** sugerir skills de processo/metodologia
-(brainstorming, writing-plans, TDD genérico). **Nunca** instalar sem
+(brainstorming, writing-plans). `tdd` e `prototype` já vêm pelo papel; citar
+só quando a Task pede (comportamento a provar, spike). **Nunca** instalar sem
 confirmação explícita do humano. AKP não depende do `find-skills`.
 
 ## Workspace (formato)

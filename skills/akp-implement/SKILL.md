@@ -66,7 +66,12 @@ Fonte: `{context_root}/{paths.activities}/<ID>/`.
    sai de `origin/<base>`, nunca da base local). Já resolvido na base remota →
    **parar** e reportar o commit que resolve. Sem `reuse` (ou confirmação do
    usuário em ambiguous/none/no-key) → **parar**. Não escrever arquivo.
-6. Implementar só o escopo da Task no repo do `STACK.md`.
+6. Implementar só o escopo da Task no repo do `STACK.md`. Task que muda
+   comportamento (CA novo, bug, regra): primeiro o teste que falha pelo motivo
+   certo, depois o código (skill `tdd`, se instalada; repo sem suíte → dizer e
+   seguir com verificação manual descrita). `## Task 0 (spike)` vinda de PV do
+   grilling: código descartável fora da branch da entrega (skill `prototype`,
+   se instalada); o entregável é a resposta em uma linha no `PV.md`, nunca merge.
 7. Testes do repo. Node: pin (`.nvmrc` → `engines` → Dockerfile) + **fnm** se
    `capabilities.node_toolchain` existir; senão o runtime da máquina, sem inventar.
 8. Atualizar `ROADMAP.md` e seção 6/7 do `AGENT.md` se o marco mudou.

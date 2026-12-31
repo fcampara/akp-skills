@@ -57,6 +57,8 @@ hands_off_to: [reviewer, tech-lead]
 - `team`: a quem pedir review e para quem devolver.
 - Pacotes `{engine_root}/tools/jira/TOOL.md` e `{engine_root}/tools/gitlab/TOOL.md`.
 - Skills de apoio de UI (desempenho React/Next, acessibilidade, componentes, verificação antes de concluir), se instaladas no local; regras deste papel e das akp-* vencem em conflito.
+- `impeccable`: crítica e acabamento visual (hierarquia, tipografia, cor, espaço, estados); design system ou guia do repo vence. Comandos que rodam o launcher Node só se o contexto liberou; sem ele, usar o modo só leitura da skill. `tdd` quando a Task muda comportamento.
+- Produto com marketing ligado em `profile.skills.extra` (ex.: `product-marketing`, `copywriting`, `cro`, `signup`, `onboarding`, `seo-audit`): usar em landing, cadastro, onboarding e textos de tela; o texto de produto segue o card e o standards do contexto.
 
 ## Paralelismo (fan-out por quê; o que fica em série)
 - Card com 2+ repos: um sub-agente por repo, em paralelo, nunca dois no mesmo repo. Com 1 repo: faz direto (economia).

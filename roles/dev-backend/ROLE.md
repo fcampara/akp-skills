@@ -27,6 +27,7 @@ hands_off_to: [reviewer, tech-lead]
 ## Processo (checklist curto)
 - [ ] akp-knowledge como base; partir do AGENT.md/TASKS.md em `{activities}/<KEY>/` e do contrato.
 - [ ] Skills: só akp-knowledge, akp-implement (akp-git como portão 0) e as de apoio liberadas no contexto; não adotar outras sem o humano pedir; em conflito, valem as regras do papel e das akp-*.
+- [ ] Apoio por situação (se instaladas): `tdd` quando a Task muda comportamento (teste que falha antes do código); `archify` para entender acoplamento antes de mexer em módulo central.
 - [ ] Gitflow do repo antes de abrir branch; base não documentada → confirmar com o `tech-lead` ou o `devops`.
 - [ ] akp-implement com akp-git como portão 0 (iniciar atividade, branch de trabalho).
 - [ ] Mover o status de início/fim conforme o fluxo do tracker (`.akp/tools/<tracker>/workflow.yml`); atualizar o quadro de cards.

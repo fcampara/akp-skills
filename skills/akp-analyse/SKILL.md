@@ -367,7 +367,7 @@ de fechar o STACK.
          python3 {engine_root}/skills/akp-knowledge/scripts/lint_knowledge.py \
            --context {context_root} --app <app>
          Erro `produto-*` bloqueia; aviso não bloqueia (citar na Saída).
-- [ ] 10. Resposta no formato "Saída" (incluir diagrama textual enxuto de fluxo quando ajudar a visualizar)
+- [ ] 10. Resposta no formato "Saída" (incluir diagrama textual enxuto de fluxo quando ajudar a visualizar; `archify` se instalada, ver "O que analisar")
 ```
 
 Frontmatter do relatório: `generated_by: akp-analyse`. Sem `related:`.
@@ -425,6 +425,17 @@ rotas/handlers, env, **autenticação e autorização** (provedor, fluxo, guards
 roles/tenant), **bancos/caches e schemas/tabelas/collections**, saídas
 (mensageria/HTTP/integrações), módulos, enums/status e códigos de erro **se o
 playbook pedir**, testes/CI se revelarem contrato.
+
+**Apoio opcional `archify`** (se instalada; tt-a1i/archify, Apache-2.0):
+- Análise de código do archify (acoplamento, ciclos, hotspots) entra como
+  **evidência auxiliar** para módulos e arestas: cada aresta gravada em
+  `edges.yaml` continua exigindo `arquivo:linha` do clone; o que o archify
+  sugere sem essa prova vira `confidence: low` ou lacuna.
+- Diagrama (fluxo, arquitetura, sequência) só sob pedido ou no passo 10 quando
+  o texto não basta. O arquivo gerado fica fora do corpus (`{knowledge}` guarda
+  texto e `edges.yaml`; o viewer do grafo já desenha as arestas) e nada é
+  publicado ou enviado para fora.
+- Sem a skill ou sem Node: diagrama textual/Mermaid na resposta, como antes.
 
 ## Saída (resposta ao usuário)
 

@@ -31,3 +31,26 @@ references:
     local_path: skills/akp-agent-md/references/writing-for-agents.md
     source_url: https://github.com/mattpocock/skills/tree/61703f8/skills/productivity/writing-for-agents/SKILL.md
     pinned_commit: 61703f8   # 2026-12-17: skills.sh espelha este repo; cópia destilada, seção 4 portada
+  # mode: adapted = o método foi reescrito dentro da skill core (não há cópia fiel);
+  # o check mensal avisa quando o original muda, para comparar e portar o que valer.
+  - role: grilling
+    used_by: akp-refine
+    phase: "Seção Grilling (stress-test de PVs e decisões) e modo sob demanda"
+    mode: adapted
+    local_path: skills/akp-refine/SKILL.md
+    source_url: https://github.com/mattpocock/skills/tree/665a2d0/skills/productivity/grilling/SKILL.md
+    pinned_commit: 665a2d0   # 2026-12-31: frontier, recomendação por pergunta, fatos antes de perguntar
+  - role: grill-me
+    used_by: akp-refine
+    phase: "Grilling item 8 — modo sob demanda (grill me)"
+    mode: adapted
+    local_path: skills/akp-refine/SKILL.md
+    source_url: https://github.com/mattpocock/skills/tree/665a2d0/skills/productivity/grill-me/SKILL.md
+    pinned_commit: 665a2d0   # 2026-12-31: sem atividade fica na conversa; com atividade persiste em PV/DECISIONS
+  - role: code-review
+    used_by: akp-review
+    phase: "Eixo Spec e baseline de smells (Readability)"
+    mode: adapted
+    local_path: skills/akp-review/SKILL.md
+    source_url: https://github.com/mattpocock/skills/tree/665a2d0/skills/engineering/code-review/SKILL.md
+    pinned_commit: 665a2d0   # 2026-12-31: Spec e Standards separados; sem publicar no tracker
